@@ -1,11 +1,15 @@
 #include "C2LifetimeAccess.h"
 #include "C2ObjectLayout.h"
 #include "InGameGuiKeyAssignmentManager.h"
-#include "X2DApplication.h"
 #include "XMKeyManager.h"
 #include "XNumericConstants.h"
 #include <cstring>
+#ifdef _WIN32
+#include "X2DApplication.h"
 #include <windows.h>
+#else
+#include "platform/SDLKeyboard.h"
+#endif
 
 namespace NC2InGameGuiKeyAssignmentManager
 {
@@ -169,7 +173,12 @@ namespace NC2InGameGuiKeyAssignmentManager
 	// Original function: FUN_004a3e03.
 	bool CKeyAssignmentManager::CheckDirectKeyVirtualOnly(std::int32_t assignment) const
 	{
-		if (!NXSys2DApp::CApplication::sTheObjectPtr->IsApplicationActive() || assignment >= 71)
+#ifdef _WIN32
+		const bool active = NXSys2DApp::CApplication::sTheObjectPtr->IsApplicationActive();
+#else
+		const bool active = SDL_GetKeyboardFocus() != nullptr;
+#endif
+		if (!active || assignment < 0 || assignment >= 71)
 			return false;
 
 		const auto offset = static_cast<std::uint32_t>(assignment) * NC2Layout::RecordSize::KeyAssignmentUnsigned;
@@ -181,7 +190,11 @@ namespace NC2InGameGuiKeyAssignmentManager
 		{
 			const auto key = Read<std::uint32_t>(mStorage, offset + NC2Layout::KeyAssignmentViewOffset::FirstVirtualKeyUnsigned + static_cast<std::uint32_t>(index) * NC2Layout::RecordSize::KeyBindingUnsigned);
 
+#ifdef _WIN32
 			if (key != 0 && (GetKeyState(static_cast<int>(key)) & NXBasics::BitMask::Bit15Signed) != 0)
+#else
+			if (key != 0 && NRemaster::Platform::CSDLKeyboard::IsPressed(key))
+#endif
 				return true;
 		}
 

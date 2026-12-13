@@ -58,7 +58,7 @@ namespace NRemaster::Platform
 		{
 			std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
 				SDL_CreateWindow(title, width, height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY), SDL_DestroyWindow);
-			if (!window)
+			if (!window || !SDL_StartTextInput(window.get()))
 				return false;
 
 			std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(

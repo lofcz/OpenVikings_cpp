@@ -4,7 +4,7 @@
 
 #include <cstdint>
 #include <new>
-#include <Windows.h>
+#include "platform/Clock.h"
 
 namespace NXSysKeyManager
 {
@@ -104,21 +104,14 @@ namespace NXSysKeyManager
 		message->padding02[1] = static_cast<std::byte>((character >> 16) & 255u);
 		message->state = static_cast<std::uint8_t>(state);
 
-		mModifierFlags = 0;
-
-		if ((GetAsyncKeyState(VK_SHIFT) & NXBasics::BitMask::Bit15Signed) != 0)
-		{
-			mModifierFlags |= 1;
-		}
-
-		if ((GetAsyncKeyState(VK_CONTROL) & NXBasics::BitMask::Bit15Signed) != 0)
-		{
-			mModifierFlags |= NXBasics::BitMask::Bit1Signed;
-		}
+#ifdef _WIN32
+		SetModifiers((GetAsyncKeyState(VK_SHIFT) & NXBasics::BitMask::Bit15Signed) != 0,
+			(GetAsyncKeyState(VK_CONTROL) & NXBasics::BitMask::Bit15Signed) != 0);
+#endif
 
 		message->modifierFlags = mModifierFlags;
 		mEntries.PushBack(message);
-		mLastKeyTime = timeGetTime();
+		mLastKeyTime = NRemaster::Platform::Milliseconds();
 	}
 
 	// Original function: FUN_00479da2
