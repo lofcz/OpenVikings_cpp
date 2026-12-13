@@ -31,6 +31,36 @@ Next steps include further bug fixes, performance improvements and support for l
 
 ## Getting started
 
+### Native Linux build for Cultures 2
+
+The experimental Linux launcher uses the shared simulation, menus and music manager. SDL3 handles input, presents the software-rendered world and HUD, and plays sound effects, videos and synthesized music. Windows retains its Visual Studio projects and Direct3D 11 renderer.
+
+Install a 64-bit Clang C++ compiler, a C compiler, CMake 3.20+, Ninja, patch, pkg-config, SDL3 3.2+, PangoCairo 1.50+ and FFmpeg development files (avcodec, avformat, avutil, swscale, swresample). Run from the repository root on x86-64 Linux.
+
+```sh
+CXX=clang++ cmake -S . -B build-linux -G Ninja
+cmake --build build-linux
+ctest --test-dir build-linux --output-on-failure
+game="$PWD/build-linux/openvikings"
+cd /path/to/Cultures2
+"$game" set_language:4
+```
+
+Use the directory containing `DataX/Libs/data0001.lib` as the working directory. Language 4 selects Czech and 1 selects English. Keep the corresponding videos under `DataX/FMV/<language>`. Add `intro_skip` to skip the intro.
+
+For music, install the original `DataX/DM` folder including SGT scores, DLS banks and related files. CMake downloads a pinned dmusic revision and applies the same score fixes used on Windows. Set `-DOV_ENABLE_DMUSIC=OFF` for a build without that dependency. Linux currently omits Windows Waves reverb, CD audio and online multiplayer.
+
+To exercise the game with your own files, add these configure options, adjusting paths and language as needed.
+
+```sh
+-DOV_CULTURES2_DIR=/path/to/Cultures2 -DOV_GAME_LANGUAGE=4 \
+-DOV_GAME_ARCHIVE=/path/to/Cultures2/DataX/Libs/data0001.lib \
+-DOV_MUSIC_DIRECTORY=/path/to/Cultures2/DataX/DM \
+-DOV_GAME_VIDEO=/path/to/Cultures2/DataX/FMV/Cze/intro_00.bik
+```
+
+### Windows
+
 You will need:
 
 - Windows 10 version 1703 or later and a graphics device supporting DirectX 11.

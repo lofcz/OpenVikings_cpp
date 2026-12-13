@@ -3,6 +3,7 @@
 #include "MasterControlProgram.h"
 #include "RemasterLog.h"
 #include "X2DApplication.h"
+#include "XFile.h"
 
 #include <cstdio>
 #include <string>
@@ -26,7 +27,7 @@ int main(int argc, char** argv)
 	int result = 0;
 	{
 		NMasterControlProgram::CMasterControlProgram game(commandLine.data());
-		if (game.IsReady() && game.System_ProgramState_StartUpSystem())
+		if (game.IsReady() && NXBasics::CFile::mStaticVars.fileLibraries[0] && game.System_ProgramState_StartUpSystem())
 		{
 			while (NXSys2DApp::CApplication::sTheObjectPtr->DoMessages() && !game.System_Update())
 			{
