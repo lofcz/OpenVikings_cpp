@@ -5,7 +5,7 @@ endif()
 
 enable_language(C)
 include(FetchContent)
-find_package(Git REQUIRED)
+find_program(OV_PATCH_EXECUTABLE patch REQUIRED)
 # Use the same revision and score fixes as tools/vcpkg/ports/dmusic.
 set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
 if(POLICY CMP0135)
@@ -17,7 +17,7 @@ set(DM_ENABLE_ASAN OFF)
 FetchContent_Declare(dmusic
     URL https://codeload.github.com/GothicKit/dmusic/tar.gz/b73b270b94714b8ec8d9d0b2a9f3a5c445da52d1
     URL_HASH SHA256=ac91c0f16075f929ee2b636cafb20c909c6af706bd03241f5775d379ae3cd6c5
-    PATCH_COMMAND "${GIT_EXECUTABLE}" apply "${CMAKE_CURRENT_LIST_DIR}/../tools/vcpkg/ports/dmusic/cultures-pattern-tracks.patch"
+    PATCH_COMMAND "${OV_PATCH_EXECUTABLE}" -p1 -i "${CMAKE_CURRENT_LIST_DIR}/../tools/vcpkg/ports/dmusic/cultures-pattern-tracks.patch"
 )
 FetchContent_MakeAvailable(dmusic)
 target_sources(ov_engine PRIVATE src/DMManager.cpp src/SDLMusicDriver.cpp)
