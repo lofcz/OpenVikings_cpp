@@ -30,7 +30,9 @@
 #include "C2MapSectorGridCursor.h"
 #include "C2ObjectLayout.h"
 #include "C2RuntimeConstants.h"
+#ifdef _WIN32
 #include "CDAudioManager.h"
+#endif
 #include "DMManager.h"
 #include "DSManager.h"
 #include "MasterControlProgram.h"
@@ -1724,10 +1726,12 @@ namespace NC2E2
 		if (mode != 1 && mode != 2)
 			return;
 
+#ifdef _WIN32
 		auto* cd = NCDAudioManager::CCDAudioManager::sTheObjectPtr;
 
 		if (cd != nullptr && cd->IsStillPlaying())
 			cd->StopTrack();
+#endif
 
 		if (mode == 1)
 		{
@@ -1785,6 +1789,7 @@ namespace NC2E2
 		if (NDMManager::HasPendingOrActiveEvent(gDirectMusicManager))
 			NDMManager::ProcessEvent(gDirectMusicManager, 0, 0, 1);
 
+#ifdef _WIN32
 		auto* cd = NCDAudioManager::CCDAudioManager::sTheObjectPtr;
 
 		if (cd == nullptr || NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("music_mode") != 3)
@@ -1808,6 +1813,7 @@ namespace NC2E2
 		{
 			cd->StopTrack();
 		}
+#endif
 	}
 
 	// Original function: FUN_00485f57.

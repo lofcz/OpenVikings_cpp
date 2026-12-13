@@ -1,11 +1,10 @@
 #pragma once
 
 #include <Windows.h>
-#include <cstdint>
+#include "NetworkIdentity.h"
 
 // In-process bridge layouts retained for the reconstructed game and GUI.
 // These records are never serialized by the modern transport.
-using NetworkPlayerId = std::uint32_t;
 using NetworkBufferHandle = std::uint32_t;
 
 struct NetworkSessionDescription

@@ -1,6 +1,10 @@
 #pragma once
 
+#ifdef _WIN32
 #include "NetworkTypes.h"
+#else
+#include "NetworkIdentity.h"
+#endif
 
 namespace NNetwork
 {

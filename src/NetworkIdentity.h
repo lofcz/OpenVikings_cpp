@@ -1,6 +1,9 @@
 #pragma once
 
 #include <cstdint>
+
+using NetworkPlayerId = std::uint32_t;
+
 #ifdef _WIN32
 #include <guiddef.h>
 using NetworkGuid = GUID;
