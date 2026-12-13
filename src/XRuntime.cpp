@@ -565,6 +565,11 @@ namespace NXBasics
 		return std::remove(fileName);
 	}
 
+	bool Runtime_ReplaceFile(const char* source, const char* destination)
+	{
+		return MoveFileExA(source, destination, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+	}
+
 	std::int32_t Runtime_RenameFile(const char* oldFileName, const char* newFileName)
 	{
 

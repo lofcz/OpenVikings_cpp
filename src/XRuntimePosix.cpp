@@ -120,6 +120,20 @@ namespace NXBasics
 		return ::unlink(NativePath(fileName).c_str());
 	}
 
+	bool Runtime_ReplaceFile(const char* source, const char* destination)
+	{
+		const auto from = NativePath(source);
+		const auto to = NativePath(destination);
+		const auto parent = to.has_parent_path() ? to.parent_path() : fs::path(".");
+		const int directory = ::open(parent.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+		if (directory < 0)
+			return false;
+
+		const bool committed = ::rename(from.c_str(), to.c_str()) == 0 && ::fsync(directory) == 0;
+		::close(directory);
+		return committed;
+	}
+
 	std::int32_t Runtime_RenameFile(const char* oldFileName, const char* newFileName)
 	{
 		auto source = NativePath(oldFileName);

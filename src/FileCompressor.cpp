@@ -1,6 +1,11 @@
 #include "C2DataIds.h"
 #include "FileCompressor.h"
 #include "XCrtFileAccess.h"
+#include "platform/Guid.h"
+#ifndef _WIN32
+#include "platform/NativePath.h"
+#include <unistd.h>
+#endif
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -52,42 +57,54 @@ namespace NNetwork
 
 			explicit Temporary(const std::string& destination)
 			{
-				GUID id{ };
-
-				if (FAILED(CoCreateGuid(&id)))
-				{
-
+				std::uint8_t bytes[16];
+				if (!NRemaster::Platform::GenerateGuid(bytes))
 					return;
-				}
 
 				path = destination + ".ov-";
 				constexpr char hex[] = "0123456789abcdef";
-				const auto* bytes = reinterpret_cast<const unsigned char*>(&id);
 
-				for (unsigned i = 0; i < sizeof(id); ++i)
+				for (unsigned i = 0; i < sizeof(bytes); ++i)
 				{
 					path += hex[bytes[i] >> 4];
 					path += hex[bytes[i] & 15];
 				}
 
 				path += ".tmp";
+#ifndef _WIN32
+				// Keep the exact path for non-throwing cleanup after an exclusive create.
+				path = NXBasics::NativePath(path).string();
+#endif
 			}
 
 			~Temporary()
 			{
-				if (owned)
-					DeleteFileA(path.c_str());
+				if (!owned)
+					return;
+#ifdef _WIN32
+				DeleteFileA(path.c_str());
+#else
+				::unlink(path.c_str());
+#endif
 			}
 		};
 
 		bool Length(Stream& stream, std::uint32_t& size)
 		{
-			if (stream.value == nullptr || _fseeki64(stream.value->nativeFile, 0, SEEK_END) != 0)
+			if (stream.value == nullptr)
 				return false;
 
-			const auto length = _ftelli64(stream.value->nativeFile);
-
-			if (length < 0 || length > MaximumSize + sizeof(SCompressedFileHeader) || _fseeki64(stream.value->nativeFile, 0, SEEK_SET) != 0)
+			auto* file = stream.value->nativeFile;
+#ifdef _WIN32
+			if (_fseeki64(file, 0, SEEK_END) != 0)
+				return false;
+			const auto length = _ftelli64(file);
+#else
+			if (fseeko(file, 0, SEEK_END) != 0)
+				return false;
+			const auto length = ftello(file);
+#endif
+			if (length < 0 || length > MaximumSize + sizeof(SCompressedFileHeader) || std::fseek(file, 0, SEEK_SET) != 0)
 				return false;
 
 			size = static_cast<std::uint32_t>(length);
@@ -103,10 +120,13 @@ namespace NNetwork
 
 		bool Commit(Stream& output, Temporary& temporary, const std::string& destination)
 		{
-			const bool flushed = NXBasics::Runtime_FlushStream(output.value) == 0;
-			const bool closed = output.Close() == 0;
-
-			if (!flushed || !closed || !MoveFileExA(temporary.path.c_str(), destination.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+			if (NXBasics::Runtime_FlushStream(output.value) != 0)
+				return false;
+#ifndef _WIN32
+			if (::fsync(::fileno(output.value->nativeFile)) != 0)
+				return false;
+#endif
+			if (output.Close() != 0 || !NXBasics::Runtime_ReplaceFile(temporary.path.c_str(), destination.c_str()))
 				return false;
 
 			temporary.owned = false;
@@ -221,7 +241,7 @@ namespace NNetwork
 
 		const auto length = std::strlen(fileName);
 
-		if (length < 5 || length > 244 || _stricmp(fileName + length - 4, ".c2p") != 0)
+		if (length < 5 || length > 244 || NXBasics::Runtime_CompareStringsIgnoreCase(fileName + length - 4, ".c2p") != 0)
 			return 3;
 
 		try
@@ -298,7 +318,7 @@ namespace NNetwork
 			if (input.Close() != 0 || !Commit(output, temporary, destination))
 				return 4;
 
-			DeleteFileA(fileName);
+			NXBasics::Runtime_RemoveFile(fileName);
 			return 0;
 		}
 		catch (...)
