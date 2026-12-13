@@ -156,9 +156,7 @@ namespace NXBasics
 
 			if (palette != nullptr)
 			{
-				const auto* colorData = palette->GetColorData() + 255 * 4;
-				ink.SetColors(colorData[2], colorData[1], colorData[0]);
-				ink.reserved = colorData[3];
+				ink = palette->GetColor(255);
 			}
 		}
 

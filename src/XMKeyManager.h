@@ -138,6 +138,13 @@ namespace NXSysKeyManager
 		// Original function: FUN_00479d42
 		void PushKey(std::uint8_t keyCode, std::uint8_t auxiliaryCode, bool state);
 		void PushTextCharacter(std::uint32_t character);
+
+		std::uint32_t GetLastActivityTime() const noexcept
+		{
+
+			return mLastKeyTime;
+		}
+
 		void SetModifiers(bool shift, bool control)
 		{
 			mModifierFlags = (shift ? 1u : 0u) | (control ? 2u : 0u);

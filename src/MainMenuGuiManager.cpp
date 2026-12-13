@@ -2,18 +2,16 @@
 #include "XPalette.h"
 #include "SkirmishMenu.h"
 #include "GameSetupSettings.h"
-#include <algorithm>
 #include "XTextEncoding.h"
 #include "C2CallbackManager.h"
 #include "C2CleanMapsManager.h"
 #include "C2EngineDisplayAccess.h"
 #include "C2GameEngineStartup.h"
-#include "C2HumanIterator.h"
 #include "C2LanguageTools.h"
 #include "C2LifetimeGlobals.h"
 #include "C2LogicIOAccess.h"
 #include "C2LogicLifetimeAccess.h"
-#include "C2LogicObjectArrays.h"
+#include "C2MissionStartObjects.h"
 #include "C2ObjectLayout.h"
 #include "C2RuntimeConstants.h"
 #include "C2SavegamesManager.h"
@@ -47,14 +45,17 @@
 #include "XPictureAccess.h"
 #include "XStorableIO.h"
 
+#include "platform/Clock.h"
+
+#include <algorithm>
+#include <array>
+#include <cstdio>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <new>
 #include <string>
-#include "platform/Clock.h"
 
-// Original constant: 004f5254; bytes 00 00 40 41 in Game.exe.
 static constexpr float cMenuGameSpeed = 12.0f;
 
 namespace NC2MainMenuGuiManager
@@ -67,17 +68,10 @@ namespace NC2MainMenuGuiManager
 	}
 
 	// Original function: FUN_004d2b2d
-	CGuiManager::CGuiManager() : textInput([this]
-	                                       {
-		                                       GuiObjectVars_Construct(this);
-		                                       DefaultMessageHandler_Construct(defaultMessageHandlerStorage);
-
-		                                       return NC2InGameGuiBaseTextInputElement::CStringInputHandler();
-	                                       }())
+	CGuiManager::CGuiManager()
 	{
+		DefaultMessageHandler_Construct(defaultMessageHandlerStorage);
 		sTheObjectPtr = this;
-
-		std::memset(static_cast<void*>(this), 0, offsetof(CGuiManager, defaultMessageHandlerStorage));
 		mStaticVars = { };
 
 		ls_GraphicData_Load();
@@ -91,129 +85,92 @@ namespace NC2MainMenuGuiManager
 
 		textInput.Exit();
 		DefaultMessageHandler_Destruct(defaultMessageHandlerStorage);
-		GuiObjectVars_Destruct(this);
 	}
 
 	// Original function: FUN_004d2bf2
 	void CGuiManager::System_UpdateGui()
 	{
-		const auto& guiResources = NC2GuiToolsBase::CGuiBaseDataManager::mStaticVars.resources;
-		const auto readWord = [](const void* object, std::size_t offset) -> std::uint32_t
-		{
-			std::uint32_t value;
-			std::memcpy(&value, static_cast<const std::byte*>(object) + offset, sizeof(value));
-
-			return value;
-		};
-
-		const auto writeWord = [](void* object, std::size_t offset, std::uint32_t value)
-		{
-			std::memcpy(static_cast<std::byte*>(object) + offset, &value, sizeof(value));
-		};
-
-		const auto readPointer = [](const void* object, std::size_t offset) -> void*
-		{
-			void* value;
-			std::memcpy(&value, static_cast<const std::byte*>(object) + offset, sizeof(value));
-
-			return value;
-		};
-
-		// Dispatch registered elements before idle camera updates.
 		l_ScreenGuiElement_FrameCall_Do();
 
-		if (readWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastInputActivityTick)) == 0)
-			writeWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastInputActivityTick), NRemaster::Platform::Milliseconds());
+		const auto now = NRemaster::Platform::Milliseconds();
 
-		const std::uint32_t mouseActivity = readWord(NXSysMouseManager::CMouseManager::sTheObjectPtr, 0x24);
-		const std::uint32_t keyboardActivity = readWord(NXSysKeyManager::CKeyManager::sTheObjectPtr, 4);
-		const std::uint32_t latestInput = mouseActivity > keyboardActivity ? mouseActivity : keyboardActivity;
-		const std::uint32_t previousActivity = readWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastInputActivityTick));
+		if (lastInputActivityTick == 0)
+			lastInputActivityTick = now;
 
-		writeWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastInputActivityTick), previousActivity > latestInput ? previousActivity : latestInput);
-
-		// Preserve the original time-query sequence.
-		NRemaster::Platform::Milliseconds();
-
-		if (readWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastFollowTargetUpdateTick)) == 0)
-			writeWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastFollowTargetUpdateTick), NRemaster::Platform::Milliseconds());
-
-		const std::uint32_t elapsedSeconds = (NRemaster::Platform::Milliseconds() - readWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastFollowTargetUpdateTick))) / 1000u;
-		const std::uint32_t intervalSeconds = readWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, followTargetUpdateCount)) != 0 ? 30u : 0u;
-
-		if (elapsedSeconds > intervalSeconds)
-		{
-			writeWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastFollowTargetUpdateTick), NRemaster::Platform::Milliseconds());
-			NRemaster::Platform::Milliseconds();
-
-			// Storage covering the original CHumanIterator stack object.
-			NC2Logic::CHumanIterator iterator;
-			std::int32_t candidates[40];
-			std::uint32_t candidateCount = 0;
-
-			std::int32_t humanId = iterator.GetFirstHumanId();
-
-			while (humanId != -1)
-			{
-				const std::size_t humanOffset = static_cast<std::size_t>(humanId) * NC2Logic::CHumanArray::ElementSize;
-
-				if (readWord(NC2Logic::CHumanArray::mStaticVars, humanOffset + 0xB80u) == 10000u)
-				{
-					candidates[candidateCount++] = humanId;
-
-					if (candidateCount == 40u)
-						break;
-				}
-
-				humanId = iterator.GetNextHumanId();
-			}
-
-			if (candidateCount != 0)
-			{
-				const std::int32_t selectedHuman = candidates[NRemaster::Platform::Milliseconds() % candidateCount];
-
-				if (selectedHuman != -1)
-					NC2MainMenuGuiWorldElement::WorldDisplayElement_FollowHuman(readPointer(this, offsetof(NC2MainMenuGuiManager::CGuiManager, worldDisplayElement)), selectedHuman);
-			}
-
-			writeWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, followTargetUpdateCount), readWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, followTargetUpdateCount)) + 1u);
-		}
+		const auto mouse = NXSysMouseManager::CMouseManager::sTheObjectPtr->GetLastActivityTime();
+		const auto keyboard = NXSysKeyManager::CKeyManager::sTheObjectPtr->GetLastActivityTime();
+		lastInputActivityTick = (std::max)({ lastInputActivityTick, mouse, keyboard });
+		UpdatePreviewCamera(now);
 
 		if constexpr (NNetwork::HasTransport)
 			l_Network_UpdateMenu();
 
-		// Complete desktop input, close-list and drawing before network overlays.
 		NXBaseGui::CDesktop::sTheObjectPtr->Desktop_DoWork(false, mStaticVars.desktopUpdateFlag != 0);
 		mStaticVars.desktopUpdateFlag = 0;
 
 		if constexpr (NNetwork::HasTransport)
 			l_Network_Draw();
 
-		const auto* objectBytes = reinterpret_cast<const std::byte*>(this);
+		if (currentScreen == SwitchIds::MainMenuScreen::MainMenu && !suppressPreviewDarkening)
+			DrawVersionLabel();
+	}
 
-		if (currentScreen == 1 && objectBytes[NC2Layout::MainMenuManagerOffset::SuppressPreviewDarkening] == std::byte{ 0 })
+	void CGuiManager::UpdatePreviewCamera(std::uint32_t now)
+	{
+		if (lastFollowTargetUpdateTick == 0)
+			lastFollowTargetUpdateTick = now;
+
+		const auto elapsedSeconds = (now - lastFollowTargetUpdateTick) / 1000u;
+		const auto intervalSeconds = followTargetUpdateCount ? 30u : 0u;
+
+		if (elapsedSeconds <= intervalSeconds)
 		{
-			char text[348];
 
-			// Preserve the original localization lookup order.
-			const char* suffix = NC2GuiToolsBase::StringTool_GetMainMenuStringPtr(0x1B);
-			const char* versionLabel = NC2GuiToolsBase::StringTool_GetMainMenuStringPtr(0x1A);
-			const char* title = NC2GuiToolsBase::StringTool_GetMainMenuStringPtr(0x19);
-
-			NXBasics::Runtime_PrintString(text, "%s - %s %d.%2.2d - %s Nov 29 2003 17:37:45", title, versionLabel, 1, 0, suffix);
-
-			auto* bitmap = NXBaseGui::CDesktop::sTheObjectPtr->GetDisplayBitmap();
-			auto* font = guiResources.font08;
-			const auto* colour = reinterpret_cast<const std::byte*>(guiResources.fontWhitePalette) + NXBasics::PaletteOffset::Colors + 255u * 4u;
-
-			const std::uint32_t textHeight = static_cast<std::uint32_t>(NXBasics::Font_GetPixelHeight(font, text));
-			const std::uint32_t y = readWord(bitmap, NXBasics::BitmapOffset::Height) - textHeight - 1u;
-
-			const std::uint32_t textWidth = static_cast<std::uint32_t>(NXBasics::Font_GetPixelWidth(font, text));
-			const std::uint32_t x = readWord(bitmap, NXBasics::BitmapOffset::Width) - textWidth - 1u;
-
-			reinterpret_cast<NXBasics::CBitmap*>(bitmap)->Text_Print(font, reinterpret_cast<const NXBasics::SColorRGB*>(colour), NXBasics::Runtime_TimeSigned32(x), NXBasics::Runtime_TimeSigned32(y), text);
+			return;
 		}
+
+		lastFollowTargetUpdateTick = now;
+
+		// The preview chooses from the first forty humans marked with mission ID 10000.
+		constexpr std::uint32_t cameraSubject = 10000;
+		std::array<std::int32_t, 40> candidates;
+		std::size_t count = 0;
+		auto id = NC2Logic::MissionCheck_GetFirstHumanIdWithMissionCheckId(cameraSubject);
+
+		while (id != -1)
+		{
+			candidates[count++] = id;
+
+			if (count == candidates.size())
+				break;
+
+			id = NC2Logic::MissionCheck_GetNextHumanIdWithMissionCheckId(cameraSubject, id);
+		}
+
+		if (count)
+		{
+			const auto target = candidates[NRemaster::Platform::Milliseconds() % count];
+			NC2MainMenuGuiWorldElement::WorldDisplayElement_FollowHuman(worldDisplayElement, target);
+		}
+
+		++followTargetUpdateCount;
+	}
+
+	void CGuiManager::DrawVersionLabel()
+	{
+		const auto& resources = NC2GuiToolsBase::CGuiBaseDataManager::mStaticVars.resources;
+		const char* suffix = NC2GuiToolsBase::StringTool_GetMainMenuStringPtr(0x1B);
+		const char* version = NC2GuiToolsBase::StringTool_GetMainMenuStringPtr(0x1A);
+		const char* title = NC2GuiToolsBase::StringTool_GetMainMenuStringPtr(0x19);
+		char text[348];
+		std::snprintf(text, sizeof(text), "%s - %s %d.%2.2d - %s Nov 29 2003 17:37:45", title, version, 1, 0, suffix);
+
+		auto* bitmap = NXBaseGui::CDesktop::sTheObjectPtr->GetDisplayBitmap();
+		const auto& bounds = bitmap->GetRectangle();
+		const auto color = resources.fontWhitePalette->GetColor(255);
+		const auto y = bounds.height - NXBasics::Font_GetPixelHeight(resources.font08, text) - 1;
+		const auto x = bounds.width - NXBasics::Font_GetPixelWidth(resources.font08, text) - 1;
+		bitmap->Text_Print(resources.font08, &color, x, y, text);
 	}
 
 	// Original function: FUN_004d2e77
@@ -269,8 +226,7 @@ namespace NC2MainMenuGuiManager
 			worldElement = NC2MainMenuGuiWorldElement::WorldDisplayElement_Construct(worldElement, &rectangle, true);
 		}
 
-		// Original member offset: +0x04.
-		std::memcpy(&worldDisplayElement, &worldElement, sizeof(worldElement));
+		worldDisplayElement = worldElement;
 
 		NXBaseGui::CDesktop::sTheObjectPtr->Element_Add(static_cast<NXBaseGui::CBaseElement*>(worldElement), true);
 
@@ -279,17 +235,17 @@ namespace NC2MainMenuGuiManager
 
 		if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("multiplayer_auto_host"))
 		{
-			Screen_ChangeTo(19, false);
+			Screen_ChangeTo(SwitchIds::MainMenuScreen::AutoHost, false);
 			NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_Remove("multiplayer_auto_host");
 		}
 		else if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("multiplayer_auto_join"))
 		{
-			Screen_ChangeTo(20, false);
+			Screen_ChangeTo(SwitchIds::MainMenuScreen::AutoJoin, false);
 			NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_Remove("multiplayer_auto_join");
 		}
 		else
 		{
-			Screen_ChangeTo(1, false);
+			Screen_ChangeTo(SwitchIds::MainMenuScreen::MainMenu, false);
 		}
 	}
 
@@ -312,8 +268,12 @@ namespace NC2MainMenuGuiManager
 			NXBasics::Runtime_Free(desktop);
 		}
 
-		// Clear only the original desktop-related instance range.
-		std::memset(reinterpret_cast<std::byte*>(this) + offsetof(CGuiManager, worldDisplayElement), 0, offsetof(CGuiManager, lastInputActivityTick) - offsetof(CGuiManager, worldDisplayElement));
+		worldDisplayElement = nullptr;
+		// The desktop owned the elements. Only registration nodes can survive it.
+		auto& callbacks = frameCalls.Get();
+
+		while (callbacks.GetCount() != 0)
+			callbacks.l_Base_RemoveFromStart();
 
 		NC2E2::Inform_DesktopXTructed(0, 0, 0);
 
@@ -446,7 +406,10 @@ namespace NC2MainMenuGuiManager
 	void CGuiManager::l_ScreenData_Init(std::int32_t screen)
 	{
 		if (currentScreen != 0)
+		{
+
 			return;
+		}
 
 		currentScreen = screen;
 

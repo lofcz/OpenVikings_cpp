@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 
 namespace NXBasics
 {
@@ -117,6 +118,21 @@ namespace NC2MainMenuGuiManager
 		std::byte payload[352];
 	};
 
+	// Keep the manager standard-layout while the embedded GUI list has a virtual destructor.
+	class CMenuElementList
+	{
+	  public:
+		CMenuElementList();
+		~CMenuElementList();
+		CMenuElementList(const CMenuElementList&) = delete;
+		CMenuElementList& operator=(const CMenuElementList&) = delete;
+
+		NXBasics::CListBase& Get();
+
+	  private:
+		alignas(NXBasics::CListBase) std::byte storage[sizeof(NXBasics::CListBase)];
+	};
+
 	class CGuiManager
 	{
 	  public:
@@ -127,7 +143,12 @@ namespace NC2MainMenuGuiManager
 
 		void Desktop_Open(std::int32_t width, std::int32_t height, std::uint32_t depth);
 		void Desktop_Close();
-		void* GetDesktop() const { return worldDisplayElement; }
+
+		void* GetDesktop() const
+		{
+
+			return worldDisplayElement;
+		}
 
 		static void ls_GraphicData_Load();
 		static void ls_GraphicData_Free();
@@ -203,46 +224,49 @@ namespace NC2MainMenuGuiManager
 		std::uint32_t Network_GetPlayerListIndex(std::uint32_t playerId) const;
 
 		// Unresolved fields retain their original address spans.
-		std::int32_t currentScreen;                                                                    // +0x0000
-		void* worldDisplayElement;                                                                     // +0x0004; borrowed desktop element.
-		alignas(NXBasics::CListBase) std::byte screenElementsListStorage[sizeof(NXBasics::CListBase)]; // +0x0008
-		alignas(NXBasics::CListBase) std::byte frameCallListStorage[sizeof(NXBasics::CListBase)];      // +0x001C
-		void* playerButtons[10];                                                                       // +0x0030
-		std::uint32_t lastInputActivityTick;                                                           // +0x0058
-		std::uint8_t suppressPreviewDarkening;                                                         // +0x005C
-		std::byte unclassified005D[3];
-		std::uint32_t lastFollowTargetUpdateTick;  // +0x0060
-		std::uint32_t followTargetUpdateCount;     // +0x0064
-		SMenuProviderListStorage serviceProviders; // +0x0068
-		std::byte sessionSearchData[102];          // +0x0520
-		std::byte padding0586[2];
-		SMenuSessionListStorage sessions;
-		char sessionName[100];
-		std::byte unresolved0AA0[4];
-		SMenuPlayerListStorage networkPlayers;                                                                                  // +0x0AA4
-		std::uint32_t lobbyValue;                                                                                               // +0x0EE8
-		std::uint8_t transferFlags[8];                                                                                          // +0x0EEC
-		NNetwork::CFileTransferManager* fileTransferManager;                                                                    // +0x0EF4
-		NetworkGuid transferId;                                                                                                        // +0x0EF8
-		std::uint32_t transferStartTick;                                                                                                // +0x0F08
-		std::uint8_t transferIsHost;                                                                                            // +0x0F0C
-		std::byte padding0F0D[3];                                                                                               // +0x0F0D
-		std::byte lobbyData[352];                                                                                               // +0x0F10
-		std::byte chatHistoryStorage[2324];                                                                                     // +0x1070; count followed by 20 records of 0x74 bytes.
-		std::uint32_t errorCount;                                                                                               // +0x1984
-		char errorTexts[10][202];                                                                                               // +0x1988
+		std::int32_t currentScreen{ };            // +0x0000
+		void* worldDisplayElement{ };             // +0x0004; borrowed desktop element.
+		CMenuElementList screenElements;          // +0x0008
+		CMenuElementList frameCalls;              // +0x001C
+		void* playerButtons[10]{ };               // +0x0030
+		std::uint32_t lastInputActivityTick{ };   // +0x0058
+		std::uint8_t suppressPreviewDarkening{ }; // +0x005C
+		std::byte unclassified005D[3]{ };
+		std::uint32_t lastFollowTargetUpdateTick{ };  // +0x0060
+		std::uint32_t followTargetUpdateCount{ };     // +0x0064
+		SMenuProviderListStorage serviceProviders{ }; // +0x0068
+		std::byte sessionSearchData[102]{ };          // +0x0520
+		std::byte padding0586[2]{ };
+		SMenuSessionListStorage sessions{ };
+		char sessionName[100]{ };
+		std::byte unresolved0AA0[4]{ };
+		SMenuPlayerListStorage networkPlayers{ };                                                                               // +0x0AA4
+		std::uint32_t lobbyValue{ };                                                                                            // +0x0EE8
+		std::uint8_t transferFlags[8]{ };                                                                                       // +0x0EEC
+		NNetwork::CFileTransferManager* fileTransferManager{ };                                                                 // +0x0EF4
+		NetworkGuid transferId{ };                                                                                              // +0x0EF8
+		std::uint32_t transferStartTick{ };                                                                                     // +0x0F08
+		std::uint8_t transferIsHost{ };                                                                                         // +0x0F0C
+		std::byte padding0F0D[3]{ };                                                                                            // +0x0F0D
+		std::byte lobbyData[352]{ };                                                                                            // +0x0F10
+		std::byte chatHistoryStorage[2324]{ };                                                                                  // +0x1070; count followed by 20 records of 0x74 bytes.
+		std::uint32_t errorCount{ };                                                                                            // +0x1984
+		char errorTexts[10][202]{ };                                                                                            // +0x1988
 		alignas(NXBaseGui::SBaseElementStorage) std::byte defaultMessageHandlerStorage[sizeof(NXBaseGui::SBaseElementStorage)]; // +0x216C
 		NC2InGameGuiBaseTextInputElement::CStringInputHandler textInput;                                                        // +0x2198
 
 	  private:
+		void UpdatePreviewCamera(std::uint32_t now);
+		static void DrawVersionLabel();
 		static bool __cdecl ls_Logic_CallbackFunction(std::uint32_t type, std::uintptr_t userData, std::uintptr_t param1, std::uintptr_t param2, std::uintptr_t param3);
 	};
 
 	static_assert(alignof(CGuiManager) >= alignof(NXBasics::CListBase));
 	static_assert(sizeof(CGuiManager) == (sizeof(void*) == 8 ? 8752 : 8628));
+	static_assert(std::is_standard_layout_v<CGuiManager>);
 	static_assert(offsetof(CGuiManager, worldDisplayElement) == (sizeof(void*) == 8 ? 8 : 0x04));
-	static_assert(offsetof(CGuiManager, screenElementsListStorage) == (sizeof(void*) == 8 ? 16 : 0x08));
-	static_assert(offsetof(CGuiManager, frameCallListStorage) == (sizeof(void*) == 8 ? 56 : 0x1C));
+	static_assert(offsetof(CGuiManager, screenElements) == (sizeof(void*) == 8 ? 16 : 0x08));
+	static_assert(offsetof(CGuiManager, frameCalls) == (sizeof(void*) == 8 ? 56 : 0x1C));
 	static_assert(offsetof(CGuiManager, playerButtons) == (sizeof(void*) == 8 ? 96 : 0x30));
 	static_assert(offsetof(CGuiManager, lastInputActivityTick) == (sizeof(void*) == 8 ? 176 : 0x58));
 	static_assert(offsetof(CGuiManager, suppressPreviewDarkening) == (sizeof(void*) == 8 ? 180 : 0x5C));
