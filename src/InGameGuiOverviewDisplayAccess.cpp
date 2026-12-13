@@ -1,3 +1,4 @@
+#include "platform/Clock.h"
 #include "C2EngineDisplayAccess.h"
 #include "XPalette.h"
 #include "C2EngineMapTerrainAccess.h"
@@ -24,7 +25,6 @@
 
 #include <cstring>
 #include <new>
-#include <Windows.h>
 
 namespace NC2InGameGuiOverviewDisplay
 {
@@ -233,7 +233,7 @@ namespace NC2InGameGuiOverviewDisplay
 
 	static NXBasics::SColorRGB OverviewDisplay_GetPulseColor()
 	{
-		const std::uint32_t phase = timeGetTime() & NXBasics::BitMask::Low9Bits;
+		const std::uint32_t phase = NRemaster::Platform::Milliseconds() & NXBasics::BitMask::Low9Bits;
 		const auto intensity = static_cast<std::uint8_t>((phase & NXBasics::BitMask::Bit8) != 0 ? 0x1FEu - phase : phase & NXBasics::IntegerRange::UInt8Maximum);
 		// At phase 511, the original subtraction narrows -1 to 255.
 
@@ -1283,7 +1283,7 @@ namespace NC2InGameGuiOverviewDisplay
 			if (timestamp == 0)
 				continue;
 
-			const std::uint32_t age = timeGetTime() - timestamp;
+			const std::uint32_t age = NRemaster::Platform::Milliseconds() - timestamp;
 
 			if (age > 1000u)
 			{

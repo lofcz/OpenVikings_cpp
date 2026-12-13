@@ -1,6 +1,8 @@
 #pragma once
 
+#ifdef _WIN32
 #include <Windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -53,8 +55,10 @@ namespace NXSysMouseManager
 		// Original function: FUN_004793a4
 		void UpdateMouseButtonState(bool leftButton, bool middleButton, bool rightButton);
 
+#ifdef _WIN32
 		// Raw Input adapter; the original object layout and GUI message format remain unchanged.
 		void HandleRawMouseInput(HRAWINPUT input);
+#endif
 		// Timestamp of the GUI event most recently consumed by the desktop.
 		std::uint32_t GetInputMessageTime() const;
 

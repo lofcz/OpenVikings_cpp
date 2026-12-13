@@ -1,3 +1,4 @@
+#include "platform/Clock.h"
 #include "XGuiElementAccess.h"
 #include "C2EngineDisplayAccess.h"
 #include "XTextEncoding.h"
@@ -212,7 +213,7 @@ namespace NC2InGameGuiManager
 
 			if (reinterpret_cast<TAvailable>(methods[NC2Runtime::GuiVirtualSlot::TooltipAvailable])(underMouse, &tooltip))
 			{
-				const auto now = timeGetTime();
+				const auto now = NRemaster::Platform::Milliseconds();
 
 				if (tooltip != Read<const char*>(pointer, NC2Layout::GuiMousePointerOffset::TooltipText) || mousePoint[0] != Read<std::int32_t>(pointer, NC2Layout::GuiMousePointerOffset::TooltipMouseX) || mousePoint[1] != Read<std::int32_t>(pointer, NC2Layout::GuiMousePointerOffset::TooltipMouseY))
 				{
@@ -476,7 +477,7 @@ namespace NC2InGameGuiWorldGameCursor
 			auto* bitmap = Read<NXBasics::CBitmap*>(display, NC2Layout::EngineDisplayOffset::DrawingBitmap);
 			auto* bobManager = NC2GuiToolsBase::CGuiBaseDataManager::mStaticVars.resources.windowBobManager;
 			auto* palette = NC2E2::EnginePalette_GetPlayerPalette(player);
-			NXBasics::BobManager_PrintBob(bobManager, SwitchIds::WorldCursorGraphic::MarkerFirstFrameUnsigned + (timeGetTime() / NC2Runtime::GuiMouseTiming::MarkerFrameMillisecondsUnsigned) % NC2Runtime::GuiMouseWorldCursorLimits::MarkerFramesUnsigned, bitmap, pixel[0], pixel[1], palette);
+			NXBasics::BobManager_PrintBob(bobManager, SwitchIds::WorldCursorGraphic::MarkerFirstFrameUnsigned + (NRemaster::Platform::Milliseconds() / NC2Runtime::GuiMouseTiming::MarkerFrameMillisecondsUnsigned) % NC2Runtime::GuiMouseWorldCursorLimits::MarkerFramesUnsigned, bitmap, pixel[0], pixel[1], palette);
 		};
 
 		for (std::uint32_t index = 0; index < NC2Runtime::GuiMouseWorldCursorLimits::Markers; ++index)

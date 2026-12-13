@@ -1,3 +1,4 @@
+#include "platform/Clock.h"
 #include "C2LifetimeAccess.h"
 #include "C2DataIds.h"
 #include "C2ObjectLayout.h"
@@ -1119,7 +1120,7 @@ namespace
 
 		if (speed > 0)
 		{
-			const auto elapsed = Runtime_TimeSigned32(::timeGetTime() - Read<std::uint32_t>(element, NC2Layout::HypertextGuiElementOffset::AutoScrollDelay) - Read<std::uint32_t>(element, NC2Layout::HypertextGuiElementOffset::AutoScrollStartTime));
+			const auto elapsed = Runtime_TimeSigned32(NRemaster::Platform::Milliseconds() - Read<std::uint32_t>(element, NC2Layout::HypertextGuiElementOffset::AutoScrollDelay) - Read<std::uint32_t>(element, NC2Layout::HypertextGuiElementOffset::AutoScrollStartTime));
 			const double distance = static_cast<double>(elapsed < 0 ? 0 : elapsed) * speed * static_cast<double>(0.001f);
 			display->SetY(static_cast<std::int32_t>(Runtime_TruncateDoubleToInt64(distance)));
 		}
@@ -1206,7 +1207,7 @@ void __fastcall HyperLinkTextGuiElementBase_SetAutoScrollSpeed(void* element, vo
 
 	if (speed < 0 || speed > 0)
 	{
-		NC2Lifetime::Write(element, NC2Layout::HypertextGuiElementOffset::AutoScrollStartTime, ::timeGetTime());
+		NC2Lifetime::Write(element, NC2Layout::HypertextGuiElementOffset::AutoScrollStartTime, NRemaster::Platform::Milliseconds());
 		NC2Lifetime::Write(element, NC2Layout::HypertextGuiElementOffset::AutoScrollDelay, delay);
 	}
 }

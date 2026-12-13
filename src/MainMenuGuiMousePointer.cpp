@@ -1,3 +1,4 @@
+#include "platform/Clock.h"
 #include "C2LifetimeAccess.h"
 #include "C2ObjectLayout.h"
 #include "C2RuntimeConstants.h"
@@ -11,7 +12,6 @@
 #include "XGuiDesktop.h"
 #include "XMMouseManager.h"
 
-#include <Windows.h>
 
 namespace NC2MainMenuGuiManager
 {
@@ -62,7 +62,7 @@ namespace NC2MainMenuGuiManager
 
 		if (element != nullptr && Read<TTooltip*>(element, NC2Layout::GuiBaseElementOffset::VirtualTable)[NC2Runtime::GuiVirtualSlot::TooltipAvailable](element, &text))
 		{
-			const auto tick = timeGetTime();
+			const auto tick = NRemaster::Platform::Milliseconds();
 
 			if (text != Read<const char*>(pointer, NC2Layout::GuiMousePointerOffset::TooltipText) || mousePoint[0] != Read<std::int32_t>(pointer, NC2Layout::GuiMousePointerOffset::TooltipMouseX) || mousePoint[1] != Read<std::int32_t>(pointer, NC2Layout::GuiMousePointerOffset::TooltipMouseY))
 			{

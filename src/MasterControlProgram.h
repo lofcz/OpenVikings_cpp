@@ -1,8 +1,7 @@
 #pragma once
 
 #include "C2ControlStartup.h"
-
-#include <Windows.h>
+#include "XSystemMouseCursor.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -49,8 +48,13 @@ namespace NMasterControlProgram
 	class CMasterControlProgram
 	{
 	  public:
+#ifdef _WIN32
 		// Original function: FUN_00401000
 		CMasterControlProgram(HINSTANCE instance, HINSTANCE previousInstance, LPSTR commandLine, int showCommand);
+#else
+		// Only the Windows bootstrap constructs this owner so far.
+		CMasterControlProgram() = delete;
+#endif
 
 		// Original function: FUN_004015fb
 		~CMasterControlProgram();
@@ -195,7 +199,7 @@ namespace NMasterControlProgram
 		bool mHardwareMouseCursorEnabled; // +0x14C
 		std::byte mPadding14D[3];         // +0x14D
 
-		HCURSOR mMouseCursors[3]; // +0x150
+		NXSysMisc::CursorHandle mMouseCursors[3]; // +0x150
 
 		void* mProgressBar;                       // +0x15C
 		std::uint32_t mProgressBarValue;          // +0x160

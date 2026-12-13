@@ -1,3 +1,4 @@
+#include "platform/Clock.h"
 #include "RemasterAILog.h"
 #include "GameSetupStartup.h"
 #include "ApplicationGlobals.h"
@@ -47,7 +48,6 @@
 #include "XIniFileReader.h"
 
 #include <cstring>
-#include <Windows.h>
 
 namespace
 {
@@ -245,7 +245,7 @@ namespace NC2Logic
 	{
 		std::memset(&gGameTime, 0, sizeof(gGameTime));
 		gGameTime.tick = 1;
-		gGameTime.lastRealTime = static_cast<double>(timeGetTime());
+		gGameTime.lastRealTime = static_cast<double>(NRemaster::Platform::Milliseconds());
 		gGameTime.retainedSpeed = 12.0;
 		GameTime_SetSpeed(enabled ? 12.0 : 0.0);
 
@@ -259,7 +259,7 @@ namespace NC2Logic
 		// The original JAE branch treats an unordered old speed like a small speed.
 
 		if (!(gGameTime.speed >= 0.1))
-			gGameTime.lastRealTime = static_cast<double>(timeGetTime());
+			gGameTime.lastRealTime = static_cast<double>(NRemaster::Platform::Milliseconds());
 
 		if (gGameTime.speed > 1.0)
 			gGameTime.retainedSpeed = gGameTime.speed;
