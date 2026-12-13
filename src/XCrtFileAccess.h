@@ -2,10 +2,6 @@
 
 #include "XNumericConstants.h"
 
-#ifdef _WIN32
-#include <Windows.h>
-#include <io.h>
-#endif
 #include <cstdarg>
 #include <cstddef>
 #include <cstdint>
@@ -17,9 +13,7 @@
 // Native file services accept the original engine flags and path syntax.
 namespace NXBasics
 {
-#ifdef _WIN32
-	using RuntimeFindData = _finddata32_t;
-#else
+	// Both backends populate the original 280-byte directory entry.
 	struct RuntimeFindData
 	{
 		std::uint32_t attrib;
@@ -27,7 +21,6 @@ namespace NXBasics
 		std::uint32_t size;
 		char name[260];
 	};
-#endif
 	static_assert(sizeof(RuntimeFindData) == 280 && offsetof(RuntimeFindData, name) == 20);
 
 	using RuntimeVoidCallback = void(__cdecl*)();
@@ -36,7 +29,7 @@ namespace NXBasics
 	using RuntimeSortCompare = std::int32_t(__cdecl*)(const void*, const void*);
 
 	// Keep the EOF flag's existing offset for stream consumers on both architectures.
-	// The remaining native stream machinery is owned by the UCRT FILE object.
+	// The host FILE owns buffering. The engine tracks its own EOF and error bits.
 	struct RuntimeFormatStream
 	{
 		std::FILE* nativeFile;
@@ -69,8 +62,8 @@ namespace NXBasics
 	int* Runtime_GetErrnoPointer();
 	std::int32_t Runtime_FormatString(char* destination, std::int32_t capacity, const char* format, va_list arguments);
 	std::int32_t Runtime_CreateDirectory(const char* path);
-	std::intptr_t Runtime_FindFirst(const char* pattern, void* result);
-	std::int32_t Runtime_FindNext(std::intptr_t searchHandle, void* result);
+	std::intptr_t Runtime_FindFirst(const char* pattern, RuntimeFindData* result);
+	std::int32_t Runtime_FindNext(std::intptr_t searchHandle, RuntimeFindData* result);
 	std::int32_t Runtime_FindClose(std::intptr_t searchHandle);
 	std::int32_t Runtime_ToLower(std::int32_t character);
 	void Runtime_Abort();

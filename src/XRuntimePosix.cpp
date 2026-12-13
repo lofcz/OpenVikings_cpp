@@ -1,16 +1,26 @@
-#include "XCrtFileAccess.h"
+#include "XRuntimePlatform.h"
 
 #ifndef _WIN32
 #include "platform/NativePath.h"
 #include <algorithm>
+#include <atomic>
+#include <cctype>
 #include <cerrno>
+#include <charconv>
+#include <cstdlib>
 #include <cstring>
+#include <ctime>
+#include <cwchar>
 #include <filesystem>
 #include <fcntl.h>
 #include <fnmatch.h>
+#include <mutex>
+#include <new>
 #include <string>
+#include <strings.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <vector>
 
 namespace NXBasics
 {
@@ -48,16 +58,144 @@ namespace NXBasics
 
 	namespace
 	{
-		struct Search
+		struct DirectorySearch
 		{
 			fs::directory_iterator entry;
 			std::string mask;
 		};
+
+		std::atomic<RuntimeNewHandler> allocationFailureHandler{};
+		std::atomic<int> mallocHandlerMode{};
 	}
 
-	std::FILE* OpenPosixStream(const char* fileName, const char* mode)
+	RuntimeNewHandler Runtime_SetNewHandler(RuntimeNewHandler handler)
+	{
+		return allocationFailureHandler.exchange(handler);
+	}
+
+	std::int32_t Runtime_SetNewHandlerMode(std::int32_t mode)
+	{
+		if (mode != 0 && mode != 1)
+		{
+			errno = EINVAL;
+			return -1;
+		}
+		return mallocHandlerMode.exchange(mode);
+	}
+
+	RuntimeNewHandler RuntimePlatform::AllocationFailureHandler(bool requested)
+	{
+		return (requested || mallocHandlerMode.load()) ? allocationFailureHandler.load() : nullptr;
+	}
+
+	// Native process exit runs registered callbacks in reverse order.
+	RuntimeOnExitCallback Runtime_RegisterOnExit(RuntimeOnExitCallback callback)
+	{
+		// One trampoline per registration preserves ordering with other atexit users.
+		static std::mutex mutex;
+		static std::vector<RuntimeOnExitCallback> callbacks;
+		const std::lock_guard<std::mutex> lock(mutex);
+		if (!callback)
+			return nullptr;
+		try
+		{
+			callbacks.push_back(callback);
+		}
+		catch (const std::bad_alloc&)
+		{
+			return nullptr;
+		}
+		if (std::atexit([] {
+			RuntimeOnExitCallback next;
+			{
+				const std::lock_guard<std::mutex> guard(mutex);
+				next = callbacks.back();
+				callbacks.pop_back();
+			}
+			next();
+		}) != 0)
+		{
+			callbacks.pop_back();
+			return nullptr;
+		}
+		return callback;
+	}
+
+	char* Runtime_DuplicateString(const char* source)
+	{
+		return ::strdup(source);
+	}
+
+	wchar_t* Runtime_DuplicateWideString(const wchar_t* source)
+	{
+		return ::wcsdup(source);
+	}
+
+	std::int32_t Runtime_CompareStringsIgnoreCase(const char* first, const char* second)
+	{
+		return ::strcasecmp(first, second);
+	}
+
+	std::int32_t Runtime_CompareStringsIgnoreCaseN(const char* first, const char* second, std::uint32_t count)
+	{
+		return ::strncasecmp(first, second, count);
+	}
+
+	char* Runtime_LowercaseString(char* text)
+	{
+		for (char* p = text; *p; ++p)
+			*p = static_cast<char>(std::tolower(static_cast<unsigned char>(*p)));
+		return text;
+	}
+
+	char* Runtime_LongToString(std::int32_t value, char* destination, std::int32_t radix)
+	{
+		if (radix < 2 || radix > 36)
+		{
+			errno = EINVAL;
+			return nullptr;
+		}
+		char buffer[33];
+		auto end = radix == 10 ? std::to_chars(buffer, buffer + 32, value).ptr
+		                       : std::to_chars(buffer, buffer + 32, static_cast<std::uint32_t>(value), radix).ptr;
+		*end = '\0';
+		return std::strcpy(destination, buffer);
+	}
+
+	std::int32_t RuntimePlatform::FormatString(char* destination, std::int32_t capacity, const char* format, va_list arguments)
+	{
+		// UCRT allows the last character to occupy the terminator slot.
+		va_list copy;
+		va_copy(copy, arguments);
+		const auto length = std::vsnprintf(destination, capacity, format, arguments);
+		if (capacity > 0 && length >= capacity)
+		{
+			std::vector<char> truncated(static_cast<std::size_t>(capacity) + 1);
+			std::vsnprintf(truncated.data(), truncated.size(), format, copy);
+			std::memcpy(destination, truncated.data(), capacity);
+		}
+		va_end(copy);
+		return length > capacity ? -1 : length;
+	}
+
+	char* Runtime_GetLocalTimeString(char* destination)
+	{
+		const auto now = std::time(nullptr);
+		std::tm local{};
+		if (!localtime_r(&now, &local) || !std::strftime(destination, 9, "%H:%M:%S", &local))
+			return nullptr;
+
+		return destination;
+	}
+
+	std::FILE* RuntimePlatform::OpenStream(const char* fileName, const char* mode)
 	{
 		return std::fopen(NativePath(fileName).c_str(), mode);
+	}
+
+	std::FILE* RuntimePlatform::CreateTemporaryStream()
+	{
+		return std::tmpfile();
 	}
 
 	std::int32_t Runtime_Open(const char* fileName, std::uint32_t flags, std::uint32_t permissions)
@@ -178,7 +316,7 @@ namespace NXBasics
 		std::strcpy(path, name.c_str());
 	}
 
-	std::intptr_t Runtime_FindFirst(const char* pattern, void* result)
+	std::intptr_t Runtime_FindFirst(const char* pattern, RuntimeFindData* result)
 	{
 		if (!pattern || !result)
 		{
@@ -194,7 +332,7 @@ namespace NXBasics
 			errno = error.value();
 			return -1;
 		}
-		auto search = std::make_unique<Search>();
+		auto search = std::make_unique<DirectorySearch>();
 		search->entry = std::move(entry);
 		search->mask = name.substr(file);
 		if (search->mask == "*.*")
@@ -208,15 +346,15 @@ namespace NXBasics
 		return handle;
 	}
 
-	std::int32_t Runtime_FindNext(std::intptr_t handle, void* result)
+	std::int32_t Runtime_FindNext(std::intptr_t handle, RuntimeFindData* result)
 	{
 		if (!result || handle == -1 || !handle)
 		{
 			errno = EINVAL;
 			return -1;
 		}
-		auto& search = *reinterpret_cast<Search*>(handle);
-		auto& data = *static_cast<RuntimeFindData*>(result);
+		auto& search = *reinterpret_cast<DirectorySearch*>(handle);
+		auto& data = *result;
 		std::error_code error;
 		while (search.entry != fs::directory_iterator())
 		{
@@ -248,7 +386,7 @@ namespace NXBasics
 			errno = EINVAL;
 			return -1;
 		}
-		delete reinterpret_cast<Search*>(handle);
+		delete reinterpret_cast<DirectorySearch*>(handle);
 		return 0;
 	}
 }
