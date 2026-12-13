@@ -1,4 +1,5 @@
 #include "X2DDisplay.h"
+#include "X2DApplication.h"
 #include "XBitmap.h"
 #include "XCrtFileAccess.h"
 #include "render/SpriteSubmission.h"
@@ -90,6 +91,14 @@ namespace NXSys2DApp
 		mHudWidth = mHudHeight = 0;
 		delete mWorldComposition;
 		mWorldComposition = nullptr;
+	}
+
+	bool IsRemasterHudBitmap(const NXBasics::CBitmap* bitmap)
+	{
+		const auto* application = CApplication::sTheObjectPtr;
+		const auto* display = application != nullptr ? application->GetDisplay() : nullptr;
+
+		return display != nullptr && display->IsHudBitmap(bitmap);
 	}
 
 	bool CDisplay::IsHudBitmap(const NXBasics::CBitmap* bitmap) const

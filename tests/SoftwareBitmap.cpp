@@ -1,16 +1,31 @@
 #include "XBitmap.h"
-#include "render/Hud.h"
+#include "X2DApplication.h"
+#include "X2DDisplay.h"
 
 int main()
 {
 	using NXBasics::CBitmap;
 	using namespace NXSys2DApp;
 
+	if (!SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER, "dummy", SDL_HINT_OVERRIDE))
+		return 6;
+	SApplicationControl control;
+	CApplication app(control);
+	if (!app.StartUp())
+		return 7;
+	auto* display = app.GetDisplay();
+
 	CBitmap world(8, 6, 2);
 	CBitmap hud(8, 6, 2);
 	CBitmap scratch(4, 4, 2);
 	CBitmap view(&hud, 2, 1, 4, 4);
-	SetSoftwareHudBitmaps(&hud, &scratch);
+	display->SetHudBitmap(&hud);
+	display->SetHudScratchBitmap(&scratch);
+	// A second display cannot clear the active application's borrowed HUD roots.
+	{
+		CDisplay other(false);
+		other.SetHudBitmap(&world);
+	}
 	if (!IsRemasterHudBitmap(&view) || !IsRemasterHudBitmap(&scratch) || IsRemasterHudBitmap(&world))
 		return 1;
 
@@ -30,6 +45,6 @@ int main()
 	if (pixel != 0x80806050u)
 		return 4;
 
-	SetSoftwareHudBitmaps(nullptr, nullptr);
+	display->DisableHud();
 	return IsRemasterHudBitmap(&view) ? 5 : 0;
 }

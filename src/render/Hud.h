@@ -10,10 +10,6 @@ namespace NXBasics
 
 namespace NXSys2DApp
 {
-#ifndef _WIN32
-	// Borrowed roots, cleared by the software display before releasing its buffers.
-	void SetSoftwareHudBitmaps(const NXBasics::CBitmap* hud, const NXBasics::CBitmap* scratch);
-#endif
 	bool IsRemasterHudBitmap(const NXBasics::CBitmap* bitmap);
 
 	inline void CompositeHudPixel(std::uint32_t& background, std::uint32_t foreground)

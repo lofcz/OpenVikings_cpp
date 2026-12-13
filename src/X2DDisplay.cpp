@@ -262,14 +262,6 @@ namespace NXSys2DApp
 		std::uint32_t diagnosticFrames = 0;
 	};
 
-	bool IsRemasterHudBitmap(const NXBasics::CBitmap* bitmap)
-	{
-		const auto* application = CApplication::sTheObjectPtr;
-		const auto* display = application != nullptr ? application->GetDisplay() : nullptr;
-
-		return display != nullptr && display->IsHudBitmap(bitmap);
-	}
-
 	// Replaces the exclusive DirectDraw startup at Windows 0047ABDC..0047B056.
 	bool CDisplay::StartUp(HWND windowHandle, std::int32_t width, std::int32_t height, std::int32_t depth)
 	{

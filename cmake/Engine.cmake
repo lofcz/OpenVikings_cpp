@@ -314,5 +314,4 @@ target_sources(ov_engine PRIVATE
     src/XSystemMouseCursorSDL.cpp
     src/XTextEncoding.cpp
     src/XUnicodeFont.cpp
-    src/render/SoftwareHud.cpp
 )

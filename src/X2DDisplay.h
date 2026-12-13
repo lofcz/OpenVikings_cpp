@@ -33,6 +33,8 @@ namespace NXSys2DApp
 	{
 	  public:
 		explicit CDisplay(bool fullscreen);
+		CDisplay(const CDisplay&) = delete;
+		CDisplay& operator=(const CDisplay&) = delete;
 #ifdef _WIN32
 		~CDisplay() override;
 		bool StartUp(HWND windowHandle, std::int32_t width, std::int32_t height, std::int32_t depth);
@@ -94,17 +96,11 @@ namespace NXSys2DApp
 		void SetHudBitmap(NXBasics::CBitmap* bitmap)
 		{
 			mHudBitmap = bitmap;
-#ifndef _WIN32
-			SetSoftwareHudBitmaps(mHudBitmap, mHudScratchBitmap);
-#endif
 		}
 
 		void SetHudScratchBitmap(NXBasics::CBitmap* bitmap)
 		{
 			mHudScratchBitmap = bitmap;
-#ifndef _WIN32
-			SetSoftwareHudBitmaps(mHudBitmap, mHudScratchBitmap);
-#endif
 		}
 
 		bool IsHudBitmap(const NXBasics::CBitmap* bitmap) const;
@@ -182,6 +178,7 @@ namespace NXSys2DApp
 		bool mFullscreen;
 		std::uint32_t* mPixels = nullptr;
 		SGraphics* mGraphics = nullptr;
+		// Both HUD roots are borrowed from the GUI. Virtual views share their root’s coverage format.
 		NXBasics::CBitmap* mHudBitmap = nullptr;
 		NXBasics::CBitmap* mHudScratchBitmap = nullptr;
 		NXBasics::CBitmap* mWorldComposition = nullptr;
