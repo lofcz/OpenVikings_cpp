@@ -13,6 +13,7 @@
 #ifdef _WIN32
 #include <Windows.h>
 #else
+#include "XGuiDesktop.h"
 #include <SDL3/SDL.h>
 #endif
 #include <cstdio>
@@ -27,6 +28,46 @@ static bool HasGameTitle(NXSys2DApp::TWindowHandle window)
 	return std::string(SDL_GetWindowTitle(window)) == "OpenVikings - Cultures 2";
 #endif
 }
+
+#ifndef _WIN32
+static bool ClickOpeningMission(NXSys2DApp::CApplication& app, NMasterControlProgram::CMasterControlProgram& game)
+{
+	auto* window = app.GetWindowHandle();
+	auto* menu = NC2MainMenuGuiManager::CGuiManager::sTheObjectPtr;
+	menu->HandleCommand(SwitchIds::MainMenuCommand::ShowCampaignMap);
+	if (!SDL_SetWindowSize(window, 800, 584) || !app.DoMessages() || game.System_Update())
+		return false;
+
+	// Greenland's red marker in the letterboxed 800 × 584 client area.
+	constexpr float x = 316, y = 214;
+	SDL_Event motion{};
+	motion.type = SDL_EVENT_MOUSE_MOTION;
+	motion.motion.windowID = SDL_GetWindowID(window);
+	motion.motion.x = x;
+	motion.motion.y = y;
+	if (!SDL_PushEvent(&motion) || !app.DoMessages() || game.System_Update())
+		return false;
+
+	const auto* hovered = NXBaseGui::CDesktop::sTheObjectPtr->Element_GetUnderMousePtr();
+	if (!hovered || hovered == menu->worldDisplayElement)
+		return false;
+
+	// Both transitions may be queued before the next game update.
+	for (const auto type : { SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_EVENT_MOUSE_BUTTON_UP })
+	{
+		SDL_Event button{};
+		button.type = type;
+		button.button.windowID = motion.motion.windowID;
+		button.button.button = SDL_BUTTON_LEFT;
+		button.button.down = type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+		button.button.x = x;
+		button.button.y = y;
+		if (!SDL_PushEvent(&button))
+			return false;
+	}
+	return true;
+}
+#endif
 
 int main(int argc, char** argv)
 {
@@ -91,27 +132,22 @@ int main(int argc, char** argv)
 	if (!varied)
 		return 4;
 
-	// Use a real campaign selection and let the next update perform the transition.
-	const NC2Logic::SCleanMapInfoData* map = nullptr;
-	NXBasics::CListBase::Iterator maps(NC2Logic::gCleanMapsManager->mMaps);
-	for (auto* candidate = static_cast<NC2Logic::SCleanMapInfoData*>(maps.First()); candidate; candidate = static_cast<NC2Logic::SCleanMapInfoData*>(maps.Next()))
-	{
-		if ((candidate->mapTypes & 2u) && !candidate->userMap && !candidate->multiplayerOnly)
-		{
-			map = candidate;
-			break;
-		}
-	}
+	const auto* map = NC2Logic::gCleanMapsManager->CleanMapList_GetCampaignMapInfoPtr(1, 10);
 	if (!map)
 		return 7;
 	const auto campaign = static_cast<unsigned>(map->campaignId);
 	const auto mission = static_cast<unsigned>(map->campaignMapId);
 	const auto selected = map->guid;
+#ifdef _WIN32
 	auto* menu = NC2MainMenuGuiManager::CGuiManager::sTheObjectPtr;
 	menu->HandleCommand(SwitchIds::MainMenuCommand::StartSelectedCampaignMap, reinterpret_cast<std::uintptr_t>(&selected));
 	if (game.PendingGame().mMode != SwitchIds::GameStartupMode::SingleMap ||
 	    !game.PendingGame().mSingleMapGuid.IsEqualTo(selected))
 		return 8;
+#else
+	if (!ClickOpeningMission(*app, game))
+		return 8;
+#endif
 	for (int frame = 0; frame < 3; ++frame)
 	{
 		if (!app->DoMessages() || game.System_Update())
