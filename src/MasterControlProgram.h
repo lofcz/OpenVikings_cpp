@@ -85,7 +85,7 @@ namespace NMasterControlProgram
 		void HardwareMouseCursor_Update(bool enabled);
 
 		// Original function: FUN_004017a7
-		void DisplayResolution_SetDirectly(std::int32_t width, std::int32_t height, std::uint32_t depth, bool updateStoredResolution, bool saveOptions, bool applicationFlag);
+		void DisplayResolution_SetDirectly(std::int32_t width, std::int32_t height, std::uint32_t depth, bool updateStoredResolution, bool saveOptions, bool skipValidation);
 
 		// Original function: FUN_00401936
 		void DisplayResolution_SetDuringNextMainloop(std::int32_t width, std::int32_t height, std::uint32_t depth);

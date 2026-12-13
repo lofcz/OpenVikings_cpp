@@ -1,5 +1,6 @@
 #include "GameApplication.h"
 #include "MasterControlProgram.h"
+#include "MasterPropertyManager.h"
 #include "X2DApplication.h"
 #include "X2DDisplay.h"
 #include "XBitmap.h"
@@ -32,6 +33,17 @@ int main(int argc, char** argv)
 		if (game.Remaster_IsMainMenuActive())
 			++menuFrames;
 	}
+
+	auto* properties = NMasterPropertyManager::CPropertyManager::sTheObjectPtr;
+	const auto resizeMenu = [&](int width, int height, bool softwareCursor)
+	{
+		properties->Property_Add("gui_mouse_software", true, softwareCursor, nullptr);
+		game.DisplayResolution_SetDirectly(width, height, 16, false, false, false);
+		return app->DoMessages() && !game.System_Update() && game.Remaster_IsMainMenuActive() &&
+		       app->GetDisplayWidth() == width && app->GetDisplayHeight() == height && app->GetDisplayDepth() == 32;
+	};
+	if (!resizeMenu(1024, 768, true) || !resizeMenu(800, 600, false))
+		return 6;
 
 	// Exercise the real map, GUI callbacks, and composited output without
 	// depending on which randomized map the main menu picked.

@@ -127,6 +127,7 @@ namespace NC2MainMenuGuiManager
 
 		void Desktop_Open(std::int32_t width, std::int32_t height, std::uint32_t depth);
 		void Desktop_Close();
+		void* GetDesktop() const { return worldDisplayElement; }
 
 		static void ls_GraphicData_Load();
 		static void ls_GraphicData_Free();
