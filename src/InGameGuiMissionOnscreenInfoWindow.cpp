@@ -212,7 +212,7 @@ namespace NC2InGameGuiMiscWindows
 	}
 }
 
-// Original function: FUN_004b8607; replaces the isolated temporary constructor stub.
+// Original function: FUN_004b8607
 void* __fastcall MissionOnscreenInfoStaticGuiWindow_Construct(void* window)
 {
 	const NXBasics::SRectangle area(NInGameGuiManager::CInGameGuiManager::mStaticVars.displayWidth - 600, 0, 600, 160);

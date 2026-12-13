@@ -90,8 +90,8 @@ namespace NMasterPropertyManager
 		// Original function: FUN_004e1765
 		void l_Property_RemoveAndDelete(SProperty* property);
 
-		std::uint8_t mState;     // +0x00; meaning not yet identified.
-		std::byte mPadding01[3]; // +0x01; not initialized by the constructor.
+		std::uint8_t mState;     // +0x00
+		std::byte mPadding01[3]; // +0x01
 		SObjectVars mProperties; // +0x04
 	};
 

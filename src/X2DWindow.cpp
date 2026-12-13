@@ -9,7 +9,7 @@
 
 namespace NXSys2DApp
 {
-	// Remaster replacement for Windows 0047B524: Unicode, DPI-aware, nonexclusive HWND.
+	// Original function: FUN_0047b524
 	CWindow::CWindow(const SApplicationControl& control)
 		: mWindowHandle(nullptr), mApplicationActive(false), mWindowActive(false), mInitialized(false), mMouseCaptureSuspended(false), mDisplay(nullptr), mInstance(control.instance), mShowCommand(control.showCommand)
 	{
@@ -36,7 +36,7 @@ namespace NXSys2DApp
 
 		if (!GetMonitorInfoW(MonitorFromPoint(primaryMonitorPoint, MONITOR_DEFAULTTOPRIMARY), &monitor))
 			return;
-		// Remaster: keep the hidden main window eligible for the taskbar on first show.
+		// WS_EX_APPWINDOW keeps the initially hidden window on the taskbar after its first show.
 		mWindowHandle = CreateWindowExW(WS_EX_APPWINDOW, WindowClassName, L"OpenVikings", WS_POPUP, monitor.rcMonitor.left, monitor.rcMonitor.top, monitor.rcMonitor.right - monitor.rcMonitor.left, monitor.rcMonitor.bottom - monitor.rcMonitor.top, nullptr, nullptr, mInstance, this);
 
 		if (mWindowHandle == nullptr)

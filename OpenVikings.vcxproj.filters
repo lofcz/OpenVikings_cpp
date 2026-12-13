@@ -501,13 +501,13 @@
       <Filter>Audio</Filter>
     </ClCompile>
     <ClCompile Include="src\GameMedia.cpp">
-      <Filter>Audio</Filter>
+      <Filter>Application</Filter>
     </ClCompile>
     <ClCompile Include="src\GameMediaWin32.cpp">
-      <Filter>Audio</Filter>
+      <Filter>Application</Filter>
     </ClCompile>
     <ClCompile Include="src\GameWindowWin32.cpp">
-      <Filter>Audio</Filter>
+      <Filter>Application\Display</Filter>
     </ClCompile>
     <ClCompile Include="src\DirectMusicDriver.cpp">
       <Filter>Audio</Filter>
@@ -920,7 +920,37 @@
       <Filter>Audio</Filter>
     </ClInclude>
     <ClInclude Include="src\GameMedia.h">
+      <Filter>Application</Filter>
+    </ClInclude>
+    <ClInclude Include="src\NetworkIdentity.h">
+      <Filter>Network</Filter>
+    </ClInclude>
+    <ClInclude Include="src\platform\Clock.h">
+      <Filter>Platform\System</Filter>
+    </ClInclude>
+    <ClInclude Include="src\platform\Guid.h">
+      <Filter>Platform\System</Filter>
+    </ClInclude>
+    <ClInclude Include="src\platform\LocalTime.h">
+      <Filter>Platform\System</Filter>
+    </ClInclude>
+    <ClInclude Include="src\platform\MusicThread.h">
       <Filter>Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="src\platform\VideoAudioWin32.h">
+      <Filter>Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\FrameRenderer.h">
+      <Filter>Core\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\Hud.h">
+      <Filter>Core\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\SpriteSubmission.h">
+      <Filter>Core\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\TerrainSubmission.h">
+      <Filter>Core\Graphics</Filter>
     </ClInclude>
     <ClInclude Include="src\DirectMusicDriver.h">
       <Filter>Audio</Filter>
