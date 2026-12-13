@@ -1,4 +1,4 @@
-#include "HardwareSpriteRenderer.h"
+#include "render/SpriteSubmission.h"
 #include "C2LifetimeAccess.h"
 #include "C2ObjectLayout.h"
 #include "XBitmap.h"
@@ -35,7 +35,7 @@ namespace NXBasics
 		auto* row = static_cast<std::uint8_t*>(Runtime_Allocate(static_cast<std::uint32_t>(rowBytes)));
 		std::memset(row, 0, rowBytes);
 
-		NRemaster::Rendering::FlushHardwareSprites(bitmap, __FUNCTION__);
+		NRemaster::Rendering::PrepareCpuAccess(bitmap, __FUNCTION__);
 
 		for (std::int32_t y = Read<std::int32_t>(bitmap, NC2Layout::BitmapStorageOffset::Height) - 1; y >= 0 && mRowsWritten < mHeight; --y)
 		{
