@@ -285,13 +285,8 @@ namespace NXBasics
 	// Original function: FUN_00466d39
 	void BobManager_PrintBob_UsingShadedAlpha(const void* bobManager, std::uint32_t bobId, CBitmap* bitmap, std::int32_t x, std::int32_t y, CPalette* palette, std::int32_t brightness)
 	{
-		if constexpr (NRemaster::Rendering::HasHardwareSprites)
-		{
-			if (NRemaster::Rendering::SubmitHardwareSprite(bobManager, bobId, bitmap, x, y, palette, NRemaster::Rendering::ESpriteMode::ShadedAlpha, static_cast<std::uint32_t>(brightness)))
-				return;
-		}
-
-		NRemaster::Rendering::PrepareCpuAccess(bitmap, __FUNCTION__);
+		if (NRemaster::Rendering::TrySubmitSprite(__FUNCTION__, bobManager, bobId, bitmap, x, y, palette, NRemaster::Rendering::ESpriteMode::ShadedAlpha, static_cast<std::uint32_t>(brightness)))
+			return;
 
 		const bool hud = NXSys2DApp::IsRemasterHudBitmap(bitmap);
 		BobDrawRegion region;
@@ -372,13 +367,8 @@ namespace NXBasics
 	// Original function: FUN_00498128
 	void BobManager_PrintBob_UsingEffectMatrix(const void* bobManager, std::uint32_t bobId, CBitmap* bitmap, std::int32_t x, std::int32_t y)
 	{
-		if constexpr (NRemaster::Rendering::HasHardwareSprites)
-		{
-			if (NRemaster::Rendering::SubmitHardwareSprite(bobManager, bobId, bitmap, x, y, nullptr, NRemaster::Rendering::ESpriteMode::EffectMatrix))
-				return;
-		}
-
-		NRemaster::Rendering::PrepareCpuAccess(bitmap, __FUNCTION__);
+		if (NRemaster::Rendering::TrySubmitSprite(__FUNCTION__, bobManager, bobId, bitmap, x, y, nullptr, NRemaster::Rendering::ESpriteMode::EffectMatrix))
+			return;
 
 		BobDrawRegion region;
 
@@ -411,13 +401,8 @@ namespace NXBasics
 	// Original function: FUN_0049bf5a
 	void BobManager_PrintBob_Shade_SSE2(const void* bobManager, std::uint32_t bobId, CBitmap* bitmap, std::int32_t x, std::int32_t y, CPalette* palette, std::int32_t brightness)
 	{
-		if constexpr (NRemaster::Rendering::HasHardwareSprites)
-		{
-			if (NRemaster::Rendering::SubmitHardwareSprite(bobManager, bobId, bitmap, x, y, palette, NRemaster::Rendering::ESpriteMode::Shade, static_cast<std::uint32_t>(brightness)))
-				return;
-		}
-
-		NRemaster::Rendering::PrepareCpuAccess(bitmap, __FUNCTION__);
+		if (NRemaster::Rendering::TrySubmitSprite(__FUNCTION__, bobManager, bobId, bitmap, x, y, palette, NRemaster::Rendering::ESpriteMode::Shade, static_cast<std::uint32_t>(brightness)))
+			return;
 
 		BobDrawRegion region;
 
@@ -596,13 +581,8 @@ namespace NXBasics
 	// Original function: FUN_0046467d; arbitrary opacity; packed SSE2 and clipped scalar branches.
 	void BobManager_PrintBob_UsingTransparency(const void* bobManager, std::uint32_t bobId, CBitmap* bitmap, std::uint32_t strength, std::int32_t x, std::int32_t y, CPalette* palette)
 	{
-		if constexpr (NRemaster::Rendering::HasHardwareSprites)
-		{
-			if (NRemaster::Rendering::SubmitHardwareSprite(bobManager, bobId, bitmap, x, y, palette, NRemaster::Rendering::ESpriteMode::Transparency, strength))
-				return;
-		}
-
-		NRemaster::Rendering::PrepareCpuAccess(bitmap, __FUNCTION__);
+		if (NRemaster::Rendering::TrySubmitSprite(__FUNCTION__, bobManager, bobId, bitmap, x, y, palette, NRemaster::Rendering::ESpriteMode::Transparency, strength))
+			return;
 
 		const bool hud = NXSys2DApp::IsRemasterHudBitmap(bitmap);
 		BobDrawRegion region;
@@ -814,13 +794,8 @@ namespace NXBasics
 	// Original function: FUN_0049da62; the time byte is an inclusive construction threshold.
 	void BobManager_PrintBob_UsingTimeMask(const void* bobManager, std::uint32_t bobId, std::uint32_t time, CBitmap* bitmap, std::int32_t x, std::int32_t y, CPalette* palette)
 	{
-		if constexpr (NRemaster::Rendering::HasHardwareSprites)
-		{
-			if (NRemaster::Rendering::SubmitHardwareSprite(bobManager, bobId, bitmap, x, y, palette, NRemaster::Rendering::ESpriteMode::TimeMask, time))
-				return;
-		}
-
-		NRemaster::Rendering::PrepareCpuAccess(bitmap, __FUNCTION__);
+		if (NRemaster::Rendering::TrySubmitSprite(__FUNCTION__, bobManager, bobId, bitmap, x, y, palette, NRemaster::Rendering::ESpriteMode::TimeMask, time))
+			return;
 
 		BobDrawRegion region;
 
@@ -950,13 +925,8 @@ namespace NXBasics
 	// Original function: FUN_0049e618; a single-byte mask applies the original darkening operation.
 	void BobManager_PrintBob_Shadow_TimeMask(const void* bobManager, std::uint32_t bobId, std::uint32_t time, CBitmap* bitmap, std::int32_t x, std::int32_t y)
 	{
-		if constexpr (NRemaster::Rendering::HasHardwareSprites)
-		{
-			if (NRemaster::Rendering::SubmitHardwareSprite(bobManager, bobId, bitmap, x, y, nullptr, NRemaster::Rendering::ESpriteMode::ShadowTimeMask, time))
-				return;
-		}
-
-		NRemaster::Rendering::PrepareCpuAccess(bitmap, __FUNCTION__);
+		if (NRemaster::Rendering::TrySubmitSprite(__FUNCTION__, bobManager, bobId, bitmap, x, y, nullptr, NRemaster::Rendering::ESpriteMode::ShadowTimeMask, time))
+			return;
 
 		BobDrawRegion region;
 

@@ -272,13 +272,8 @@ namespace NXBasics
 	// Original function: FUN_00463aee
 	void BobManager_PrintBob(const void* bobManager, std::uint32_t bobId, CBitmap* bitmap, std::int32_t x, std::int32_t y, CPalette* palette)
 	{
-		if constexpr (NRemaster::Rendering::HasHardwareSprites)
-		{
-			if (NRemaster::Rendering::SubmitHardwareSprite(bobManager, bobId, bitmap, x, y, palette, NRemaster::Rendering::ESpriteMode::Normal, 128))
-				return;
-		}
-
-		NRemaster::Rendering::PrepareCpuAccess(bitmap, __FUNCTION__);
+		if (NRemaster::Rendering::TrySubmitSprite(__FUNCTION__, bobManager, bobId, bitmap, x, y, palette, NRemaster::Rendering::ESpriteMode::Normal))
+			return;
 
 		static_assert(sizeof(std::uintptr_t) == sizeof(void*));
 
@@ -497,13 +492,8 @@ namespace NXBasics
 	// Original function: FUN_00464314
 	void BobManager_PrintBob_DoubleByteBobNormal(const void* bobManager, std::uint32_t bobId, CBitmap* bitmap, std::int32_t x, std::int32_t y, CPalette* palette)
 	{
-		if constexpr (NRemaster::Rendering::HasHardwareSprites)
-		{
-			if (NRemaster::Rendering::SubmitHardwareSprite(bobManager, bobId, bitmap, x, y, palette, NRemaster::Rendering::ESpriteMode::DoubleByteNormal, 128))
-				return;
-		}
-
-		NRemaster::Rendering::PrepareCpuAccess(bitmap, __FUNCTION__);
+		if (NRemaster::Rendering::TrySubmitSprite(__FUNCTION__, bobManager, bobId, bitmap, x, y, palette, NRemaster::Rendering::ESpriteMode::DoubleByteNormal))
+			return;
 
 		const std::uint32_t index = bobId - ShadowRead<std::uint32_t>(bobManager, BobManagerOffset::FirstBobId);
 
@@ -701,13 +691,8 @@ namespace NXBasics
 	// Original function: FUN_0049b930
 	void BobManager_PrintBob_Shadow32(const void* bobManager, std::uint32_t bobId, CBitmap* bitmap, std::int32_t x, std::int32_t y, std::uint32_t /*mode*/)
 	{
-		if constexpr (NRemaster::Rendering::HasHardwareSprites)
-		{
-			if (NRemaster::Rendering::SubmitHardwareSprite(bobManager, bobId, bitmap, x, y, nullptr, NRemaster::Rendering::ESpriteMode::Shadow, 128))
-				return;
-		}
-
-		NRemaster::Rendering::PrepareCpuAccess(bitmap, __FUNCTION__);
+		if (NRemaster::Rendering::TrySubmitSprite(__FUNCTION__, bobManager, bobId, bitmap, x, y, nullptr, NRemaster::Rendering::ESpriteMode::Shadow))
+			return;
 
 		const bool hud = NXSys2DApp::IsRemasterHudBitmap(bitmap);
 		const auto transform = [hud](std::uint32_t pixel) -> std::uint32_t
@@ -730,13 +715,8 @@ namespace NXBasics
 	// Original function: FUN_0046534f
 	void BobManager_PrintBobUsingTransparency(const void* bobManager, std::uint32_t bobId, CBitmap* bitmap, std::int32_t x, std::int32_t y, CPalette* palette)
 	{
-		if constexpr (NRemaster::Rendering::HasHardwareSprites)
-		{
-			if (NRemaster::Rendering::SubmitHardwareSprite(bobManager, bobId, bitmap, x, y, palette, NRemaster::Rendering::ESpriteMode::Alpha, 128))
-				return;
-		}
-
-		NRemaster::Rendering::PrepareCpuAccess(bitmap, __FUNCTION__);
+		if (NRemaster::Rendering::TrySubmitSprite(__FUNCTION__, bobManager, bobId, bitmap, x, y, palette, NRemaster::Rendering::ESpriteMode::Alpha))
+			return;
 
 		static_assert(sizeof(std::uintptr_t) == sizeof(void*));
 
