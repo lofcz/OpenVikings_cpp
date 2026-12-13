@@ -16,6 +16,19 @@ int main()
 		return 7;
 	auto* display = app.GetDisplay();
 
+	// Nested views start at their own first pixel but retain the root's stride.
+	for (int depth = 0; depth <= 2; ++depth)
+	{
+		CBitmap root(8, 6, depth);
+		CBitmap parent(&root, 2, 1, 4, 4);
+		CBitmap child(&parent, 1, 2, 2, 2);
+		const unsigned pixelBytes = 1u << depth;
+		if (child.GetDepth() != depth || child.GetBytesPerPixel() != pixelBytes ||
+		    child.GetRowPixelCount() != 8 || child.GetRowByteCount() != 8 * pixelBytes ||
+		    child.GetStorageAddress() != root.GetUnclippedPixelPtr(3, 3))
+			return 13;
+	}
+
 	CBitmap world(8, 6, 2);
 	CBitmap hud(8, 6, 2);
 	CBitmap scratch(4, 4, 2);

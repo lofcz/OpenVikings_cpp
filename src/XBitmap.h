@@ -147,6 +147,27 @@ namespace NXBasics
 			return mDepth;
 		}
 
+		std::uint32_t GetRowPixelCount() const noexcept
+		{
+			return mRowPixelCount;
+		}
+
+		std::uint32_t GetBytesPerPixel() const noexcept
+		{
+			return mBytesPerPixel;
+		}
+
+		std::uint32_t GetRowByteCount() const noexcept
+		{
+			return mRowByteCount;
+		}
+
+		// Address comparisons only. Use GetUnclippedPixelPtr to synchronize before CPU access.
+		const std::byte* GetStorageAddress() const noexcept
+		{
+			return reinterpret_cast<const std::byte*>(mRawMemory);
+		}
+
 		const SRectangle& GetRectangle() const noexcept
 		{
 
