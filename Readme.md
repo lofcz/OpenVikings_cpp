@@ -108,6 +108,17 @@ Parallel C++ compilation (`/MP`) is enabled for all configurations, so source fi
 
 The project uses **C++17**. Install the Visual C++ runtime matching the architecture and configuration of your executable. Debug executables additionally need the MSVC Debug runtime installed with Visual Studio.
 
+### Windows regression tests
+
+From a Visual Studio Developer Command Prompt, run the tests from the repository root. They build against the same engine as the launchers. The display test opens a small Direct3D 11 window. The tests generate their own inputs and require no game installation.
+
+```bat
+msbuild tests\Windows.vcxproj /t:Test /p:Platform=x64 /p:Configuration=Release
+msbuild tests\Windows.vcxproj /t:Test /p:Platform=Win32 /p:Configuration=Release
+```
+
+To run one test, replace `/t:Test` with `/t:RunTest /p:TestName=WindowsDisplay` and use the desired test's filename without the `.cpp` extension.
+
 ### Debug crash dumps
 
 Start the Debug executable directly to record crashes without Visual Studio. A hidden diagnostic instance of the same executable monitors it and writes a full-memory `.dmp` plus a `.txt` error report into the game's startup working directory. Dumps cover unhandled exceptions, explicit fatal game errors, CRT assertions, `abort()`/`terminate()` and unhandled fail-fast exceptions. The diagnostic instance exits when the game ends; starting under Visual Studio keeps the existing debugger in control.
@@ -176,7 +187,7 @@ Keep pull requests focused and explain what changes for players. Preserve both W
 
 Keep game rules and resource lifetimes in the shared engine. For example, `DSManager.cpp` manages sound slots and fades. `SoundBackend.h` defines the operations that `DSManagerWin32.cpp` and `DSManagerSDL.cpp` implement. Rendering interfaces live in `src/render/` and desktop services in `src/platform/`.
 
-Register shared engine files in `cmake/Engine.cmake` and `OpenVikings.vcxproj` with its `.filters` file. Linux adapters live in `cmake/Linux.cmake`, with optional score playback in `cmake/DirectMusic.cmake`. Add Linux tests to `cmake/Tests.cmake` and gate tests that need game data on the corresponding configure option.
+Register shared engine files in `cmake/Engine.cmake` and `OpenVikings.vcxproj` with its `.filters` file. Linux adapters live in `cmake/Linux.cmake`, with optional score playback in `cmake/DirectMusic.cmake`. Register portable tests in both `cmake/Tests.cmake` and the `Check` list in `tests/Windows.vcxproj`. Gate tests that need game data on the corresponding configure option.
 
 Format C++ changes with `python tools/format_sources.py` using clang-format 22; use `--check` to verify formatting. Use tabs, braces on their own lines, braces for every `for` loop and every branch of an `if`/`else` chain, and one statement per line. Keep function argument lists on one line, a blank line above each function's final return, and no trailing empty lines in source files.
 
