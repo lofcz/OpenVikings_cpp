@@ -22,6 +22,24 @@
 
 namespace NRemaster::Logging
 {
+	unsigned long ProcessId()
+	{
+#ifdef _WIN32
+		return GetCurrentProcessId();
+#else
+		return static_cast<unsigned long>(getpid());
+#endif
+	}
+
+	void ReportError(const char* message)
+	{
+#ifdef _WIN32
+		OutputDebugStringA(message);
+#else
+		std::fputs(message, stderr);
+#endif
+	}
+
 	namespace
 	{
 		constexpr std::size_t CategoryCount = static_cast<std::size_t>(ECategory::Count);
@@ -36,15 +54,6 @@ namespace NRemaster::Logging
 
 		using NRemaster::Platform::LocalTimestamp;
 		using NRemaster::Platform::STimestamp;
-
-		unsigned long ProcessId()
-		{
-#ifdef _WIN32
-			return GetCurrentProcessId();
-#else
-			return static_cast<unsigned long>(getpid());
-#endif
-		}
 
 		std::FILE* OpenLog(const std::filesystem::path& path)
 		{
@@ -61,15 +70,6 @@ namespace NRemaster::Logging
 			return _commit(_fileno(file)) == 0;
 #else
 			return fsync(fileno(file)) == 0;
-#endif
-		}
-
-		void ReportError(const char* message)
-		{
-#ifdef _WIN32
-			OutputDebugStringA(message);
-#else
-			std::fputs(message, stderr);
 #endif
 		}
 

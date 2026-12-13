@@ -18,7 +18,8 @@
 #include "C2StaticHouseTypeData.h"
 #include "SwitchIdentifiers.h"
 #include "RemasterLog.h"
-#include "NetworkTypes.h"
+#include "NetworkIdentity.h"
+#include "platform/LocalTime.h"
 
 #include <array>
 #include <atomic>
@@ -27,7 +28,6 @@
 #include <cstring>
 #include <string>
 #include <unordered_map>
-#include <Windows.h>
 
 namespace NC2Logic::RemasterAILog
 {
@@ -100,10 +100,9 @@ namespace NC2Logic::RemasterAILog
 
 		std::string Line(std::uint32_t player, const char* topic, std::int32_t subject, const std::string& message, std::uint32_t repeated)
 		{
-			SYSTEMTIME time;
-			GetLocalTime(&time);
+			const auto time = NRemaster::Platform::LocalTimestamp();
 			char prefix[256];
-			std::snprintf(prefix, sizeof(prefix), "{\"time\":\"%04u-%02u-%02uT%02u:%02u:%02u.%03u\",\"world\":%u,\"tick\":%u,\"player\":%d,\"subject\":%d,\"repeated\":%u,\"event\":\"", time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute, time.wSecond, time.wMilliseconds, Log().world, gGameTime.tick, static_cast<std::int32_t>(player), subject, repeated);
+			std::snprintf(prefix, sizeof(prefix), "{\"time\":\"%04u-%02u-%02uT%02u:%02u:%02u.%03u\",\"world\":%u,\"tick\":%u,\"player\":%d,\"subject\":%d,\"repeated\":%u,\"event\":\"", time.year, time.month, time.day, time.hour, time.minute, time.second, time.milliseconds, Log().world, gGameTime.tick, static_cast<std::int32_t>(player), subject, repeated);
 
 			return std::string(prefix) + Escape(topic) + "\",\"message\":\"" + Escape(message.c_str()) + "\"}\n";
 		}
@@ -365,11 +364,11 @@ namespace NC2Logic::RemasterAILog
 
 		try
 		{
-			Queue(Line(UINT32_MAX, "log_start", -1, "AI diagnostics schema=4; full snapshots; shared collector/farmer/hunter events include human players; ticks=12/second; background FIFO; process=" + std::to_string(GetCurrentProcessId()) + "; build=" __DATE__ " " __TIME__, 0));
+			Queue(Line(UINT32_MAX, "log_start", -1, "AI diagnostics schema=4; full snapshots; shared collector/farmer/hunter events include human players; ticks=12/second; background FIFO; process=" + std::to_string(NRemaster::Logging::ProcessId()) + "; build=" __DATE__ " " __TIME__, 0));
 		}
 		catch (...)
 		{
-			OutputDebugStringA("OpenVikings: could not initialize AI diagnostics.\n");
+			NRemaster::Logging::ReportError("OpenVikings: could not initialize AI diagnostics.\n");
 		}
 	}
 
@@ -388,7 +387,7 @@ namespace NC2Logic::RemasterAILog
 		catch (...)
 		{
 			Log().level.store(0);
-			OutputDebugStringA("OpenVikings: could not finalize AI diagnostic summaries.\n");
+			NRemaster::Logging::ReportError("OpenVikings: could not finalize AI diagnostic summaries.\n");
 		}
 	}
 
@@ -445,7 +444,7 @@ namespace NC2Logic::RemasterAILog
 		{
 			va_list args;
 			va_start(args, format);
-			const auto count = _vscprintf(format, args);
+			const auto count = std::vsnprintf(nullptr, 0, format, args);
 			va_end(args);
 
 			if (count < 0)
@@ -488,7 +487,7 @@ namespace NC2Logic::RemasterAILog
 		}
 		catch (...)
 		{
-			OutputDebugStringA("OpenVikings: AI record formatting/snapshot failed.\n");
+			NRemaster::Logging::ReportError("OpenVikings: AI record formatting/snapshot failed.\n");
 		}
 	}
 
@@ -527,7 +526,7 @@ namespace NC2Logic::RemasterAILog
 		}
 		catch (...)
 		{
-			OutputDebugStringA("OpenVikings: worker diagnostics failed.\n");
+			NRemaster::Logging::ReportError("OpenVikings: worker diagnostics failed.\n");
 		}
 	}
 
@@ -564,7 +563,7 @@ namespace NC2Logic::RemasterAILog
 		}
 		catch (...)
 		{
-			OutputDebugStringA("OpenVikings: AI record formatting/snapshot failed.\n");
+			NRemaster::Logging::ReportError("OpenVikings: AI record formatting/snapshot failed.\n");
 		}
 	}
 }

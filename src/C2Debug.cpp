@@ -6,7 +6,11 @@
 #include "XMMessageDialogs.h"
 
 #include <cstdarg>
+#ifdef _WIN32
 #include <Windows.h>
+#else
+#include "XDiagnostics.h"
+#endif
 
 namespace NC2Logic
 {
@@ -25,14 +29,23 @@ namespace NC2Logic
 	// Original function: FUN_0043fdf0
 	void C2Debug_WarningBox(const char* message)
 	{
-		if (NXSys2DApp::CApplication::sTheObjectPtr->IsFullscreen())
-			NXSys2DApp::CApplication::sTheObjectPtr->ToggleFullscreen();
-
-		ClipCursor(nullptr);
+		auto* app = NXSys2DApp::CApplication::sTheObjectPtr;
+		if (app)
+		{
+			if (app->IsFullscreen())
+				app->ToggleFullscreen();
+			app->FlipToGDISurface();
+		}
 
 		if (gGame != nullptr && gGameInitialized != 0 && gGameStaticVars.networkGame == 0)
 			GameTime_SetSpeed(0.0);
 
+#ifdef _WIN32
 		NXSysMisc::XWS_WarningBox(message);
+#else
+		if (!app || !app->GetWindowHandle() ||
+			!SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "OpenVikings", message, app->GetWindowHandle()))
+			NXBasics::ReportWarning("%s", message);
+#endif
 	}
 }

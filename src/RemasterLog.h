@@ -14,6 +14,8 @@ namespace NRemaster::Logging
 	};
 	// Called once with WinMain's arguments; the captured data working directory is the game root.
 	void Initialize(const char* commandLine) noexcept;
+	unsigned long ProcessId();
+	void ReportError(const char* message);
 	bool Enabled(ECategory category) noexcept;
 	bool Write(ECategory category, std::string message) noexcept;
 	void Event(ECategory category, const char* event, const char* format, ...) noexcept;
