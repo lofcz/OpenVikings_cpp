@@ -71,10 +71,10 @@ namespace NXSysMouseManager
 		const auto* display = app ? app->GetDisplay() : nullptr;
 		const auto position = [&](float x, float y)
 		{
-			SDL_Point point{ static_cast<int>(x), static_cast<int>(y) };
+			NXBasics::SPoint point{ static_cast<int>(x), static_cast<int>(y) };
 
 			if (display)
-				point = display->ScreenToGame(point);
+				point = display->ClientToGame(point);
 
 			l_SetState_Position(point.x, point.y);
 		};
@@ -159,7 +159,7 @@ namespace NXSysMouseManager
 
 				if (!relative && focused)
 				{
-					const auto point = display->GameToScreen({ mMouseX, mMouseY });
+					const auto point = display->GameToClient({ mMouseX, mMouseY });
 					SDL_WarpMouseInWindow(window, point.x, point.y);
 				}
 			}
@@ -167,18 +167,10 @@ namespace NXSysMouseManager
 
 		SDL_Rect area{ };
 
-		if (focused && (app->IsFullscreen() || mMouseAreaEnabled))
+		if (focused)
 		{
-			area = display->GetPresentationRectangle();
-
-			if (mMouseAreaEnabled)
-			{
-				const auto first = display->GameToScreen({ mMouseAreaX, mMouseAreaY });
-				const auto last = display->GameToScreen({ mMouseAreaX + mMouseAreaWidth, mMouseAreaY + mMouseAreaHeight });
-				const SDL_Rect bounds{ first.x, first.y, last.x - first.x, last.y - first.y };
-				SDL_Rect clipped{ };
-				area = SDL_GetRectIntersection(&area, &bounds, &clipped) ? clipped : SDL_Rect{ };
-			}
+			const auto bounds = GetCaptureBounds(*display);
+			area = { bounds.x, bounds.y, bounds.width, bounds.height };
 		}
 
 		const auto* previous = SDL_GetWindowMouseRect(window);

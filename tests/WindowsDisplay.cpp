@@ -21,13 +21,23 @@ int main()
 		display.CopyCompositedFrame(&capture);
 		if (capture.Draw_GetPixel_Long(319, 199) != 0x00123456u)
 			return 3;
-		const RECT area = display.GetPresentationRectangle();
-		const auto w = area.right - area.left, h = area.bottom - area.top;
+		const auto area = display.GetPresentationViewport();
+		const auto w = area.width, h = area.height;
 		if (w <= 0 || h <= 0 || w * 200 != h * 320)
 			return 4;
+		const auto first = display.ClientToGame({ area.x - 1, area.y - 1 });
+		const auto last = display.ClientToGame({ area.x + w, area.y + h });
+		const auto center = display.GameToClient({ 160, 100 });
+		if (first.x != 0 || first.y != 0 || last.x != 319 || last.y != 199 ||
+			center.x != area.x + w / 2 || center.y != area.y + h / 2)
+			return 8;
 		int width = display.GetWidth(), height = display.GetHeight();
 		if (!display.ConfigureHud(width, height))
 			return 5;
+		const auto bottom = display.GameToClient({ width, height });
+		const auto hudLast = display.ClientToGame(bottom);
+		if (bottom.x != area.x + w || bottom.y != area.y + h || hudLast.x != width - 1 || hudLast.y != height - 1)
+			return 9;
 		NXBasics::CBitmap hud(width, height, 2);
 		hud.Fill(0x00654321u);
 		display.SetHudBitmap(&hud);
@@ -45,7 +55,7 @@ int main()
 		if (capture.Draw_GetPixel_Long(0, 0) != 0x00123456u)
 			return 7;
 		display.DisableHud();
-		std::printf("D3D11 viewport %ld x %ld, bitmap and HUD capture OK\n", w, h);
+		std::printf("D3D11 viewport %d x %d, input mapping, bitmap and HUD capture OK\n", w, h);
 	}
 	DestroyWindow(window);
 }

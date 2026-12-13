@@ -161,6 +161,37 @@ namespace NXSys2DApp
 		return false;
 	}
 
+	NXBasics::SPoint CDisplay::ClientToGame(NXBasics::SPoint point) const
+	{
+		const auto area = GetPresentationViewport();
+
+		if (area.width <= 0 || area.height <= 0)
+			return { };
+
+		const auto mapAxis = [](int coordinate, int origin, int extent, int logicalSize)
+		{
+			const int position = (std::clamp)(coordinate, origin, origin + extent) - origin;
+
+			return (std::min)(ScaleCoordinate(position, logicalSize, extent), logicalSize - 1);
+		};
+
+		return { mapAxis(point.x, area.x, area.width, mHudWidth > 0 ? mHudWidth : mWidth),
+		         mapAxis(point.y, area.y, area.height, mHudHeight > 0 ? mHudHeight : mHeight) };
+	}
+
+	NXBasics::SPoint CDisplay::GameToClient(NXBasics::SPoint point) const
+	{
+		const auto area = GetPresentationViewport();
+
+		if (area.width <= 0 || area.height <= 0)
+			return { };
+
+		// Rectangle edges can reach the exclusive right and bottom bounds.
+
+		return { area.x + ScaleCoordinate(point.x, area.width, mHudWidth > 0 ? mHudWidth : mWidth),
+		         area.y + ScaleCoordinate(point.y, area.height, mHudHeight > 0 ? mHudHeight : mHeight) };
+	}
+
 	void CDisplay::HudToWorld(std::int32_t* point) const
 	{
 		if (mHudWidth <= 0 || mHudHeight <= 0)

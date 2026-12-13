@@ -674,40 +674,14 @@ namespace NXSys2DApp
 		return true;
 	}
 
-	RECT CDisplay::GetPresentationRectangle() const
+	NRemaster::Rendering::SViewport CDisplay::GetPresentationViewport() const
 	{
 		RECT client{ };
-		GetClientRect(mWindowHandle, &client);
 
-		const auto area = NRemaster::Rendering::FitFrame(mWidth, mHeight, client.right, client.bottom, mVideoActive);
-
-		return { area.x, area.y, area.x + area.width, area.y + area.height };
-	}
-
-	POINT CDisplay::ScreenToGame(POINT point) const
-	{
-		ScreenToClient(mWindowHandle, &point);
-		const RECT area = GetPresentationRectangle();
-
-		if (area.right <= area.left || area.bottom <= area.top)
+		if (!mWindowHandle || !GetClientRect(mWindowHandle, &client))
 			return { };
 
-		const int width = mHudWidth > 0 ? mHudWidth : mWidth;
-		const int height = mHudHeight > 0 ? mHudHeight : mHeight;
-		point.x = (std::clamp)(MulDiv(point.x - area.left, width, area.right - area.left), 0, width - 1);
-		point.y = (std::clamp)(MulDiv(point.y - area.top, height, area.bottom - area.top), 0, height - 1);
-
-		return point;
-	}
-
-	POINT CDisplay::GameToScreen(POINT point) const
-	{
-		const RECT area = GetPresentationRectangle();
-		point.x = area.left + MulDiv(point.x, area.right - area.left, mHudWidth > 0 ? mHudWidth : mWidth);
-		point.y = area.top + MulDiv(point.y, area.bottom - area.top, mHudHeight > 0 ? mHudHeight : mHeight);
-		ClientToScreen(mWindowHandle, &point);
-
-		return point;
+		return NRemaster::Rendering::FitFrame(mWidth, mHeight, client.right, client.bottom, mVideoActive);
 	}
 
 	std::int32_t CDisplay::GetWindowOffsetX() const

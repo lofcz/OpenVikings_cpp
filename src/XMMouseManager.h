@@ -10,6 +10,16 @@ union SDL_Event;
 #include <cstdint>
 #include <optional>
 
+namespace NXBasics
+{
+	struct SRectangle;
+}
+
+namespace NXSys2DApp
+{
+	class CDisplay;
+}
+
 namespace NXSysMouseManager
 {
 	enum class EMouseMessageFlags : std::uint32_t
@@ -132,6 +142,7 @@ namespace NXSysMouseManager
 		void ShutdownInput();
 		void SetInputActive(bool active);
 		bool MayConstrainCursor() const;
+		NXBasics::SRectangle GetCaptureBounds(const NXSys2DApp::CDisplay& display) const;
 
 		// Original function: FUN_0047956d
 		void UpdateCursorCapture();

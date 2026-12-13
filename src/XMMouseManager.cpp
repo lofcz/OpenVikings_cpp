@@ -1,5 +1,6 @@
 #include "XMMouseManager.h"
 #include "X2DApplication.h"
+#include "X2DDisplay.h"
 #include "XBasicTypes.h"
 #include "XSystemMouseCursor.h"
 #include "platform/Clock.h"
@@ -9,6 +10,25 @@
 
 namespace NXSysMouseManager
 {
+	NXBasics::SRectangle CMouseManager::GetCaptureBounds(const NXSys2DApp::CDisplay& display) const
+	{
+		if (!mMouseAreaEnabled && !display.IsFullscreen())
+			return { 0, 0, 0, 0 };
+
+		const auto view = display.GetPresentationViewport();
+		const NXBasics::SRectangle frame(view.x, view.y, view.width, view.height);
+
+		if (!mMouseAreaEnabled)
+			return frame;
+
+		const auto first = display.GameToClient({ mMouseAreaX, mMouseAreaY });
+		const auto last = display.GameToClient({ mMouseAreaX + mMouseAreaWidth, mMouseAreaY + mMouseAreaHeight });
+		NXBasics::SRectangle bounds(first.x, first.y, last.x - first.x, last.y - first.y);
+		bounds.CutInside(frame);
+
+		return bounds;
+	}
+
 	// Original function: FUN_00403014.
 	bool CMouseManager::IsAnyButtonDown() const
 	{

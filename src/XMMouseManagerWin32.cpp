@@ -201,9 +201,6 @@ namespace NXSysMouseManager
 			return;
 		}
 
-		const POINT gamePosition = display->ScreenToGame(cursorPosition);
-		const int mouseX = gamePosition.x;
-		const int mouseY = gamePosition.y;
 		const int fallbackDeltaX = gRawMouse.cursorPositionValid ? cursorPosition.x - gRawMouse.cursorPosition.x : 0;
 		const int fallbackDeltaY = gRawMouse.cursorPositionValid ? cursorPosition.y - gRawMouse.cursorPosition.y : 0;
 
@@ -219,7 +216,14 @@ namespace NXSysMouseManager
 		}
 		else
 		{
-			l_SetState_Position(mouseX, mouseY);
+			POINT client = cursorPosition;
+
+			if (::ScreenToClient(application->GetWindowHandle(), &client))
+			{
+				const auto point = display->ClientToGame({ static_cast<int>(client.x), static_cast<int>(client.y) });
+				l_SetState_Position(point.x, point.y);
+			}
+
 			UpdateCursorCapture();
 			mCursorLocked = false;
 		}
@@ -253,55 +257,33 @@ namespace NXSysMouseManager
 			return;
 		}
 
+		const auto window = application->GetWindowHandle();
+
 		if (IsPositionOverridden() && !gRawMouse.absolutePositionValid)
 		{
-			const POINT cursor = display->GameToScreen({ mMouseX, mMouseY });
-			const int cursorX = cursor.x;
-			const int cursorY = cursor.y;
+			const auto point = display->GameToClient({ mMouseX, mMouseY });
+			POINT cursor{ point.x, point.y };
 
-			SetCursorPos(cursorX, cursorY);
-
-			RECT cursorRectangle{ cursorX, cursorY, cursorX + 1, cursorY + 1 };
-			ClipCursor(&cursorRectangle);
-			return;
-		}
-
-		if (mMouseAreaEnabled)
-		{
-			const POINT first = display->GameToScreen({ mMouseAreaX, mMouseAreaY });
-			const POINT last = display->GameToScreen({ mMouseAreaX + mMouseAreaWidth, mMouseAreaY + mMouseAreaHeight });
-			RECT mouseArea{ first.x, first.y, last.x, last.y };
-			RECT imageArea = display->GetPresentationRectangle();
-			MapWindowPoints(application->GetWindowHandle(), nullptr, reinterpret_cast<POINT*>(&imageArea), 2);
-			RECT clipped{ };
-
-			if (IntersectRect(&clipped, &mouseArea, &imageArea))
+			if (::ClientToScreen(window, &cursor))
 			{
+				SetCursorPos(cursor.x, cursor.y);
+				const RECT locked{ cursor.x, cursor.y, cursor.x + 1, cursor.y + 1 };
+				ClipCursor(&locked);
+				return;
+			}
+		}
+		else
+		{
+			const auto bounds = GetCaptureBounds(*display);
+			POINT origin{ bounds.x, bounds.y };
+
+			if (bounds.width > 0 && bounds.height > 0 && ::ClientToScreen(window, &origin))
+			{
+				const RECT clipped{ origin.x, origin.y, origin.x + bounds.width, origin.y + bounds.height };
 				ClipCursor(&clipped);
-			}
-			else
-			{
-				ClipCursor(nullptr);
-			}
 
-			return;
-		}
-
-		if (application->IsFullscreen())
-		{
-			RECT displayArea = display->GetPresentationRectangle();
-			MapWindowPoints(application->GetWindowHandle(), nullptr, reinterpret_cast<POINT*>(&displayArea), 2);
-
-			if (displayArea.right > displayArea.left && displayArea.bottom > displayArea.top)
-			{
-				ClipCursor(&displayArea);
+				return;
 			}
-			else
-			{
-				ClipCursor(nullptr);
-			}
-
-			return;
 		}
 
 		ClipCursor(nullptr);

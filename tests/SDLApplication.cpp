@@ -1,4 +1,5 @@
 #include "X2DApplication.h"
+#include "X2DDisplay.h"
 #include "XCrtFileAccess.h"
 #include "XMMouseManager.h"
 #include "XSystemManager.h"
@@ -69,6 +70,20 @@ int main()
 		}
 		Check(app.GetWindowHandle() && app.GetDisplay() && CKeyManager::sTheObjectPtr && CMouseManager::sTheObjectPtr);
 		Check(app.GetDisplayWidth() == 800 && app.GetDisplayHeight() == 600);
+		Check(SDL_SetWindowSize(window, 1200, 600));
+		auto* display = app.GetDisplay();
+		const auto view = display->GetPresentationViewport();
+		Check(view.x == 200 && view.y == 0 && view.width == 800 && view.height == 600);
+		const auto left = display->ClientToGame({ 0, 300 });
+		const auto right = display->ClientToGame({ 1199, 300 });
+		Check(left.x == 0 && left.y == 300 && right.x == 799 && right.y == 300);
+		int width = 800, height = 600;
+		Check(display->ConfigureHud(width, height));
+		const auto center = display->ClientToGame({ 600, 300 });
+		const auto bottom = display->GameToClient({ width, height });
+		Check(center.x == width / 2 && center.y == height / 2 && bottom.x == 1000 && bottom.y == 600);
+		display->DisableHud();
+
 		Check(app.SetDisplayMode(1024, 768, 32, false));
 		Check(app.GetDisplayWidth() == 1024 && app.GetDisplayHeight() == 768);
 		app.UpdateDisplay();
