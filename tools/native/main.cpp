@@ -43,6 +43,7 @@ namespace
 	{
 		std::fprintf(stderr, "Usage: %s <image.bmp> [--frames N]\n", executable);
 #ifdef OV_ENGINE_ASSETS
+		std::fprintf(stderr, "       %s --video <movie.bik> [--frames N]\n", executable);
 		std::fprintf(stderr, "       %s --archive <dataNNNN.lib> [entry.bmp|entry.pcx] [--frames N]\n", executable);
 #endif
 		return 2;
@@ -53,6 +54,7 @@ int main(int argc, char** argv)
 {
 	const char* path = nullptr;
 	const char* archive = nullptr;
+	bool video = false;
 	int limit = -1;
 	for (int i = 1; i < argc; ++i)
 	{
@@ -68,6 +70,8 @@ int main(int argc, char** argv)
 				return Usage(argv[0]);
 		}
 #ifdef OV_ENGINE_ASSETS
+		else if (arg == "--video" && !video)
+			video = true;
 		else if (arg == "--archive" && !archive && i + 1 < argc)
 			archive = argv[++i];
 #endif
@@ -76,11 +80,18 @@ int main(int argc, char** argv)
 		else
 			return Usage(argv[0]);
 	}
-	if (!path && !archive)
+	if ((!path && !archive) || (video && archive))
 		return Usage(argv[0]);
 
 	using Surface = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>;
 #ifdef OV_ENGINE_ASSETS
+	if (video)
+	{
+		if (RunVideo(path, limit))
+			return 0;
+		std::fprintf(stderr, "Cannot play %s\n", path);
+		return 1;
+	}
 	if (archive)
 	{
 		if (RunArchiveImage(archive, path, limit))

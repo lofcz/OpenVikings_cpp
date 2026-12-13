@@ -5,6 +5,7 @@
 #include "X2DApplication.h"
 #include "X2DDisplay.h"
 #include "XMKeyManager.h"
+#include "WindowsVideoPlayer.h"
 
 #include <string_view>
 
@@ -20,6 +21,31 @@ namespace
 			NXBasics::Archive_Destroy(&state);
 		}
 	};
+
+	bool Present(NXSys2DApp::CApplication& app, NWindowsVideo::CVideoPlayer* video, int frameLimit)
+	{
+		while (frameLimit != 0 && app.DoMessages())
+		{
+			NXSysKeyManager::SKeyMessage message{};
+			while (NXSysKeyManager::CKeyManager::sTheObjectPtr->GetKey(message))
+				if (message.keyCode == 27)
+					return true;
+			if (video)
+			{
+				if (!video->IsPlaying())
+					break;
+				if (!video->Update(app.GetDisplay()))
+					return false;
+			}
+			app.UpdateDisplay();
+			if (frameLimit > 0)
+				--frameLimit;
+			if (SDL_GetWindowFlags(app.GetWindowHandle()) & SDL_WINDOW_MINIMIZED)
+				SDL_WaitEventTimeout(nullptr, 100);
+		}
+		return true;
+	}
+
 }
 
 bool RunArchiveImage(const char* archive, const char* entry, int frameLimit)
@@ -71,17 +97,18 @@ bool RunArchiveImage(const char* archive, const char* entry, int frameLimit)
 
 	app.BitmapToScreen(bitmap, 0, 0);
 	std::printf("Loaded %s (%dx%d) from %s\n", entry, bounds.width, bounds.height, archive);
-	while (frameLimit != 0 && app.DoMessages())
-	{
-		NXSysKeyManager::SKeyMessage message{};
-		while (NXSysKeyManager::CKeyManager::sTheObjectPtr->GetKey(message))
-			if (message.keyCode == 27)
-				return true;
-		app.UpdateDisplay();
-		if (frameLimit > 0)
-			--frameLimit;
-		if (SDL_GetWindowFlags(app.GetWindowHandle()) & SDL_WINDOW_MINIMIZED)
-			SDL_WaitEventTimeout(nullptr, 100);
-	}
-	return true;
+	return Present(app, nullptr, frameLimit);
+}
+
+bool RunVideo(const char* path, int frameLimit)
+{
+	NXSys2DApp::SApplicationControl control;
+	NXSys2DApp::CApplication app(control);
+	if (!app.StartUp())
+		return false;
+	NWindowsVideo::CVideoPlayer player;
+	if (!player.Open(path, true))
+		return false;
+	player.Start();
+	return player.IsPlaying() && Present(app, &player, frameLimit);
 }
