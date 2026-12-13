@@ -3,14 +3,11 @@
 #include "C2LifetimeAccess.h"
 #include "C2ObjectLayout.h"
 #include "C2RuntimeConstants.h"
-#include "GameProfile.h"
 #include "MasterControlProgram.h"
 #include "MasterPropertyManager.h"
 #include "RemasterLog.h"
 #include "SwitchIdentifiers.h"
-#include "VideoPlayer.h"
 #include "X2DApplication.h"
-#include "X2DWindow.h"
 #include "XBitmap.h"
 #include "XCrtFileAccess.h"
 #include "XFile.h"
@@ -22,7 +19,6 @@
 #include "XPicture.h"
 #include "XStorableIO.h"
 
-#include <cstring>
 #include <new>
 #include <utility>
 
@@ -69,12 +65,9 @@ namespace
 		if (!manager->pictureBitmap)
 			return false;
 
-		const auto* app = NXSys2DApp::CApplication::sTheObjectPtr;
-		const auto depth = NXBasics::ConvertBitsToTDepth(app->GetDisplayDepth());
-		manager->screenBitmap = new (std::nothrow) NXBasics::CBitmap(app->GetDisplayWidth(), app->GetDisplayHeight(), depth);
+		manager->screenBitmap = NMasterControlProgram::SMoviePlayback::CreateScreen();
 		if (!manager->screenBitmap)
 			return false;
-		manager->screenBitmap->Fill(NXBasics::SColorRGB(0, 0, 0));
 
 		manager->font = static_cast<NXBasics::CFont*>(NXBasics::XB_Storable_LoadObject("data\\gui\\fonts\\font10.fnt"));
 		if (!manager->font)
@@ -102,67 +95,16 @@ namespace
 		delete std::exchange(manager->pictureBitmap, nullptr);
 	}
 
-	// Original function: FUN_00402af2.
-	static bool TitleScreen_FMV_Start(STitleScreenStorage* manager)
-	{
-		if (manager->fmvMode == 0)
-			return false;
-
-		char pattern[260], fileName[260];
-		NXBasics::Runtime_PrintString(pattern, "datax\\FMV\\%%s\\%s.%s", manager->fmvStem, NRemaster::GetFmvFileExtension());
-
-		if (!NC2Logic::LanguageTool_GetFilename(pattern, fileName, false))
-		{
-			NRemaster::Logging::Event(NRemaster::Logging::ECategory::Renderer, "title_fmv_missing", "pattern=%s", pattern);
-			return false;
-		}
-
-		manager->screenBitmap->Fill(NXBasics::SColorRGB(0, 0, 0));
-
-		if (NVideo::CVideoPlayer::sTheObjectPtr == nullptr)
-		{
-			if (auto* memory = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NVideo::CVideoPlayer), 1))
-				new (memory) NVideo::CVideoPlayer();
-		}
-
-		auto* video = NVideo::CVideoPlayer::sTheObjectPtr;
-		const bool enableAudio = !NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("fx_off");
-
-		if (video != nullptr && video->Open(fileName, enableAudio))
-		{
-			video->Start();
-			manager->fmvActive = video->IsPlaying() ? 1 : 0;
-		}
-
-		NRemaster::Logging::Event(NRemaster::Logging::ECategory::Renderer, "title_fmv_start", "file=%s playing=%u", fileName, static_cast<unsigned>(manager->fmvActive));
-
-		if (manager->fmvActive == 0)
-			return false;
-
-		NXSysMouseManager::CMouseManager::sTheObjectPtr->SetHideSystemMouseCursorWhenFullscreenState(true);
-		manager->cursorHideRequested = 1;
-
-		return true;
-	}
-
 	// Original function: FUN_00402c08.
 	static void TitleScreen_UpdateDisplay(STitleScreenStorage* manager)
 	{
-		if (manager->fmvActive != 0)
+		if (manager->movie.IsPlaying())
 		{
-			auto* video = NVideo::CVideoPlayer::sTheObjectPtr;
-
-			if (video != nullptr && video->IsPlaying())
-			{
-				video->Update(NXSys2DApp::CApplication::sTheObjectPtr->GetDisplay());
-
-				return;
-			}
+			manager->movie.Update();
+			return;
 		}
-		else
-		{
+		if (!manager->movie.active)
 			manager->pictureBitmap->CopyIntoBitmap_FitIn(manager->screenBitmap);
-		}
 
 		NXSys2DApp::CApplication::sTheObjectPtr->BitmapToScreen(manager->screenBitmap, 0, 0);
 	}
@@ -170,18 +112,14 @@ namespace
 	// Original function: FUN_00402c90.
 	static void TitleScreen_ToNextMode(STitleScreenStorage* manager)
 	{
-		if (manager->fmvActive != 0)
-		{
-			NVideo::CVideoPlayer::sTheObjectPtr->Stop();
-			manager->fmvActive = 0;
-		}
+		manager->movie.Stop();
 
 		if (manager->nextIntroPending != 0)
 		{
 			manager->nextIntroPending = 0;
-			std::strcpy(manager->fmvStem, "intro");
+			manager->movie.Request("intro");
 
-			if (TitleScreen_FMV_Start(manager))
+			if (manager->movie.Start(*manager->screenBitmap))
 				return;
 		}
 
@@ -196,7 +134,7 @@ namespace
 			return;
 		}
 
-		if (manager->fmvMode != 0)
+		if (manager->movie.requested != 0)
 		{
 			NMasterControlProgram::CMasterControlProgram::sTheObjectPtr->DisplayResolution_ResetToUserResolution();
 			TitleScreen_GfxData_Free(manager);
@@ -259,7 +197,6 @@ namespace
 		gTitleScreen.manager = manager;
 		gTitleScreen.state = 0;
 		gTitleScreenMouseButtonDown = NXSysMouseManager::CMouseManager::sTheObjectPtr->IsAnyButtonDown();
-		manager->fmvMode = 0;
 
 		if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("game_start_pre_picture_sequence"))
 		{
@@ -277,42 +214,30 @@ namespace
 		{
 			if (!NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("intro_skip"))
 			{
-				manager->fmvMode = 1;
-				std::strcpy(manager->fmvStem, "intro_00");
+				manager->movie.Request("intro_00");
 				manager->nextIntroPending = 1;
 			}
 
 			NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_Add("intro_skip", false, 0, nullptr);
 
-			if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("start_fmv"))
-			{
-				const char* caption = NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetStringValuePtr("start_fmv");
-				manager->fmvMode = 1;
-				std::strcpy(manager->fmvStem, caption);
-				NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_Remove("start_fmv");
-			}
+			manager->movie.ConsumeProperty("start_fmv");
 		}
 
-		if (manager->fmvMode == 0 && NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("game_start_post_picture_sequence"))
+		if (manager->movie.requested == 0 && NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("game_start_post_picture_sequence"))
 		{
 			NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_Remove("game_start_post_picture_sequence");
-			// Requested missing-asset fallback: the native sequence end already
-			// requests program exit when the next post picture does not exist.
 			manager->pictureIndex = NXBasics::IntegerRange::UInt32Maximum;
 			manager->postPictureSequence = 1;
 		}
 
-		if (manager->fmvMode != 0)
-		{
-			NMasterControlProgram::CMasterControlProgram::sTheObjectPtr->DisplayResolution_SetDirectly(NC2Runtime::TitleScreenGeometry::IntroWidth, NC2Runtime::TitleScreenGeometry::IntroHeight, NC2Runtime::DisplayDepthBits::TrueColor, false, false, true);
-		}
+		manager->movie.SetResolution();
 
 		if (!TitleScreen_GfxData_Load(manager))
 			return false;
 
-		if (manager->fmvMode != 0)
+		if (manager->movie.requested != 0)
 		{
-			TitleScreen_FMV_Start(manager);
+			manager->movie.Start(*manager->screenBitmap);
 		}
 		else if (manager->prePictureSequence != 0 || manager->postPictureSequence != 0 || NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("tincat") || NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("game_pre_stuff_skip"))
 		{
@@ -325,15 +250,7 @@ namespace
 	// Original function: FUN_00402a15.
 	static void TitleScreen_Destruct(STitleScreenStorage* manager)
 	{
-		if (manager->cursorHideRequested != 0)
-			NXSysMouseManager::CMouseManager::sTheObjectPtr->SetHideSystemMouseCursorWhenFullscreenState(false);
-
-		if (auto* video = NVideo::CVideoPlayer::sTheObjectPtr)
-		{
-			video->~CVideoPlayer();
-			NXBasics::Runtime_Free(video);
-		}
-
+		manager->movie.Release();
 		TitleScreen_GfxData_Free(manager);
 		gTitleScreen.manager = nullptr;
 	}
@@ -345,7 +262,7 @@ namespace
 		const bool mousePressed = mouseButtonDown && !gTitleScreenMouseButtonDown;
 		gTitleScreenMouseButtonDown = mouseButtonDown;
 
-		bool advance = manager->fmvMode != 0 && (manager->fmvActive == 0 || !NVideo::CVideoPlayer::sTheObjectPtr->IsPlaying());
+		bool advance = manager->movie.requested != 0 && !manager->movie.IsPlaying();
 
 		if (!advance && (manager->postPictureSequence != 0 || manager->prePictureSequence != 0))
 			advance = NRemaster::Platform::Milliseconds() - manager->pictureStartedAtMilliseconds > NC2Runtime::TitleScreenTiming::PictureDurationMillisecondsUnsigned;
@@ -362,7 +279,7 @@ namespace
 		if ((NXSysKeyManager::CKeyManager::sTheObjectPtr->GetKey(message) && message.state != 0 && (message.TextCharacter() == SwitchIds::TitleScreenSkipKey::Space || message.keyCode == SwitchIds::TitleScreenSkipKey::Escape)) || mousePressed)
 		{
 			NXSysKeyManager::CKeyManager::sTheObjectPtr->Init();
-			NRemaster::Logging::Event(NRemaster::Logging::ECategory::Renderer, "title_input_skip", "mouse_press=%u fmv=%u next_intro=%u", static_cast<unsigned>(mousePressed), static_cast<unsigned>(manager->fmvMode), static_cast<unsigned>(manager->nextIntroPending));
+			NRemaster::Logging::Event(NRemaster::Logging::ECategory::Renderer, "title_input_skip", "mouse_press=%u fmv=%u next_intro=%u", static_cast<unsigned>(mousePressed), static_cast<unsigned>(manager->movie.requested), static_cast<unsigned>(manager->nextIntroPending));
 			TitleScreen_ToNextMode(manager);
 		}
 		else
@@ -377,10 +294,7 @@ namespace NMasterControlProgram
 	void CMasterControlProgram::Remaster_PlayMainMenuIntro()
 	{
 		if (!Remaster_IsMainMenuActive() || mWantedProgramState != 0)
-		{
-
 			return;
-		}
 
 		mMainMenuIntroActive = true;
 		NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_Remove("intro_skip");

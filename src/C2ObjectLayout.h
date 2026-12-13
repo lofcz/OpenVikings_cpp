@@ -1039,11 +1039,7 @@ namespace NC2Layout
 
 		inline constexpr auto GuiClockElement = (sizeof(void*) == 8 ? 104 : 80);
 
-		inline constexpr auto WindowsVideoPlayer = 44;
-
 		inline constexpr auto Palette = sizeof(void*) == 8 ? 1048 : 1036;
-
-		inline constexpr auto TitleScreenManager = sizeof(NMasterControlProgram::STitleScreenStorage);
 
 		inline constexpr auto GuiListBoxController = sizeof(NC2InGameGuiBaseListBox::SListBoxControllerStorage);
 
@@ -5282,35 +5278,6 @@ namespace NC2Layout
 		inline constexpr auto X = 0;
 	}
 
-	namespace TitleScreenManagerOffset
-	{
-		inline constexpr auto FmvStem = offsetof(NMasterControlProgram::STitleScreenStorage, fmvStem);
-
-		inline constexpr auto PictureStartedAtMilliseconds = offsetof(NMasterControlProgram::STitleScreenStorage, pictureStartedAtMilliseconds);
-
-		inline constexpr auto PictureIndex = offsetof(NMasterControlProgram::STitleScreenStorage, pictureIndex);
-
-		inline constexpr auto PostPictureSequence = offsetof(NMasterControlProgram::STitleScreenStorage, postPictureSequence);
-
-		inline constexpr auto PrePictureSequence = offsetof(NMasterControlProgram::STitleScreenStorage, prePictureSequence);
-
-		inline constexpr auto NextIntroPending = offsetof(NMasterControlProgram::STitleScreenStorage, nextIntroPending);
-
-		inline constexpr auto CursorHideRequested = offsetof(NMasterControlProgram::STitleScreenStorage, cursorHideRequested);
-
-		inline constexpr auto FmvActive = offsetof(NMasterControlProgram::STitleScreenStorage, fmvActive);
-
-		inline constexpr auto FmvMode = offsetof(NMasterControlProgram::STitleScreenStorage, fmvMode);
-
-		inline constexpr auto GrayscalePalette = offsetof(NMasterControlProgram::STitleScreenStorage, grayscalePalette);
-
-		inline constexpr auto Font = offsetof(NMasterControlProgram::STitleScreenStorage, font);
-
-		inline constexpr auto ScreenBitmap = offsetof(NMasterControlProgram::STitleScreenStorage, screenBitmap);
-
-		inline constexpr auto PictureBitmap = offsetof(NMasterControlProgram::STitleScreenStorage, pictureBitmap);
-	}
-
 	namespace ApplicationOffset
 	{
 		inline constexpr auto Window = 0x4C;
@@ -5751,17 +5718,6 @@ namespace NC2Layout
 		inline constexpr auto ValidSelection = offsetof(NC2InGameGuiSelectedAction::SHumanEquipmentWindowStorage, validSelection);
 
 		inline constexpr auto SelectionChangeCount = offsetof(NC2InGameGuiSelectedAction::SHumanEquipmentWindowStorage, selectionChangeCount);
-	}
-
-	namespace PreIngameFmvOffset
-	{
-		inline constexpr auto CursorHideRequested = offsetof(NMasterControlProgram::SPreIngameFmvStorage, cursorHideRequested);
-
-		inline constexpr auto FmvActive = offsetof(NMasterControlProgram::SPreIngameFmvStorage, fmvActive);
-
-		inline constexpr auto FmvRequested = offsetof(NMasterControlProgram::SPreIngameFmvStorage, fmvRequested);
-
-		inline constexpr auto ScreenBitmap = offsetof(NMasterControlProgram::SPreIngameFmvStorage, screenBitmap);
 	}
 
 	namespace GameAssistantPlayerOffset
