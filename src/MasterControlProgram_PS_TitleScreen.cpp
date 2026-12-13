@@ -293,7 +293,7 @@ namespace NMasterControlProgram
 {
 	void CMasterControlProgram::Remaster_PlayMainMenuIntro()
 	{
-		if (!Remaster_IsMainMenuActive() || mWantedProgramState != 0)
+		if (!Remaster_IsMainMenuActive() || mWantedProgramState != TProgramState::NoRequest)
 			return;
 
 		mMainMenuIntroActive = true;
@@ -304,7 +304,7 @@ namespace NMasterControlProgram
 	// Original function: FUN_00402773.
 	bool CMasterControlProgram::System_ProgramState_TitleScreen_StartUp()
 	{
-		mProgramState = SwitchIds::ProgramState::TitleScreenStartUp;
+		mProgramState = TProgramState::TitleScreenStartUp;
 
 		auto* memory = NXBasics::Runtime_AllocateWithNewHandler(sizeof(STitleScreenStorage));
 		if (!memory || !TitleScreen_Construct(::new (memory) STitleScreenStorage{}))
@@ -314,7 +314,7 @@ namespace NMasterControlProgram
 			return false;
 		}
 
-		mProgramState = static_cast<std::int32_t>(TProgramState::TitleScreen);
+		mProgramState = TProgramState::TitleScreen;
 
 		return true;
 	}
@@ -322,7 +322,7 @@ namespace NMasterControlProgram
 	// Original function: FUN_0040279c.
 	void CMasterControlProgram::System_ProgramState_TitleScreen_ShutDown()
 	{
-		mProgramState = SwitchIds::ProgramState::TitleScreenShutDown;
+		mProgramState = TProgramState::TitleScreenShutDown;
 
 		if (auto* manager = gTitleScreen.manager)
 		{
@@ -330,14 +330,14 @@ namespace NMasterControlProgram
 			NXBasics::Runtime_Free(manager);
 		}
 
-		if (mMainMenuIntroActive && mWantedProgramState != static_cast<std::int32_t>(TProgramState::MainMenu))
+		if (mMainMenuIntroActive && mWantedProgramState != TProgramState::MainMenu)
 		{
 			// A window close or another transition still owns full menu cleanup.
 			mMainMenuIntroActive = false;
 			System_ProgramState_MainMenu_ShutDown();
 		}
 
-		mProgramState = static_cast<std::int32_t>(TProgramState::None);
+		mProgramState = TProgramState::None;
 	}
 
 	// Original function: FUN_004027c7.

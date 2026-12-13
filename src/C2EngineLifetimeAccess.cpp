@@ -1744,7 +1744,7 @@ namespace NC2E2
 
 		if (gWorldMusicState.selectedPlayer == NXBasics::IntegerRange::UInt32Maximum)
 		{
-			// Remaster: expanded Egyptian settlements reuse the requested AddOn Arabs2 set (event 32).
+			// Expanded Egyptian settlements use the AddOn Arabs2 score (event 32).
 			const auto player = gWorldMusicState.controllingPlayer;
 			const bool egyptian = NRemaster::CivilizationBuildings::IsExpandedTribe(7) && player < 20 && Read<std::uint32_t>(NC2Logic::gGameControl, player * NC2Layout::RecordSize::GameControlPlayer + NC2Layout::GameControlPlayerOffset::TribeTypeUnsigned) == 7;
 			score->Play(egyptian ? 32 : NXBasics::Runtime_TimeSigned32(gWorldMusicState.musicType), gWorldMusicState.eventVariant);
@@ -1813,17 +1813,12 @@ namespace NC2E2
 	{
 		std::uint32_t param1 = static_cast<std::uint32_t>(callbackValueParam1);
 		std::uint32_t param2 = static_cast<std::uint32_t>(callbackValueParam2);
-		const auto inTransition = []()
-		{
-			const std::int32_t programState = Read<std::int32_t>(NMasterControlProgram::CMasterControlProgram::sTheObjectPtr, NC2Layout::MasterControlOffset::ProgramState);
-
-			return programState == 7 || programState == 8 || programState == 9;
-		};
+		const auto* master = NMasterControlProgram::CMasterControlProgram::sTheObjectPtr;
 
 		switch (type)
 		{
 			case SwitchIds::CallbackType::GameTick:
-				if (NGameMusic::Score() && !inTransition())
+				if (NGameMusic::Score() && !master->IsInMainMenuLifecycle())
 					WorldMusic_Update(param1);
 
 				break;
@@ -1841,7 +1836,7 @@ namespace NC2E2
 				WorldMusic_UpdateCdTrack();
 				break;
 			case SwitchIds::CallbackType::PlayerAttackedByPlayer:
-				if (NGameMusic::SelectedMode() != NGameMusic::Mode::Score || inTransition())
+				if (NGameMusic::SelectedMode() != NGameMusic::Mode::Score || master->IsInMainMenuLifecycle())
 					break;
 
 				if (param1 != gWorldMusicState.controllingPlayer && param2 != gWorldMusicState.controllingPlayer)

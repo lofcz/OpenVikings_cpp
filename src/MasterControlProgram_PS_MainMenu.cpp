@@ -20,13 +20,10 @@
 
 namespace NMasterControlProgram
 {
-
 	// Original function: FUN_0040212b
 	bool CMasterControlProgram::System_ProgramState_MainMenu_StartUp()
 	{
-		mProgramState = 7;
-
-		// Remaster: resume the existing menu after replaying its intro.
+		mProgramState = TProgramState::MainMenuStartUp;
 
 		if (mMainMenuIntroActive)
 		{
@@ -40,7 +37,7 @@ namespace NMasterControlProgram
 
 			NGameMusic::StartCdTrack(2);
 
-			mProgramState = static_cast<std::int32_t>(TProgramState::MainMenu);
+			mProgramState = TProgramState::MainMenu;
 
 			return true;
 		}
@@ -49,33 +46,31 @@ namespace NMasterControlProgram
 
 		static_assert(sizeof(NC2MainMenuGuiManager::CGuiManager) == (sizeof(void*) == 8 ? 8752 : 8628));
 
-		if (void* storage = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NC2MainMenuGuiManager::CGuiManager), 1))
-			::new (storage) NC2MainMenuGuiManager::CGuiManager();
+		auto* storage = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NC2MainMenuGuiManager::CGuiManager), 1);
+		if (!storage)
+		{
+			ProgressBar_Exit();
+			mProgramState = TProgramState::None;
+			return false;
+		}
 
+		auto* menu = ::new (storage) NC2MainMenuGuiManager::CGuiManager();
 		GameEngine_StartUpEngine();
-
-		auto* application = NXSys2DApp::CApplication::sTheObjectPtr;
-		auto* mainMenuGuiManager = NC2MainMenuGuiManager::CGuiManager::sTheObjectPtr;
-		const int displayDepth = application->GetDisplayDepth();
-
-		const int displayHeight = application->GetDisplayHeight();
-
-		const int displayWidth = application->GetDisplayWidth();
-
-		mainMenuGuiManager->Desktop_Open(displayWidth, displayHeight, static_cast<std::uint32_t>(displayDepth));
+		const auto* app = NXSys2DApp::CApplication::sTheObjectPtr;
+		menu->Desktop_Open(app->GetDisplayWidth(), app->GetDisplayHeight(), app->GetDisplayDepth());
 
 		l_MainMenu_Misc_GameMap_LoadRandomMap();
 		ProgressBar_Exit();
 
 		NGameMusic::StartCdTrack(2);
 
-		mProgramState = static_cast<std::int32_t>(TProgramState::MainMenu);
+		mProgramState = TProgramState::MainMenu;
 
 		constexpr const char* propertyName = "start_campaign_3_screen";
 
 		if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists(propertyName))
 		{
-			NC2MainMenuGuiManager::CGuiManager::sTheObjectPtr->Screen_ChangeTo(5, false);
+			menu->Screen_ChangeTo(5, false);
 			NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_Remove(propertyName);
 		}
 
@@ -85,17 +80,17 @@ namespace NMasterControlProgram
 	// Original function: FUN_004021ea
 	void CMasterControlProgram::System_ProgramState_MainMenu_ShutDown()
 	{
-		mProgramState = 9;
+		mProgramState = TProgramState::MainMenuShutDown;
 
 		NGameMusic::StopCdIfPlaying();
 
 		NC2E2::AmbientSoundManager_StopAllAmbientSounds(NC2E2::gE2AmbientSoundManager);
 
-		if (mMainMenuIntroActive && mWantedProgramState == static_cast<std::int32_t>(TProgramState::TitleScreen))
+		if (mMainMenuIntroActive && mWantedProgramState == TProgramState::TitleScreen)
 		{
 			NGameMusic::StopScore();
 
-			mProgramState = static_cast<std::int32_t>(TProgramState::None);
+			mProgramState = TProgramState::None;
 
 			return;
 		}
@@ -112,7 +107,7 @@ namespace NMasterControlProgram
 			NXBasics::Runtime_Free(mainMenuGuiManager);
 		}
 
-		mProgramState = static_cast<std::int32_t>(TProgramState::None);
+		mProgramState = TProgramState::None;
 	}
 
 	// Original function: FUN_00402250

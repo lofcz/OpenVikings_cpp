@@ -28,7 +28,7 @@ namespace NMasterControlProgram
 	// Original functions: FUN_004022f0 and FUN_00403029.
 	bool CMasterControlProgram::System_ProgramState_PreIngameFmv_StartUp()
 	{
-		mProgramState = 14;
+		mProgramState = TProgramState::PreIngameFmvStartUp;
 
 		auto* memory = NXBasics::Runtime_AllocateWithNewHandler(sizeof(SPreIngameFmvStorage), 1);
 		if (!memory)
@@ -52,14 +52,14 @@ namespace NMasterControlProgram
 		}
 
 		manager->movie.Start(*manager->screenBitmap);
-		mProgramState = static_cast<std::int32_t>(TProgramState::PreIngameFmv);
+		mProgramState = TProgramState::PreIngameFmv;
 		return true;
 	}
 
 	// Original functions: FUN_00402319 and FUN_0040313f.
 	void CMasterControlProgram::System_ProgramState_PreIngameFmv_ShutDown()
 	{
-		mProgramState = 16;
+		mProgramState = TProgramState::PreIngameFmvShutDown;
 		if (auto* manager = gPreIngameFmv.manager)
 		{
 			manager->movie.Release();
@@ -67,7 +67,7 @@ namespace NMasterControlProgram
 			gPreIngameFmv.manager = nullptr;
 			NXBasics::Runtime_Free(manager);
 		}
-		mProgramState = static_cast<std::int32_t>(TProgramState::None);
+		mProgramState = TProgramState::None;
 	}
 
 	// Original functions: FUN_00402344 and FUN_00403182.

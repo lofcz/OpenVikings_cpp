@@ -22,41 +22,32 @@
 
 namespace NMasterControlProgram
 {
-
 	// Original function: FUN_00401c1d
 	bool CMasterControlProgram::System_ProgramState_Game_StartUp()
 	{
-		const auto mode = NC2Lifetime::Read<std::uint32_t>(&mGameControlStartupData, NC2Layout::GameControlStartupOffset::Mode);
+		const auto mode = mGameControlStartupData.mMode;
 		if (!NNetwork::HasTransport && (mode == SwitchIds::GameStartupMode::MultiplayerMap || mode == SwitchIds::GameStartupMode::MultiplayerContinue))
 			return false;
 
-		mProgramState = 10;
+		mProgramState = TProgramState::GameStartUp;
 
 		ProgressBar_Init(false);
 
-		void* allocation = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NInGameGuiManager::CInGameGuiManager), 1);
+		auto* storage = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NInGameGuiManager::CInGameGuiManager), 1);
+		if (!storage)
+		{
+			ProgressBar_Exit();
+			mProgramState = TProgramState::None;
+			return false;
+		}
 
-		if (allocation != nullptr)
-			new (allocation) NInGameGuiManager::CInGameGuiManager;
-
+		auto* gui = ::new (storage) NInGameGuiManager::CInGameGuiManager();
 		GameEngine_StartUpEngine();
-
 		NInGameGuiManager::CInGameGuiManager::System_StartGame();
 
-		auto* application = NXSys2DApp::CApplication::sTheObjectPtr;
-		auto* gui = NInGameGuiManager::CInGameGuiManager::sTheObjectPtr;
-
-		const int displayDepth = application->GetDisplayDepth();
-
-		const int displayHeight = application->GetDisplayHeight();
-
-		const int displayWidth = application->GetDisplayWidth();
-
-		gui->Desktop_Open(displayWidth, displayHeight, displayDepth);
-
-		NInGameGuiManager::CInGameGuiManager::sTheObjectPtr->MiscWindows_StringOutputWindow_ClearAll();
-
-		gui = NInGameGuiManager::CInGameGuiManager::sTheObjectPtr;
+		const auto* app = NXSys2DApp::CApplication::sTheObjectPtr;
+		gui->Desktop_Open(app->GetDisplayWidth(), app->GetDisplayHeight(), app->GetDisplayDepth());
+		gui->MiscWindows_StringOutputWindow_ClearAll();
 
 		if (gui->AreCheatsAllowed())
 		{
@@ -68,7 +59,7 @@ namespace NMasterControlProgram
 		GameEngine_StartUpGame();
 		ProgressBar_Exit();
 
-		mProgramState = static_cast<std::int32_t>(TProgramState::Game);
+		mProgramState = TProgramState::Game;
 
 		return true;
 	}
@@ -76,7 +67,7 @@ namespace NMasterControlProgram
 	// Original function: FUN_00401ccb
 	void CMasterControlProgram::System_ProgramState_Game_ShutDown()
 	{
-		mProgramState = 13;
+		mProgramState = TProgramState::GameShutDown;
 
 		NC2E2::AmbientSoundManager_StopAllAmbientSounds(NC2E2::gE2AmbientSoundManager);
 
@@ -95,7 +86,7 @@ namespace NMasterControlProgram
 			NXBasics::Runtime_Free(gui);
 		}
 
-		mProgramState = static_cast<std::int32_t>(TProgramState::None);
+		mProgramState = TProgramState::None;
 	}
 
 	// Original function: FUN_00401d38

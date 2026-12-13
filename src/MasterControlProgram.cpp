@@ -95,7 +95,7 @@ namespace NMasterControlProgram
 
 		StartSoundEffects(*application, *properties);
 		NGameMusic::StartUp();
-		mProgramState = static_cast<std::int32_t>(TProgramState::None);
+		mProgramState = TProgramState::None;
 	}
 
 	// Original function: FUN_004015fb
@@ -103,7 +103,7 @@ namespace NMasterControlProgram
 	{
 		NC2Logic::RemasterAILog::Shutdown();
 		// Cancel pending transitions so suspended menu resources are also retired.
-		mWantedProgramState = 0;
+		mWantedProgramState = TProgramState::NoRequest;
 		System_ProgramState_EndCurrent();
 		NGameMusic::StopWorker();
 
@@ -112,7 +112,7 @@ namespace NMasterControlProgram
 		NRemaster::HumanSprites::Shutdown();
 		ProgressBar_Exit();
 
-		mProgramState = static_cast<std::int32_t>(TProgramState::Inactive);
+		mProgramState = TProgramState::Inactive;
 		auto* application = NXSys2DApp::CApplication::sTheObjectPtr;
 		if (application)
 			application->ShutDown();
@@ -129,7 +129,7 @@ namespace NMasterControlProgram
 		NRemaster::GameMedia::UnmountArchives();
 		delete NXBasics::CXBSystemManager::sTheObjectPtr;
 
-		mProgramState = 0;
+		mProgramState = TProgramState::NoRequest;
 		sTheObjectPtr = nullptr;
 	}
 

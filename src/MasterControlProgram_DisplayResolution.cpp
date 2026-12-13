@@ -36,13 +36,12 @@ namespace NMasterControlProgram
 
 				if (currentDepth == depth)
 				{
-
 					return;
 				}
 			}
 		}
 
-		if (mProgramState == 11 || mProgramState == 12)
+		if (mProgramState == TProgramState::Game || mProgramState == TProgramState::GameAlternate)
 		{
 			std::uint32_t displayedMapPosition = 0;
 
@@ -66,7 +65,7 @@ namespace NMasterControlProgram
 
 			NC2E2::DE_SetWantedPositionToMapPoint(inGameDisplay, &displayedMapPosition);
 		}
-		else if (mProgramState == static_cast<std::int32_t>(TProgramState::MainMenu))
+		else if (mProgramState == TProgramState::MainMenu)
 		{
 			std::uint32_t displayedMapPosition = 0;
 
@@ -127,7 +126,6 @@ namespace NMasterControlProgram
 	{
 		if (!mDisplayResolutionChangeRequested)
 		{
-
 			return;
 		}
 

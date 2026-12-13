@@ -23,12 +23,22 @@ namespace NMasterControlProgram
 {
 	enum class TProgramState : std::int32_t
 	{
+		NoRequest = 0,
 		None = 2,
 		Inactive = 3,
+		TitleScreenStartUp = 4,
 		TitleScreen = 5,
+		TitleScreenShutDown = 6,
+		MainMenuStartUp = 7,
 		MainMenu = 8,
+		MainMenuShutDown = 9,
+		GameStartUp = 10,
 		Game = 11,
-		PreIngameFmv = 15
+		GameAlternate = 12,
+		GameShutDown = 13,
+		PreIngameFmvStartUp = 14,
+		PreIngameFmv = 15,
+		PreIngameFmvShutDown = 16
 	};
 
 	enum class TMouseCursorModes : std::int32_t
@@ -49,7 +59,7 @@ namespace NMasterControlProgram
 
 		bool IsReady() const
 		{
-			return mProgramState == static_cast<std::int32_t>(TProgramState::None);
+			return mProgramState == TProgramState::None;
 		}
 
 		void RequestExit()
@@ -164,7 +174,12 @@ namespace NMasterControlProgram
 
 		bool Remaster_IsMainMenuActive() const
 		{
-			return mProgramState == static_cast<std::int32_t>(TProgramState::MainMenu);
+			return mProgramState == TProgramState::MainMenu;
+		}
+
+		bool IsInMainMenuLifecycle() const
+		{
+			return mProgramState == TProgramState::MainMenuStartUp || Remaster_IsMainMenuActive() || mProgramState == TProgramState::MainMenuShutDown;
 		}
 
 		void Remaster_PlayMainMenuIntro();
@@ -178,11 +193,11 @@ namespace NMasterControlProgram
 		void ConfigureGameWindow(const NXSys2DApp::CApplication& application);
 		void l_MainMenu_Misc_GameMap_LoadRandomMap();
 
-		std::int32_t mProgramState = static_cast<std::int32_t>(TProgramState::Inactive); // +0x00
-		std::int32_t mWantedProgramState{ };                                             // +0x04
-		bool mForceProgramStateChange{ };                                                // +0x08
-		bool mExitRequested{ };                                                          // +0x09
-		std::byte mUnknown0A[2]{ };                                                      // +0x0A
+		TProgramState mProgramState = TProgramState::Inactive;        // +0x00
+		TProgramState mWantedProgramState = TProgramState::NoRequest; // +0x04
+		bool mForceProgramStateChange{ };                             // +0x08
+		bool mExitRequested{ };                                       // +0x09
+		std::byte mUnknown0A[2]{ };                                   // +0x0A
 
 		std::int32_t mDisplayWidth{ };
 		std::int32_t mDisplayHeight{ };
