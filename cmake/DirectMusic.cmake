@@ -26,6 +26,6 @@ FetchContent_Declare(dmusic
     PATCH_COMMAND "${OV_PATCH_EXECUTABLE}" -p1 -i "${dmusic_patch}"
 )
 FetchContent_MakeAvailable(dmusic)
-target_sources(ov_engine PRIVATE src/DMManager.cpp src/SDLMusicDriver.cpp)
+target_sources(ov_engine PRIVATE src/GameMusicScore.cpp src/DMManager.cpp src/SDLMusicDriver.cpp)
 target_compile_definitions(ov_engine PUBLIC OV_ENABLE_DMUSIC=1)
 target_link_libraries(ov_engine PRIVATE dmusic)

@@ -72,6 +72,8 @@
     <ClCompile Include="src\DirectXErrorText.cpp" />
     <ClCompile Include="src\DMManager.cpp" />
     <ClCompile Include="src\GameMusic.cpp" />
+    <ClCompile Include="src\GameMusicScore.cpp" />
+    <ClCompile Include="src\GameMusicDiscWin32.cpp" />
     <ClCompile Include="src\GameMedia.cpp" />
     <ClCompile Include="src\GameMediaWin32.cpp" />
     <ClCompile Include="src\GameWindowWin32.cpp" />
@@ -143,6 +145,7 @@
     <ClCompile Include="src\XDiagnostics.cpp" />
     <ClCompile Include="src\XFile.cpp" />
     <ClCompile Include="src\XTextEncoding.cpp" />
+    <ClCompile Include="src\XTextEncodingWin32.cpp" />
     <ClCompile Include="src\XUnicodeFont.cpp" />
     <ClCompile Include="src\render\DirectWriteTextRaster.cpp" />
     <ClCompile Include="src\XFont.cpp" />
@@ -225,6 +228,7 @@
     <ClInclude Include="src\DirectXErrorText.h" />
     <ClInclude Include="src\DMManager.h" />
     <ClInclude Include="src\GameMusic.h" />
+    <ClInclude Include="src\GameMusicBackend.h" />
     <ClInclude Include="src\GameMedia.h" />
     <ClInclude Include="src\NetworkIdentity.h" />
     <ClInclude Include="src\platform\Clock.h" />
@@ -285,6 +289,7 @@
     <ClInclude Include="src\OriginalStrings.h" />
     <ClInclude Include="src\XDirectoryScanner.h" />
     <ClInclude Include="src\XTextEncoding.h" />
+    <ClInclude Include="src\XTextEncodingPlatform.h" />
     <ClInclude Include="src\XUnicodeFont.h" />
     <ClInclude Include="src\XFont.h" />
     <ClInclude Include="src\XFontMetrics.h" />

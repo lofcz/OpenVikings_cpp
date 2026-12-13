@@ -9,6 +9,7 @@ target_sources(ov_engine PRIVATE
     src/XMMouseManagerSDL.cpp
     src/XRuntimePosix.cpp
     src/XSystemMouseCursorSDL.cpp
+    src/XTextEncodingPosix.cpp
     src/platform/SDLKeyboard.cpp
     src/render/PangoTextRaster.cpp
 )

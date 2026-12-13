@@ -479,6 +479,9 @@
     <ClCompile Include="src\XTextEncoding.cpp">
       <Filter>Core\Strings</Filter>
     </ClCompile>
+    <ClCompile Include="src\XTextEncodingWin32.cpp">
+      <Filter>Core\Strings</Filter>
+    </ClCompile>
     <ClCompile Include="src\XUnicodeFont.cpp">
       <Filter>Core\Strings</Filter>
     </ClCompile>
@@ -501,6 +504,12 @@
       <Filter>Audio</Filter>
     </ClCompile>
     <ClCompile Include="src\GameMusic.cpp">
+      <Filter>Audio</Filter>
+    </ClCompile>
+    <ClCompile Include="src\GameMusicScore.cpp">
+      <Filter>Audio</Filter>
+    </ClCompile>
+    <ClCompile Include="src\GameMusicDiscWin32.cpp">
       <Filter>Audio</Filter>
     </ClCompile>
     <ClCompile Include="src\GameMedia.cpp">
@@ -901,6 +910,9 @@
     <ClInclude Include="src\XTextEncoding.h">
       <Filter>Core\Strings</Filter>
     </ClInclude>
+    <ClInclude Include="src\XTextEncodingPlatform.h">
+      <Filter>Core\Strings</Filter>
+    </ClInclude>
     <ClInclude Include="src\XUnicodeFont.h">
       <Filter>Core\Strings</Filter>
     </ClInclude>
@@ -920,6 +932,9 @@
       <Filter>Audio</Filter>
     </ClInclude>
     <ClInclude Include="src\GameMusic.h">
+      <Filter>Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="src\GameMusicBackend.h">
       <Filter>Audio</Filter>
     </ClInclude>
     <ClInclude Include="src\GameMedia.h">
