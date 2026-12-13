@@ -15,6 +15,7 @@
 #include "MasterPropertyManager.h"
 #include "XBasicTypes.h"
 #include "XBitmap.h"
+#include "XBobManager.h"
 #include "XBobRendering.h"
 #include "XCrtFileAccess.h"
 #include "XFontMetrics.h"
@@ -35,25 +36,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-
-namespace
-{
-	void DestroyGuiStorableResource(void* object)
-	{
-		if (object == nullptr)
-		{
-
-			return;
-		}
-
-		// Original deleting-destructor slot: +0x0C, deletion flag 1.
-		using TDeletingDestructor = void*(__thiscall*)(void*, unsigned int);
-
-		TDeletingDestructor* methods;
-		std::memcpy(&methods, object, sizeof(methods));
-		methods[3](object, 1u);
-	}
-}
 
 namespace NC2GuiToolsBase
 {
@@ -689,7 +671,7 @@ namespace NC2GuiToolsBase
 
 		for (std::size_t index = 0; index < kGuiStringTableCapacity; ++index)
 		{
-			DestroyGuiStorableResource(mStaticVars.stringArrays[index]);
+			delete mStaticVars.stringArrays[index];
 			mStaticVars.stringArrays[index] = nullptr;
 		}
 
@@ -937,23 +919,23 @@ namespace NC2GuiToolsBase
 
 		auto& resources = mStaticVars.resources;
 
-		DestroyGuiStorableResource(resources.contextPalette);
-		DestroyGuiStorableResource(resources.iconsLeftPalette);
-		DestroyGuiStorableResource(resources.disabledBarPalette);
-		DestroyGuiStorableResource(resources.standardBarPalette);
-		DestroyGuiStorableResource(resources.hitpointsBarPalette);
-		DestroyGuiStorableResource(resources.papyrusPalette);
-		DestroyGuiStorableResource(resources.backgroundPalette);
-		DestroyGuiStorableResource(resources.framePalette);
-		DestroyGuiStorableResource(resources.windowBobManager);
-		DestroyGuiStorableResource(resources.fontDarkPalette);
-		DestroyGuiStorableResource(resources.fontRedPalette);
-		DestroyGuiStorableResource(resources.fontDimmedPalette);
-		DestroyGuiStorableResource(resources.fontWhitePalette);
-		DestroyGuiStorableResource(resources.fontDebug);
-		DestroyGuiStorableResource(resources.font12);
-		DestroyGuiStorableResource(resources.font10);
-		DestroyGuiStorableResource(resources.font08);
+		delete resources.contextPalette;
+		delete resources.iconsLeftPalette;
+		delete resources.disabledBarPalette;
+		delete resources.standardBarPalette;
+		delete resources.hitpointsBarPalette;
+		delete resources.papyrusPalette;
+		delete resources.backgroundPalette;
+		delete resources.framePalette;
+		delete resources.windowBobManager;
+		delete resources.fontDarkPalette;
+		delete resources.fontRedPalette;
+		delete resources.fontDimmedPalette;
+		delete resources.fontWhitePalette;
+		delete resources.fontDebug;
+		delete resources.font12;
+		delete resources.font10;
+		delete resources.font08;
 
 		// The original clears only the permanent 0x44-byte resource block here.
 		resources = { };
@@ -1023,11 +1005,11 @@ namespace NC2GuiToolsBase
 			return;
 		}
 
-		DestroyGuiStorableResource(dynamic.headlineBackground);
-		DestroyGuiStorableResource(dynamic.highlightedButton);
-		DestroyGuiStorableResource(dynamic.selectedBackground);
-		DestroyGuiStorableResource(dynamic.buttonBackground);
-		DestroyGuiStorableResource(dynamic.background);
+		delete dynamic.headlineBackground;
+		delete dynamic.highlightedButton;
+		delete dynamic.selectedBackground;
+		delete dynamic.buttonBackground;
+		delete dynamic.background;
 
 		dynamic = { };
 	}

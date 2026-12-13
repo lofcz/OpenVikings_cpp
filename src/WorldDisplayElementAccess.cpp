@@ -1006,16 +1006,9 @@ namespace NC2InGameGuiWorldElement
 	// Original function: FUN_004bb669.
 	void WorldDisplayElement_DarkenBitmap_Exit(void* element)
 	{
-		void* palette = WorldDisplayElement_ReadField<void*>(element, NC2Layout::WorldGuiElementOffset::DarkenPalette);
+		auto* palette = WorldDisplayElement_ReadField<NXBasics::CPalette*>(element, NC2Layout::WorldGuiElementOffset::DarkenPalette);
 		WorldDisplayElement_WriteField<std::uint32_t>(element, NC2Layout::WorldGuiElementOffset::DarkenVariant, 0);
-
-		if (palette != nullptr)
-		{
-			using TDeletingDestructor = void*(__thiscall*)(void*, std::uint32_t);
-			auto* methods = *static_cast<TDeletingDestructor**>(palette);
-			methods[3](palette, 1);
-		}
-
+		delete palette;
 		WorldDisplayElement_WriteField<void*>(element, NC2Layout::WorldGuiElementOffset::DarkenPalette, nullptr);
 	}
 

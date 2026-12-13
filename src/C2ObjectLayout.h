@@ -6347,16 +6347,6 @@ namespace NC2Layout
 		inline constexpr auto PointsUnsigned = 8u;
 	}
 
-	namespace StorableOffset
-	{
-		inline constexpr auto VirtualTable = 0;
-	}
-
-	namespace StorableVirtualTableOffset
-	{
-		inline constexpr auto DeletingDestructor = 3 * sizeof(void*);
-	}
-
 	namespace GuiWindowClipSizeOffset
 	{
 		inline constexpr auto Height = offsetof(NXBaseGui::SBaseWindowStorage, clippingRectangle) + 12;

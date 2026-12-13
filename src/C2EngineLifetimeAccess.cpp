@@ -36,11 +36,14 @@
 #include "MasterPropertyManager.h"
 #include "SwitchIdentifiers.h"
 #include "XBTokenList.h"
+#include "XBitmap.h"
+#include "XBobManager.h"
 #include "XFile.h"
 #include "XIniFileReader.h"
 #include "XNumericConstants.h"
 #include "XPalette.h"
 #include "XStorableIO.h"
+#include "XStringArray.h"
 #include <new>
 #include <utility>
 #include <cmath>
@@ -687,8 +690,8 @@ namespace NC2E2
 
 		for (std::uint32_t offset = NC2Layout::StaticHumanMiscOffset::TribeNameArrays; offset < NC2Layout::StaticHumanMiscOffset::PlayerColors; offset += NC2Layout::RecordSize::TribeHumanNameArrays)
 		{
-			DeleteStorable(Read<void*>(gStaticHumanMiscData, offset));
-			DeleteStorable(Read<void*>(gStaticHumanMiscData, offset + NC2Layout::TribeHumanNameArraysOffset::Female));
+			delete Read<NXBasics::CStringArray*>(gStaticHumanMiscData, offset);
+			delete Read<NXBasics::CStringArray*>(gStaticHumanMiscData, offset + NC2Layout::TribeHumanNameArraysOffset::Female);
 		}
 
 		std::memset(gStaticHumanMiscData, 0, sizeof(gStaticHumanMiscData));
@@ -971,8 +974,8 @@ namespace NC2E2
 	// Original function: FUN_00480ebd.
 	static void E2StaticDataPalettesManager_Destruct(void*)
 	{
-		DeleteStorable(gStaticPalettes.vertexColorsPalette);
-		DeleteStorable(gStaticPalettes.blackPalette);
+		delete std::exchange(gStaticPalettes.vertexColorsPalette, nullptr);
+		delete std::exchange(gStaticPalettes.blackPalette, nullptr);
 		NXBasics::Runtime_Free(gStaticPalettes.palettes16);
 		gStaticPalettes.palettes16 = nullptr;
 		gStaticPalettes.palette16Count = 0;
@@ -980,7 +983,7 @@ namespace NC2E2
 		for (std::int32_t index = 0; index < gStaticPalettes.palette256Count; ++index)
 		{
 			auto& entry = gStaticPalettes.palettes256[index];
-			DeleteStorable(entry.palette);
+			delete entry.palette;
 
 			if (entry.preshadedPalettes != nullptr)
 				NXBasics::CPalette::DeleteOriginal(entry.preshadedPalettes, 3);
@@ -1002,8 +1005,8 @@ namespace NC2E2
 		while (void* entry = list->l_Base_GetStartElement())
 		{
 			list->l_Base_RemoveElement(entry);
-			DeleteStorable(Read<void*>(entry, NC2Layout::TextureCacheEntryOffset::Bitmap));
-			DeleteStorable(Read<void*>(entry, NC2Layout::TextureCacheEntryOffset::Palette));
+			delete Read<NXBasics::CBitmap*>(entry, NC2Layout::TextureCacheEntryOffset::Bitmap);
+			delete Read<NXBasics::CPalette*>(entry, NC2Layout::TextureCacheEntryOffset::Palette);
 			NXBasics::Runtime_Free(entry);
 		}
 
@@ -1023,7 +1026,7 @@ namespace NC2E2
 		while (void* entry = list->l_Base_GetStartElement())
 		{
 			list->l_Base_RemoveElement(entry);
-			DeleteStorable(Read<void*>(entry, NC2Layout::StaticBobCacheEntryOffset::BobManager));
+			delete Read<NXBasics::CBobManager*>(entry, NC2Layout::StaticBobCacheEntryOffset::BobManager);
 			NXBasics::Runtime_Free(entry);
 		}
 

@@ -476,7 +476,7 @@ namespace NC2Logic
 					destination[capacity - 1] = '\0';
 				}
 
-				NC2Lifetime::DeleteStorable(strings);
+				delete strings;
 			}
 		}
 

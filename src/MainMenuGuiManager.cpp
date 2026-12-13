@@ -32,6 +32,7 @@
 #include "X2DDisplay.h"
 #include "XBasicTypes.h"
 #include "XBitmap.h"
+#include "XBobManager.h"
 #include "XCrtFileAccess.h"
 #include "XFile.h"
 #include "XFileAccess.h"
@@ -55,24 +56,6 @@
 
 // Original constant: 004f5254; bytes 00 00 40 41 in Game.exe.
 static constexpr float cMenuGameSpeed = 12.0f;
-
-namespace
-{
-	void DestroyMainMenuStorableResource(void* object)
-	{
-		if (object == nullptr)
-		{
-
-			return;
-		}
-
-		using TDeletingDestructor = void*(__thiscall*)(void*, unsigned int);
-
-		TDeletingDestructor* methods;
-		std::memcpy(&methods, object, sizeof(methods));
-		methods[3](object, 1u);
-	}
-}
 
 namespace NC2MainMenuGuiManager
 {
@@ -372,11 +355,11 @@ namespace NC2MainMenuGuiManager
 	{
 		auto& resources = mStaticVars.resources;
 
-		DestroyMainMenuStorableResource(resources.campaignButtonsPalette);
-		DestroyMainMenuStorableResource(resources.campaignMapPalette);
-		DestroyMainMenuStorableResource(resources.funaticsPalette);
-		DestroyMainMenuStorableResource(resources.menuLogos);
-		DestroyMainMenuStorableResource(resources.smallMenuLogos);
+		delete resources.campaignButtonsPalette;
+		delete resources.campaignMapPalette;
+		delete resources.funaticsPalette;
+		delete resources.menuLogos;
+		delete resources.smallMenuLogos;
 
 		resources = { };
 

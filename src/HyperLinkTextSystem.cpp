@@ -170,12 +170,18 @@ namespace NHyperLinkTextSystem
 			{
 				list->l_Base_RemoveElement(entry);
 
-				if (list != &vars.textFiles)
+				if (list == &vars.fonts)
 				{
-					DeleteStorable(Read<void*>(entry, NC2Layout::HyperlinkResourceOffset::Resource));
-
-					if (list == &vars.bitmaps)
-						DeleteStorable(Read<void*>(entry, NC2Layout::HyperlinkResourceOffset::Palette));
+					delete Read<CFont*>(entry, NC2Layout::HyperlinkResourceOffset::Resource);
+				}
+				else if (list == &vars.bitmaps)
+				{
+					delete Read<CBitmap*>(entry, NC2Layout::HyperlinkResourceOffset::Resource);
+					delete Read<CPalette*>(entry, NC2Layout::HyperlinkResourceOffset::Palette);
+				}
+				else if (list == &vars.palettes)
+				{
+					delete Read<CPalette*>(entry, NC2Layout::HyperlinkResourceOffset::Resource);
 				}
 
 				Runtime_Free(entry);
