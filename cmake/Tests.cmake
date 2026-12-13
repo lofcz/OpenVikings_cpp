@@ -18,6 +18,13 @@ foreach(test IN ITEMS
     ov_test(${test} ${test} ov_engine)
 endforeach()
 
+set(empty_dir "${CMAKE_CURRENT_BINARY_DIR}/empty-installation")
+file(MAKE_DIRECTORY "${empty_dir}")
+ov_test(GameLifecycle GameLifecycle ov_engine)
+set_tests_properties(GameLifecycle PROPERTIES TIMEOUT 20
+    WORKING_DIRECTORY "${empty_dir}"
+    ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
+
 set(OV_CULTURES2_DIR "" CACHE PATH "Cultures 2 directory for the main menu smoke test")
 set(OV_GAME_LANGUAGE 1 CACHE STRING "Language ID for the main menu test")
 set(OV_GAME_ARCHIVE "" CACHE FILEPATH "Game library containing a localized title screen and sounds")
