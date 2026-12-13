@@ -1,4 +1,3 @@
-#include "render/SpriteSubmission.h"
 #include "XPalette.h"
 #include "C2DefaultInteraction.h"
 #include "C2E2AmbientSoundManagerAccess.h"
@@ -31,7 +30,6 @@
 #include "XMKeyManager.h"
 #include "XMMouseManager.h"
 #include "XNumericConstants.h"
-#include "XPaletteAccess.h"
 #include "XPictureAccess.h"
 
 #include <cstdarg>
@@ -1032,54 +1030,8 @@ namespace NC2InGameGuiWorldElement
 		if (WorldDisplayElement_ReadField<std::uint32_t>(element, NC2Layout::WorldGuiElementOffset::DarkenVariant) == 0)
 			return;
 
-		const std::uint32_t depth = WorldDisplayElement_ReadField<std::uint32_t>(bitmap, NXBasics::BitmapOffset::Depth);
-
-		if (depth != 2u)
-		{
-
-			return;
-		}
-
-		const std::uint32_t width = WorldDisplayElement_ReadField<std::uint32_t>(bitmap, NXBasics::BitmapOffset::Width);
-		const std::uint32_t height = WorldDisplayElement_ReadField<std::uint32_t>(bitmap, NXBasics::BitmapOffset::Height);
-		const std::uint32_t rowPixels = WorldDisplayElement_ReadField<std::uint32_t>(bitmap, NXBasics::BitmapOffset::RowPixelCount);
-
-		if (depth == 2u)
-		{
-			auto* pixels = WorldDisplayElement_ReadField<std::uint32_t*>(bitmap, NXBasics::BitmapOffset::TrueColorMemory);
-			void* palette = WorldDisplayElement_ReadField<void*>(element, NC2Layout::WorldGuiElementOffset::DarkenPalette);
-			const std::uint32_t* table = NXBasics::Palette_GetTrueColorTablePtr(palette);
-
-			if constexpr (NRemaster::Rendering::HasHardwareSprites)
-			{
-				if (NRemaster::Rendering::SubmitHardwareRemap(bitmap, table))
-					return;
-
-				NRemaster::Rendering::FlushHardwareSprites(bitmap, __FUNCTION__);
-			}
-
-			for (std::uint32_t y = 0; y < height; ++y)
-			{
-				for (std::uint32_t x = 0; x < width; ++x)
-				{
-					const std::uint32_t pixel = *pixels;
-					std::uint32_t brightness = (pixel >> 16) & 255u;
-					const std::uint32_t green = (pixel >> 8) & 255u;
-					const std::uint32_t blue = pixel & 255u;
-
-					if (brightness < green)
-						brightness = green;
-
-					if (brightness < blue)
-						brightness = blue;
-
-					*pixels++ = table[brightness];
-				}
-
-				const std::uintptr_t address = reinterpret_cast<std::uintptr_t>(pixels) + (rowPixels - width) * 4u;
-				pixels = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address));
-			}
-		}
+		auto* palette = WorldDisplayElement_ReadField<NXBasics::CPalette*>(element, NC2Layout::WorldGuiElementOffset::DarkenPalette);
+		bitmap->RemapBrightness(palette);
 	}
 
 	// Original function: FUN_004ba1ba

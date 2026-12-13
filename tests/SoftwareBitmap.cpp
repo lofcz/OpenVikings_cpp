@@ -1,4 +1,5 @@
 #include "XBitmap.h"
+#include "XPalette.h"
 #include "X2DApplication.h"
 #include "X2DDisplay.h"
 
@@ -46,5 +47,15 @@ int main()
 		return 4;
 
 	display->DisableHud();
+
+	// The palette lookup ignores alpha and leaves pixels outside the virtual view intact.
+	NXBasics::CPalette palette;
+	for (unsigned i = 0; i < 256; ++i)
+		palette.GetColorData()[4 * i] = static_cast<std::uint8_t>(i);
+	view.Draw_SetPixel(0, 0, 0xff012310u);
+	view.RemapBrightness(&palette);
+	if (hud.Draw_GetPixel_Long(2, 1) != 0x23u || hud.Draw_GetPixel_Long(3, 3) != 0x40u ||
+		hud.Draw_GetPixel_Long(5, 4) != 3u || hud.Draw_GetPixel_Long(6, 4) != 0xff000000u)
+		return 8;
 	return IsRemasterHudBitmap(&view) ? 5 : 0;
 }

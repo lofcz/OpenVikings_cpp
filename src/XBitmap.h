@@ -131,6 +131,8 @@ namespace NXBasics
 		std::uint32_t GetTrueColorWord(std::uint8_t colorIndex) const;
 		const std::uint32_t* GetTrueColorTablePtr() const;
 
+		// Menu and in-game world dimming index the palette by the brightest RGB channel.
+		void RemapBrightness(CPalette* palette);
 		void Tool_Darken();
 		void Draw_Box(const SRectangle& rectangle, const SColorRGB& color);
 		void Tool_Darken(SRectangle rectangle);

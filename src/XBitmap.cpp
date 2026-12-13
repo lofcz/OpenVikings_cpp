@@ -19,6 +19,7 @@
 #include "XStorableIO.h"
 #include "XSystemManager.h"
 
+#include <algorithm>
 #include <cstdarg>
 #include <cstddef>
 #include <cstring>
@@ -26,6 +27,34 @@
 
 namespace NXBasics
 {
+	void CBitmap::RemapBrightness(CPalette* palette)
+	{
+		if (mDepth != 2 || !palette)
+			return;
+
+		const auto* table = Palette_GetTrueColorTablePtr(palette);
+		if (!table)
+			return;
+
+		if constexpr (NRemaster::Rendering::HasHardwareSprites)
+		{
+			if (NRemaster::Rendering::SubmitHardwareRemap(this, table))
+				return;
+		}
+
+		NRemaster::Rendering::PrepareCpuAccess(this, __FUNCTION__);
+		for (int y = 0; y < mRectangle.height; ++y)
+		{
+			auto* row = mTrueColorMemory + static_cast<std::size_t>(y) * mRowPixelCount;
+			for (int x = 0; x < mRectangle.width; ++x)
+			{
+				const auto pixel = row[x];
+				const auto brightness = (std::max)({ pixel & 255u, (pixel >> 8) & 255u, (pixel >> 16) & 255u });
+				row[x] = table[brightness];
+			}
+		}
+	}
+
 	void CBitmap::BlitToFrame(std::uint32_t* output, int width, int height, int x, int y) const
 	{
 		NRemaster::Rendering::PrepareCpuAccess(this, __FUNCTION__);
