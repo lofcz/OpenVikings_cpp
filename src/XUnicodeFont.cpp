@@ -287,11 +287,11 @@ namespace NXBasics
 		{
 			const int size = raster.size, wrap = raster.wrap;
 			const auto utf8 = Text_FromWide(raster.text.data(), raster.text.size());
-			auto* map = pango_cairo_font_map_get_default();
+			static thread_local const std::unique_ptr<PangoFontMap, decltype(&g_object_unref)> map(pango_cairo_font_map_new(), g_object_unref);
 			if (!map || utf8.empty())
 				return false;
 
-			std::unique_ptr<PangoContext, decltype(&g_object_unref)> context(pango_font_map_create_context(map), g_object_unref);
+			std::unique_ptr<PangoContext, decltype(&g_object_unref)> context(pango_font_map_create_context(map.get()), g_object_unref);
 			std::unique_ptr<PangoLayout, decltype(&g_object_unref)> layout(pango_layout_new(context.get()), g_object_unref);
 			auto* description = pango_font_description_from_string("Sans");
 			pango_font_description_set_absolute_size(description, size * PANGO_SCALE);
