@@ -166,6 +166,7 @@ namespace NXSys2DApp
 		void ReleaseGraphics();
 		bool CreateFrameTexture();
 		void ResolveHardwareFrame() const;
+		void UseSoftwareFrame();
 		bool CaptureHardwareFrame(NXBasics::CBitmap* bitmap);
 		ID3D11ShaderResourceView* ConvertHardwareBitmap(NXBasics::CBitmap* bitmap, bool hud);
 		bool ResizeTarget();
@@ -176,6 +177,10 @@ namespace NXSys2DApp
 		bool mHasWindowedPlacement = false;
 		RECT mWindowedRectangle{ };
 #else
+		// SDL always presents the CPU frame. It has no separate hardware copy.
+		void ResolveHardwareFrame() const {}
+		void UseSoftwareFrame() {}
+		bool CaptureHardwareFrame(NXBasics::CBitmap*) { return false; }
 		SDL_Window* mWindowHandle = nullptr;
 #endif
 		std::int32_t mWidth = 0;

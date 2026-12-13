@@ -214,9 +214,7 @@ namespace NXSys2DApp
 		if (!mPixels || bitmap == nullptr || bitmap->mDepth != 2 || bitmap->mRectangle.width != mWidth || bitmap->mRectangle.height != mHeight)
 			return;
 
-#ifdef _WIN32
 		ResolveHardwareFrame();
-#endif
 		NRemaster::Rendering::PrepareCpuAccess(bitmap, __FUNCTION__);
 
 		const auto hud = CurrentFrame().hud;
@@ -285,15 +283,13 @@ namespace NXSys2DApp
 
 		mVideoActive = false;
 		// Loading screens can still update after the next desktop has been created.
-		mPresentHud = bitmap == mWorldComposition;
+		const bool worldFrame = bitmap == mWorldComposition;
+		mPresentHud = worldFrame;
 
-#ifdef _WIN32
-		if (bitmap == mWorldComposition && x == 0 && y == 0 && CaptureHardwareFrame(bitmap))
+		if (worldFrame && x == 0 && y == 0 && CaptureHardwareFrame(bitmap))
 			return;
 
-		ResolveHardwareFrame();
-		mHardwareFrame = false;
-#endif
+		UseSoftwareFrame();
 		bitmap->BlitToFrame(mPixels, mWidth, mHeight, x, y);
 	}
 
@@ -303,10 +299,7 @@ namespace NXSys2DApp
 		if (mPixels == nullptr || pixels == nullptr || !IsSupportedMode(width, height, 32) || (bits != 16 && bits != 24 && bits != 32) || redMask == 0 || greenMask == 0 || blueMask == 0)
 			return false;
 
-#ifdef _WIN32
-		ResolveHardwareFrame();
-		mHardwareFrame = false;
-#endif
+		UseSoftwareFrame();
 
 		if (mVideoFrame == nullptr || mVideoFrame->GetRectangle().width != width || mVideoFrame->GetRectangle().height != height)
 		{

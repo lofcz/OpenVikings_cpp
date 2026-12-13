@@ -442,8 +442,7 @@ namespace NXSys2DApp
 			return;
 		}
 
-		ResolveHardwareFrame();
-		mHardwareFrame = false;
+		UseSoftwareFrame();
 		NRemaster::Logging::Event(NRemaster::Logging::ECategory::Renderer, "device_release", "logical=%dx%d", mWidth, mHeight);
 		auto& graphics = *mGraphics;
 		graphics.terrain.reset();
@@ -594,8 +593,7 @@ namespace NXSys2DApp
 		if (!IsSupportedMode(width, height, depth))
 			return false;
 
-		ResolveHardwareFrame();
-		mHardwareFrame = false;
+		UseSoftwareFrame();
 
 		NRemaster::Logging::Event(NRemaster::Logging::ECategory::Renderer, "display_mode", "size=%dx%d depth=%d", width, height, depth);
 		mVideoActive = false;
@@ -787,8 +785,7 @@ namespace NXSys2DApp
 		}
 		else
 		{
-			ResolveHardwareFrame();
-			mHardwareFrame = false;
+			UseSoftwareFrame();
 			const auto* framePixels = frame.world.pixels;
 
 			if (graphics.frameWidth != static_cast<UINT>(frameWidth) || graphics.frameHeight != static_cast<UINT>(frameHeight) || graphics.image == nullptr)
@@ -877,6 +874,13 @@ namespace NXSys2DApp
 		}
 
 		return SUCCEEDED(result);
+	}
+
+	// A screenshot only needs a readback. A software draw also takes over presentation.
+	void CDisplay::UseSoftwareFrame()
+	{
+		ResolveHardwareFrame();
+		mHardwareFrame = false;
 	}
 
 	void CDisplay::ResolveHardwareFrame() const
