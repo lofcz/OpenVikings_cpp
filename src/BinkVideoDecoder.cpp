@@ -73,7 +73,7 @@ namespace NVideo
 		int sampleRate = 0, channels = 0;
 		int width = 0, height = 0;
 		double frameDuration = 0, nextFrameTime = 0, videoEnd = 0;
-		std::chrono::steady_clock::time_point lastTick{};
+		std::chrono::steady_clock::time_point lastTick{ };
 		double clockTime = 0;
 		bool playing = false, eof = false, started = false;
 		static constexpr double DecodeAheadSeconds = 0.25;

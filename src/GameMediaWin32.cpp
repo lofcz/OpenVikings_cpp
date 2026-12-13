@@ -8,6 +8,7 @@ namespace NRemaster::GameMedia
 {
 	bool IsPresent()
 	{
+
 		return FindCDDrive() != 0;
 	}
 

@@ -33,8 +33,10 @@ namespace NRemaster::Platform
 			// Creation, playback, message dispatch and driver teardown share one STA.
 			const HRESULT apartment = CoInitialize(nullptr);
 			worker.entry(worker.context, FAILED(apartment) ? "DMManager: music thread COM initialization failed." : nullptr);
+
 			if (SUCCEEDED(apartment))
 				CoUninitialize();
+
 			return 0;
 		}
 #else
@@ -58,18 +60,21 @@ namespace NRemaster::Platform
 		{
 #ifdef _WIN32
 			wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+
 			if (!wake)
 				return false;
 
 			entry = run;
 			context = data;
 			thread = reinterpret_cast<HANDLE>(_beginthreadex(nullptr, 0, Run, this, 0, nullptr));
+
 			if (thread)
 				return true;
 
 			CloseHandle(wake);
 			return false;
 #else
+
 			try
 			{
 				thread = std::thread(Run, run, data);
@@ -77,6 +82,7 @@ namespace NRemaster::Platform
 			}
 			catch (const std::system_error&)
 			{
+
 				return false;
 			}
 #endif
@@ -95,14 +101,17 @@ namespace NRemaster::Platform
 		{
 #ifdef _WIN32
 			MSG message;
+
 			while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE))
 			{
 				if (message.message == WM_QUIT)
 					return false;
+
 				TranslateMessage(&message);
 				DispatchMessageW(&message);
 			}
 #endif
+
 			return true;
 		}
 
@@ -117,6 +126,7 @@ namespace NRemaster::Platform
 #else
 			std::unique_lock<std::mutex> lock(mutex);
 			wake.wait_for(lock, std::chrono::milliseconds(UpdateIntervalMs), ready);
+
 			return true;
 #endif
 		}
@@ -126,6 +136,7 @@ namespace NRemaster::Platform
 #ifdef _WIN32
 			// Allow COM calls on the game thread while the worker releases the driver.
 			DWORD signaled = 0;
+
 			if (FAILED(CoWaitForMultipleHandles(0, INFINITE, 1, &thread, &signaled)))
 				WaitForSingleObject(thread, INFINITE);
 

@@ -17,6 +17,7 @@ namespace NXSys2DApp
 	// Original function: FUN_00478f4e.
 	std::uint32_t CApplication::GetDesktopDepth() const
 	{
+
 		return mDisplayModeData.desktopDepth;
 	}
 
@@ -31,20 +32,28 @@ namespace NXSys2DApp
 	CApplication::CApplication(const SApplicationControl& applicationControl) : SApplicationControl(applicationControl)
 	{
 		sTheObjectPtr = this;
+
 		if (!NXBasics::CXBSystemManager::sTheObjectPtr)
 		{
 			if (!new (std::nothrow) NXBasics::CXBSystemManager())
 				return;
+
 			mOwnsSystemManager = true;
 		}
 
 		mPlatformReady = InitializePlatform();
+
 		if (!mPlatformReady)
+		{
+
 			return;
+		}
 
 		auto desktop = QueryDesktopMode();
+
 		if (!desktop.width || !desktop.height)
 			desktop = { 1024, 768, 32 };
+
 		mDisplayModeData.desktopWidth = desktop.width;
 		mDisplayModeData.desktopHeight = desktop.height;
 		mDisplayModeData.desktopDepth = desktop.depth;
@@ -84,6 +93,7 @@ namespace NXSys2DApp
 	bool CApplication::ToggleFullscreen()
 	{
 		auto* display = GetDisplay();
+
 		if (!display || !CanDisplayModeBeActivated(!display->IsFullscreen(), display->GetWidth(), display->GetHeight(), display->GetDepth()))
 			return false;
 
@@ -102,23 +112,27 @@ namespace NXSys2DApp
 	// Original function: FUN_00478ced
 	TWindowHandle CApplication::GetWindowHandle() const
 	{
+
 		return mWindow ? mWindow->GetWindowHandle() : nullptr;
 	}
 
 	// Original function: FUN_00478cfa
 	bool CApplication::IsWindowActive() const
 	{
+
 		return mWindow && mWindow->IsWindowActive();
 	}
 
 	// Original function: FUN_00478d08
 	bool CApplication::IsApplicationActive() const
 	{
+
 		return mWindow && mWindow->IsApplicationActive();
 	}
 
 	CDisplay* CApplication::GetDisplay() const
 	{
+
 		return mWindow != nullptr ? mWindow->GetDisplay() : nullptr;
 	}
 
@@ -168,15 +182,23 @@ namespace NXSys2DApp
 	{
 		if (!CDisplay::IsSupportedMode(width, height, 32))
 			return;
+
 		if (width < static_cast<std::uint32_t>(minimumScreenWidth) || width > static_cast<std::uint32_t>(maximumScreenWidth) ||
 		    height < static_cast<std::uint32_t>(minimumScreenHeight) || height > static_cast<std::uint32_t>(maximumScreenHeight))
 			return;
 
 		auto& count = mDisplayModeData.fullscreenDisplayModeCount;
 		auto& modes = mDisplayModeData.fullscreenDisplayModes;
+
 		for (std::uint32_t index = 0; index < count; ++index)
+		{
 			if (modes[index].width == width && modes[index].height == height)
+			{
+
 				return;
+			}
+		}
+
 		if (count < std::size(modes))
 			modes[count++] = { width, height, 32 };
 	}
@@ -214,6 +236,7 @@ namespace NXSys2DApp
 
 	bool CApplication::CheckFullscreenDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t depth) const
 	{
+
 		return CDisplay::IsSupportedMode(width, height, depth);
 	}
 
@@ -221,6 +244,7 @@ namespace NXSys2DApp
 	{
 		// Borderless fullscreen and windowed presentation accept the same render sizes.
 		(void)targetFullscreen;
+
 		return CheckFullscreenDisplayMode(width, height, depth);
 	}
 
@@ -269,7 +293,10 @@ namespace NXSys2DApp
 	void CApplication::ShutDown()
 	{
 		if (!mWindow)
+		{
+
 			return;
+		}
 		// Unregister foreground input before destroying its target window.
 		delete NXSysMouseManager::CMouseManager::sTheObjectPtr;
 		delete NXSysKeyManager::CKeyManager::sTheObjectPtr;

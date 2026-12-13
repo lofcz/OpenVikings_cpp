@@ -103,11 +103,13 @@ namespace NXBasics
 
 	std::uint64_t __stdcall Runtime_MultiplyUInt64(std::uint64_t first, std::uint64_t second)
 	{
+
 		return first * second;
 	}
 
 	void* Runtime_Allocate(std::size_t requestedBytes)
 	{
+
 		return Runtime_AllocateWithNewHandler(requestedBytes, 0);
 	}
 
@@ -122,18 +124,23 @@ namespace NXBasics
 		for (;;)
 		{
 			void* allocation = std::malloc(requestedBytes == 0 ? 1u : requestedBytes);
+
 			if (allocation != nullptr)
 				return allocation;
 
 			const auto handler = RuntimePlatform::AllocationFailureHandler(useNewHandler != 0);
 
 			if (handler == nullptr || handler(requestedBytes) == 0)
+			{
+
 				return nullptr;
+			}
 		}
 	}
 
 	void* Runtime_AllocateWithNewHandler(std::size_t requestedBytes)
 	{
+
 		return Runtime_AllocateWithNewHandler(requestedBytes, 1);
 	}
 
@@ -150,6 +157,7 @@ namespace NXBasics
 
 	int Runtime_AtExit(RuntimeOnExitCallback callback)
 	{
+
 		return Runtime_RegisterOnExit(callback) != nullptr ? 0 : -1;
 	}
 
@@ -160,86 +168,103 @@ namespace NXBasics
 
 	int Runtime_RaiseSignal(std::int32_t signalNumber)
 	{
+
 		return std::raise(signalNumber);
 	}
 
 	void* Runtime_CopyMemory(void* destination, const void* source, std::size_t byteCount)
 	{
+
 		return std::memmove(destination, source, byteCount);
 	}
 
 	void* Runtime_MoveMemory(void* destination, const void* source, std::size_t byteCount)
 	{
+
 		return std::memmove(destination, source, byteCount);
 	}
 
 	void* Runtime_FillMemory(void* destination, std::int32_t value, std::size_t byteCount)
 	{
+
 		return std::memset(destination, value, byteCount);
 	}
 
 	std::int32_t Runtime_CompareMemory(const void* first, const void* second, std::size_t byteCount)
 	{
+
 		return std::memcmp(first, second, byteCount);
 	}
 
 	char* Runtime_CopyString(char* destination, const char* source)
 	{
+
 		return std::strcpy(destination, source);
 	}
 
 	std::uint32_t Runtime_StringLength(const char* text)
 	{
+
 		return static_cast<std::uint32_t>(std::strlen(text));
 	}
 
 	char* Runtime_FindLastCharacter(const char* text, std::int32_t character)
 	{
+
 		return const_cast<char*>(std::strrchr(text, character));
 	}
 
 	std::int32_t Runtime_ToLower(std::int32_t character)
 	{
+
 		return character >= 0 && character <= 255 ? std::tolower(character) : character;
 	}
 
 	bool Runtime_IsLetter(char character)
 	{
+
 		return std::isalpha(static_cast<unsigned char>(character)) != 0;
 	}
 
 	bool Runtime_IsDigit(char character)
 	{
+
 		return std::isdigit(static_cast<unsigned char>(character)) != 0;
 	}
 
 	bool Runtime_IsLetterOrNumber(char character)
 	{
+
 		return std::isalnum(static_cast<unsigned char>(character)) != 0;
 	}
 
 	bool Runtime_IsPropertyNameCharacter(char character)
 	{
+
 		return Runtime_IsLetterOrNumber(character) || character == '_';
 	}
 
 	std::int32_t Runtime_StringToInteger(const char* text)
 	{
+
 		return std::atoi(text);
 	}
 
 	std::int32_t Runtime_Atoi(const char* text)
 	{
+
 		return std::atoi(text);
 	}
 
 	double Runtime_StringToDouble(const char* text)
 	{
+
 		return std::strtod(text, nullptr);
 	}
 
 	std::int32_t Runtime_Rand()
 	{
+
 		return std::rand();
 	}
 
@@ -283,26 +308,31 @@ namespace NXBasics
 
 	int* Runtime_GetErrnoPointer()
 	{
+
 		return &errno;
 	}
 
 	char* Runtime_GetErrorText(std::int32_t errorCode)
 	{
+
 		return std::strerror(errorCode);
 	}
 
 	char* Runtime_GetEnvironmentVariableLocked(const char* name)
 	{
+
 		return std::getenv(name);
 	}
 
 	RuntimeFormatStream* Runtime_OpenStream(const char* fileName, const char* mode)
 	{
+
 		return WrapStream(RuntimePlatform::OpenStream(fileName, mode));
 	}
 
 	RuntimeFormatStream* Runtime_CreateTemporaryStream()
 	{
+
 		return WrapStream(RuntimePlatform::CreateTemporaryStream());
 	}
 

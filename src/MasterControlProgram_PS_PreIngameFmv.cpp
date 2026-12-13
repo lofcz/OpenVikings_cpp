@@ -20,7 +20,7 @@ namespace
 		NMasterControlProgram::SPreIngameFmvStorage* manager;
 	};
 
-	static SPreIngameFmvStaticVars gPreIngameFmv{};
+	static SPreIngameFmvStaticVars gPreIngameFmv{ };
 }
 
 namespace NMasterControlProgram
@@ -31,6 +31,7 @@ namespace NMasterControlProgram
 		mProgramState = TProgramState::PreIngameFmvStartUp;
 
 		auto* memory = NXBasics::Runtime_AllocateWithNewHandler(sizeof(SPreIngameFmvStorage), 1);
+
 		if (!memory)
 		{
 			System_ProgramState_PreIngameFmv_ShutDown();
@@ -38,12 +39,13 @@ namespace NMasterControlProgram
 			return false;
 		}
 
-		auto* manager = ::new (memory) SPreIngameFmvStorage{};
+		auto* manager = ::new (memory) SPreIngameFmvStorage{ };
 		gPreIngameFmv.manager = manager;
 		gPreIngameFmv.state = 0;
 		manager->movie.ConsumeProperty("start_pre_ingame_fmv");
 		manager->movie.SetResolution();
 		manager->screenBitmap = SMoviePlayback::CreateScreen();
+
 		if (!manager->screenBitmap)
 		{
 			System_ProgramState_PreIngameFmv_ShutDown();
@@ -53,6 +55,7 @@ namespace NMasterControlProgram
 
 		manager->movie.Start(*manager->screenBitmap);
 		mProgramState = TProgramState::PreIngameFmv;
+
 		return true;
 	}
 
@@ -60,6 +63,7 @@ namespace NMasterControlProgram
 	void CMasterControlProgram::System_ProgramState_PreIngameFmv_ShutDown()
 	{
 		mProgramState = TProgramState::PreIngameFmvShutDown;
+
 		if (auto* manager = gPreIngameFmv.manager)
 		{
 			manager->movie.Release();
@@ -67,6 +71,7 @@ namespace NMasterControlProgram
 			gPreIngameFmv.manager = nullptr;
 			NXBasics::Runtime_Free(manager);
 		}
+
 		mProgramState = TProgramState::None;
 	}
 
@@ -74,40 +79,48 @@ namespace NMasterControlProgram
 	void CMasterControlProgram::System_ProgramState_PreIngameFmv_Update()
 	{
 		auto* manager = gPreIngameFmv.manager;
+
 		if (manager->movie.IsPlaying())
 		{
 			auto* keys = NXSysKeyManager::CKeyManager::sTheObjectPtr;
 			NXSysKeyManager::SKeyMessage message;
 			const bool skip = keys->GetKey(message) && message.state != 0 &&
-				(message.TextCharacter() == SwitchIds::TitleScreenSkipKey::Space || message.keyCode == SwitchIds::TitleScreenSkipKey::Escape);
+			                  (message.TextCharacter() == SwitchIds::TitleScreenSkipKey::Space || message.keyCode == SwitchIds::TitleScreenSkipKey::Escape);
+
 			if (!skip && !NXSysMouseManager::CMouseManager::sTheObjectPtr->IsAnyButtonDown())
 			{
 				manager->movie.Update();
 				return;
 			}
+
 			keys->Init();
 		}
 
 		// FUN_0040339b displays black at the restored resolution before entering the game.
 		manager->movie.Stop();
+
 		if (manager->movie.requested)
 		{
 			DisplayResolution_ResetToUserResolution();
 			delete std::exchange(manager->screenBitmap, nullptr);
 			manager->screenBitmap = SMoviePlayback::CreateScreen();
+
 			if (!manager->screenBitmap)
 			{
 				RequestExit();
+
 				return;
 			}
 		}
 
 		auto* app = NXSys2DApp::CApplication::sTheObjectPtr;
+
 		for (std::uint32_t frame = 0; frame < NC2Runtime::TitleScreenLimits::TransitionDisplayUpdates; ++frame)
 		{
 			app->BitmapToScreen(manager->screenBitmap, 0, 0);
 			app->UpdateDisplay();
 		}
+
 		System_ProgramState_ChangeNextTimePossible(TProgramState::Game, false);
 	}
 }

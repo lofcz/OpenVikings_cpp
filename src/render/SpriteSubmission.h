@@ -74,20 +74,21 @@ namespace NRemaster::Rendering
 
 	// A rejected submission hands the destination back to the CPU. Resolve earlier
 	// draws first so the software sprite sees the same background in submission order.
-	[[nodiscard]] inline bool TrySubmitSprite(const char* caller, const void* manager, std::uint32_t id,
-		NXBasics::CBitmap* bitmap, std::int32_t x, std::int32_t y, NXBasics::CPalette* palette,
-		ESpriteMode mode, std::uint32_t factor = 128)
+	[[nodiscard]] inline bool TrySubmitSprite(const char* caller, const void* manager, std::uint32_t id, NXBasics::CBitmap* bitmap, std::int32_t x, std::int32_t y, NXBasics::CPalette* palette, ESpriteMode mode, std::uint32_t factor = 128)
 	{
 		if constexpr (HasHardwareSprites)
 		{
 			if (SubmitHardwareSprite(manager, id, bitmap, x, y, palette, mode, factor))
 				return true;
+
 			FlushHardwareSprites(bitmap, caller);
 		}
+
 		return false;
 	}
 
 	class CSpriteRenderer;
+
 	class CSpritePass
 	{
 	  public:
@@ -103,9 +104,14 @@ namespace NRemaster::Rendering
 	[[nodiscard]] inline auto BeginSpritePass(NXBasics::CBitmap* bitmap, bool resetTiming, bool onlyResident = false)
 	{
 		if constexpr (HasHardwareSprites)
+		{
 			return CSpritePass(bitmap, resetTiming, onlyResident);
+		}
 		else
+		{
+
 			return nullptr;
+		}
 	}
 
 	class CHardwareGuiFrame
@@ -123,8 +129,13 @@ namespace NRemaster::Rendering
 	[[nodiscard]] inline auto BeginGuiFrame(NXBasics::CBitmap* bitmap)
 	{
 		if constexpr (HasHardwareSprites)
+		{
 			return CHardwareGuiFrame(bitmap);
+		}
 		else
+		{
+
 			return nullptr;
+		}
 	}
 }

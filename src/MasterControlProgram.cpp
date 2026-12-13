@@ -41,11 +41,16 @@ namespace NMasterControlProgram
 				return;
 
 			auto* storage = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NDSManager::CManager), 1);
+
 			if (!storage)
+			{
+
 				return;
+			}
 
 			auto* sound = ::new (storage) NDSManager::CManager(application.GetWindowHandle(), true);
 			sound->Quality_Set(properties.Property_GetIntegerValue("fx_quality", 1));
+
 			if (properties.Property_DoesExists("fx_volume"))
 				sound->MainVolume_Set(properties.Property_GetIntegerValue("fx_volume"));
 		}
@@ -56,10 +61,12 @@ namespace NMasterControlProgram
 	{
 		static_assert(offsetof(CMasterControlProgram, mMainMenuIntroActive) == (sizeof(void*) == 8 ? 376 : 360));
 		sTheObjectPtr = this;
+
 		if (!new (std::nothrow) NXBasics::CXBSystemManager())
 			return;
 
 		auto* properties = new (std::nothrow) NMasterPropertyManager::CPropertyManager();
+
 		if (!properties)
 			return;
 
@@ -75,16 +82,22 @@ namespace NMasterControlProgram
 
 		ApplyDisplayProperties(control, *properties);
 		auto* application = new (std::nothrow) NXSys2DApp::CApplication(control);
+
 		if (!application)
 			return;
 
 		NXBasics::CFile::FileSystem_SystemPathName_Set("$gameroot$", ".");
+
 		if (properties->Property_DoesExists("set_language"))
 			NC2Logic::LanguageTool_SetCurrentLanguage(properties->Property_GetIntegerValue("set_language"));
 
 		NNetwork::Network_InitializeCallsign();
+
 		if (!application->StartUp())
+		{
+
 			return;
+		}
 
 		mDisplayWidth = application->GetDisplayWidth();
 		mDisplayHeight = application->GetDisplayHeight();
@@ -114,10 +127,12 @@ namespace NMasterControlProgram
 
 		mProgramState = TProgramState::Inactive;
 		auto* application = NXSys2DApp::CApplication::sTheObjectPtr;
+
 		if (application)
 			application->ShutDown();
 
 		NGameMusic::ShutDown();
+
 		if (auto* sound = NDSManager::CManager::sTheObjectPtr)
 		{
 			sound->~CManager();
@@ -137,7 +152,10 @@ namespace NMasterControlProgram
 	void CMasterControlProgram::GameEngine_ShutDownEngine()
 	{
 		if (!mEngineInitialized)
+		{
+
 			return;
+		}
 
 		GameEngine_ShutDownGame();
 		auto* engineManager = NC2E2::gE2Manager;

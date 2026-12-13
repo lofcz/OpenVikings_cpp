@@ -24,14 +24,20 @@ namespace NMasterControlProgram
 		// Treat malformed requests as missing movies. The language lookup uses
 		// the assembled path as a printf pattern, so only its language slot may contain '%'.
 		stem[0] = '\0';
+
 		if (!name || std::strlen(name) >= sizeof(stem) || std::strchr(name, '%'))
+		{
+
 			return;
+		}
+
 		std::strcpy(stem, name);
 	}
 
 	void SMoviePlayback::ConsumeProperty(const char* property)
 	{
 		auto* properties = NMasterPropertyManager::CPropertyManager::sTheObjectPtr;
+
 		if (properties->Property_DoesExists(property))
 		{
 			Request(properties->Property_GetStringValuePtr(property));
@@ -42,9 +48,7 @@ namespace NMasterControlProgram
 	void SMoviePlayback::SetResolution() const
 	{
 		if (requested)
-			CMasterControlProgram::sTheObjectPtr->DisplayResolution_SetDirectly(
-				NC2Runtime::TitleScreenGeometry::IntroWidth, NC2Runtime::TitleScreenGeometry::IntroHeight,
-				NC2Runtime::DisplayDepthBits::TrueColor, false, false, true);
+			CMasterControlProgram::sTheObjectPtr->DisplayResolution_SetDirectly(NC2Runtime::TitleScreenGeometry::IntroWidth, NC2Runtime::TitleScreenGeometry::IntroHeight, NC2Runtime::DisplayDepthBits::TrueColor, false, false, true);
 	}
 
 	NXBasics::CBitmap* SMoviePlayback::CreateScreen()
@@ -52,8 +56,10 @@ namespace NMasterControlProgram
 		const auto* app = NXSys2DApp::CApplication::sTheObjectPtr;
 		const auto depth = NXBasics::ConvertBitsToTDepth(app->GetDisplayDepth());
 		auto* screen = new (std::nothrow) NXBasics::CBitmap(app->GetDisplayWidth(), app->GetDisplayHeight(), depth);
+
 		if (screen)
 			screen->Fill(NXBasics::SColorRGB(0, 0, 0));
+
 		return screen;
 	}
 
@@ -65,6 +71,7 @@ namespace NMasterControlProgram
 
 		char pattern[260], fileName[260];
 		NXBasics::Runtime_PrintString(pattern, "datax\\FMV\\%%s\\%s.%s", stem, NRemaster::GetFmvFileExtension());
+
 		if (!NC2Logic::LanguageTool_GetFilename(pattern, fileName, false))
 		{
 			NRemaster::Logging::Event(NRemaster::Logging::ECategory::Renderer, "fmv_missing", "pattern=%s", pattern);
@@ -73,26 +80,32 @@ namespace NMasterControlProgram
 
 		screen.Fill(NXBasics::SColorRGB(0, 0, 0));
 		auto* video = CVideoPlayer::sTheObjectPtr;
+
 		if (!video)
 			video = new (std::nothrow) CVideoPlayer();
 
 		const bool enableAudio = !NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("fx_off");
+
 		if (video && video->Open(fileName, enableAudio))
 		{
 			video->Start();
 			active = video->IsPlaying();
 		}
+
 		NRemaster::Logging::Event(NRemaster::Logging::ECategory::Renderer, "fmv_start", "file=%s playing=%u", fileName, static_cast<unsigned>(active));
+
 		if (!active)
 			return false;
 
 		NXSysMouseManager::CMouseManager::sTheObjectPtr->SetHideSystemMouseCursorWhenFullscreenState(true);
 		cursorHideRequested = 1;
+
 		return true;
 	}
 
 	bool SMoviePlayback::IsPlaying() const
 	{
+
 		return active && CVideoPlayer::sTheObjectPtr->IsPlaying();
 	}
 
@@ -114,6 +127,7 @@ namespace NMasterControlProgram
 	{
 		if (cursorHideRequested)
 			NXSysMouseManager::CMouseManager::sTheObjectPtr->SetHideSystemMouseCursorWhenFullscreenState(false);
+
 		delete CVideoPlayer::sTheObjectPtr;
 	}
 }

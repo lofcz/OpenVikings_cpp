@@ -10,7 +10,10 @@ namespace NRemaster::Rendering
 	class CSDLFrameRenderer final : public IFrameRenderer
 	{
 	  public:
-		explicit CSDLFrameRenderer(SDL_Renderer& renderer) : mRenderer(&renderer) {}
+		explicit CSDLFrameRenderer(SDL_Renderer& renderer) : mRenderer(&renderer)
+		{
+		}
+
 		bool Present(const SFrame& frame);
 
 	  private:

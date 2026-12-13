@@ -30,7 +30,7 @@ namespace NXSys2DApp
 	// Remaster presentation backend; no native object-layout contract.
 	class CDisplay
 #ifdef _WIN32
-		: private NRemaster::Rendering::IFrameRenderer
+	    : private NRemaster::Rendering::IFrameRenderer
 #endif
 	{
 	  public:
@@ -178,9 +178,20 @@ namespace NXSys2DApp
 		RECT mWindowedRectangle{ };
 #else
 		// SDL always presents the CPU frame. It has no separate hardware copy.
-		void ResolveHardwareFrame() const {}
-		void UseSoftwareFrame() {}
-		bool CaptureHardwareFrame(NXBasics::CBitmap*) { return false; }
+		void ResolveHardwareFrame() const
+		{
+		}
+
+		void UseSoftwareFrame()
+		{
+		}
+
+		bool CaptureHardwareFrame(NXBasics::CBitmap*)
+		{
+
+			return false;
+		}
+
 		SDL_Window* mWindowHandle = nullptr;
 #endif
 		std::int32_t mWidth = 0;

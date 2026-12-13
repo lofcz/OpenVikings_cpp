@@ -31,10 +31,10 @@ namespace NVideo
 		IDirectDrawMediaStream* mDrawMediaStream = nullptr;
 		IDirectDrawSurface* mSurface = nullptr;
 		IDirectDrawStreamSample* mSample = nullptr;
-		RECT mSourceRectangle{};
+		RECT mSourceRectangle{ };
 		std::uint8_t mAvailable = 0;
 		std::uint8_t mPlaying = 0;
-		std::byte mPadding[2]{};
+		std::byte mPadding[2]{ };
 	};
 
 	static_assert(sizeof(SMediaStream) == (sizeof(void*) == 8 ? 72 : 44));
@@ -47,7 +47,13 @@ namespace NVideo
 		bool Open(const char* resolvedFile, bool enableAudio) override;
 		bool Start() override;
 		void Stop() override;
-		bool IsPlaying() const override { return mPlaying != 0; }
+
+		bool IsPlaying() const override
+		{
+
+			return mPlaying != 0;
+		}
+
 		bool Update(NXSys2DApp::CDisplay* display) override;
 
 	  private:
@@ -56,6 +62,7 @@ namespace NVideo
 
 	std::unique_ptr<IVideoDecoder> CreateWindowsVideoDecoder()
 	{
+
 		return std::unique_ptr<IVideoDecoder>(new (std::nothrow) CWindowsVideoDecoder);
 	}
 
@@ -83,6 +90,7 @@ namespace NVideo
 	bool CWindowsVideoDecoder::Open(const char* resolvedFile, bool enableAudio)
 	{
 		const auto* application = NXSys2DApp::CApplication::sTheObjectPtr;
+
 		if (!application || !CheckAvailability())
 			return false;
 
@@ -112,8 +120,10 @@ namespace NVideo
 				stream->AddMediaStream(nullptr, &gPrimaryAudioPurpose, 1, nullptr);
 
 			WCHAR wideFile[MAX_PATH];
+
 			if (!MultiByteToWideChar(CP_ACP, 0, resolvedFile, -1, wideFile, MAX_PATH))
 				return false;
+
 			result = stream->OpenFile(wideFile, 0);
 		}
 
@@ -152,18 +162,25 @@ namespace NVideo
 	CWindowsVideoDecoder::~CWindowsVideoDecoder()
 	{
 		Stop();
+
 		if (mSurface)
 			mSurface->Release();
+
 		if (mSample)
 			mSample->Release();
+
 		if (mDrawMediaStream)
 			mDrawMediaStream->Release();
+
 		if (mMediaStream)
 			mMediaStream->Release();
+
 		if (mMultiMediaStream)
 			mMultiMediaStream->Release();
+
 		if (mDirectDraw)
 			mDirectDraw->Release();
+
 		if (mAvailable)
 			CoUninitialize();
 	}
@@ -171,10 +188,11 @@ namespace NVideo
 	bool CWindowsVideoDecoder::Start()
 	{
 		if (!mMultiMediaStream || FAILED(mMultiMediaStream->Seek(0)) ||
-			FAILED(mMultiMediaStream->SetState(STREAMSTATE_RUN)))
+		    FAILED(mMultiMediaStream->SetState(STREAMSTATE_RUN)))
 			return false;
 
 		mPlaying = 1;
+
 		return true;
 	}
 
@@ -182,6 +200,7 @@ namespace NVideo
 	{
 		if (mPlaying)
 			mMultiMediaStream->SetState(STREAMSTATE_STOP);
+
 		mPlaying = 0;
 	}
 

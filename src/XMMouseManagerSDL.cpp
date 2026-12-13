@@ -22,12 +22,13 @@ namespace NXSysMouseManager
 	bool CMouseManager::MayConstrainCursor() const
 	{
 		const auto* app = NXSys2DApp::CApplication::sTheObjectPtr;
+
 		return input.active && app && app->IsMouseCaptureAllowed();
 	}
 
 	void CMouseManager::InitializeInput()
 	{
-		input = {};
+		input = { };
 		// Align queued SDL timestamps with the engine clock once at startup.
 		input.clockOrigin = NRemaster::Platform::Milliseconds() - static_cast<std::uint32_t>(SDL_GetTicks());
 	}
@@ -41,6 +42,7 @@ namespace NXSysMouseManager
 	{
 		input.active = active;
 		input.deltaX = input.deltaY = input.wheel = 0;
+
 		if (!active)
 			UpdateCursorCapture();
 	}
@@ -60,17 +62,24 @@ namespace NXSysMouseManager
 	void CMouseManager::HandleMouseEvent(const SDL_Event& event)
 	{
 		if (!input.active)
+		{
+
 			return;
+		}
 
 		const auto* app = NXSys2DApp::CApplication::sTheObjectPtr;
 		const auto* display = app ? app->GetDisplay() : nullptr;
-		const auto position = [&](float x, float y) {
+		const auto position = [&](float x, float y)
+		{
 			SDL_Point point{ static_cast<int>(x), static_cast<int>(y) };
+
 			if (display)
 				point = display->ScreenToGame(point);
+
 			l_SetState_Position(point.x, point.y);
 		};
 		const bool relative = IsPositionOverridden();
+
 		switch (event.type)
 		{
 			case SDL_EVENT_MOUSE_MOTION:
@@ -85,20 +94,21 @@ namespace NXSysMouseManager
 					l_SetState_Total(mLeftButton, mMiddleButton, mRightButton, mMouseX, mMouseY, dx, dy, 0);
 				}
 				else
+				{
 					position(event.motion.x, event.motion.y);
+				}
+
 				break;
 			case SDL_EVENT_MOUSE_BUTTON_DOWN:
 			case SDL_EVENT_MOUSE_BUTTON_UP:
 			{
 				if (!relative)
 					position(event.button.x, event.button.y);
+
 				const auto button = event.button.button;
 				const bool down = event.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
 				const auto ticks = event.button.timestamp ? SDL_NS_TO_MS(event.button.timestamp) : SDL_GetTicks();
-				l_SetState_Total(button == SDL_BUTTON_LEFT ? down : mLeftButton,
-				                 button == SDL_BUTTON_MIDDLE ? down : mMiddleButton,
-				                 button == SDL_BUTTON_RIGHT ? down : mRightButton,
-				                 mMouseX, mMouseY, 0, 0, 0, input.clockOrigin + static_cast<std::uint32_t>(ticks));
+				l_SetState_Total(button == SDL_BUTTON_LEFT ? down : mLeftButton, button == SDL_BUTTON_MIDDLE ? down : mMiddleButton, button == SDL_BUTTON_RIGHT ? down : mRightButton, mMouseX, mMouseY, 0, 0, 0, input.clockOrigin + static_cast<std::uint32_t>(ticks));
 				break;
 			}
 			case SDL_EVENT_MOUSE_WHEEL:
@@ -121,26 +131,32 @@ namespace NXSysMouseManager
 
 	void CMouseManager::UpdateMouseButtonState(bool leftButton, bool middleButton, bool rightButton)
 	{
-		l_SetState_Total(leftButton, middleButton, rightButton, mMouseX, mMouseY, 0, 0, 0,
-		                 NRemaster::Platform::Milliseconds());
+		l_SetState_Total(leftButton, middleButton, rightButton, mMouseX, mMouseY, 0, 0, 0, NRemaster::Platform::Milliseconds());
 	}
 
 	void CMouseManager::UpdateCursorCapture()
 	{
 		const auto* app = NXSys2DApp::CApplication::sTheObjectPtr;
 		auto* window = app ? app->GetWindowHandle() : nullptr;
+
 		if (!window)
+		{
+
 			return;
+		}
 
 		const auto* display = app->GetDisplay();
 		const bool focused = MayConstrainCursor() && display;
 		const bool relative = focused && IsPositionOverridden();
+
 		if (relative != mCursorLocked)
 		{
 			input.deltaX = input.deltaY = 0;
+
 			if (SDL_SetWindowRelativeMouseMode(window, relative))
 			{
 				mCursorLocked = relative;
+
 				if (!relative && focused)
 				{
 					const auto point = display->GameToScreen({ mMouseX, mMouseY });
@@ -149,26 +165,32 @@ namespace NXSysMouseManager
 			}
 		}
 
-		SDL_Rect area{};
+		SDL_Rect area{ };
+
 		if (focused && (app->IsFullscreen() || mMouseAreaEnabled))
 		{
 			area = display->GetPresentationRectangle();
+
 			if (mMouseAreaEnabled)
 			{
 				const auto first = display->GameToScreen({ mMouseAreaX, mMouseAreaY });
 				const auto last = display->GameToScreen({ mMouseAreaX + mMouseAreaWidth, mMouseAreaY + mMouseAreaHeight });
 				const SDL_Rect bounds{ first.x, first.y, last.x - first.x, last.y - first.y };
-				SDL_Rect clipped{};
-				area = SDL_GetRectIntersection(&area, &bounds, &clipped) ? clipped : SDL_Rect{};
+				SDL_Rect clipped{ };
+				area = SDL_GetRectIntersection(&area, &bounds, &clipped) ? clipped : SDL_Rect{ };
 			}
 		}
+
 		const auto* previous = SDL_GetWindowMouseRect(window);
+
 		if (SDL_RectEmpty(&area))
 		{
 			if (previous)
 				SDL_SetWindowMouseRect(window, nullptr);
 		}
 		else if (!previous || !SDL_RectsEqual(previous, &area))
+		{
 			SDL_SetWindowMouseRect(window, &area);
+		}
 	}
 }

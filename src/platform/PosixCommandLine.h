@@ -9,6 +9,7 @@ namespace NRemaster::Platform
 	inline std::string GameCommandLine(int argc, const char* const* argv)
 	{
 		std::string result;
+
 		for (int index = 1; index < argc; ++index)
 		{
 			if (index > 1)
@@ -16,6 +17,7 @@ namespace NRemaster::Platform
 
 			const std::string_view argument(argv[index]);
 			const auto colon = argument.find(':');
+
 			if (colon == argument.npos)
 			{
 				result += argument;
@@ -24,6 +26,7 @@ namespace NRemaster::Platform
 
 			const auto value = argument.substr(colon + 1);
 			auto digits = value;
+
 			if (!digits.empty() && (digits.front() == '-' || digits.front() == '+'))
 				digits.remove_prefix(1);
 
@@ -38,6 +41,7 @@ namespace NRemaster::Platform
 			result += value;
 			result += '"';
 		}
+
 		return result;
 	}
 }

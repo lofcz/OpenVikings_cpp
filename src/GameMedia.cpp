@@ -18,15 +18,18 @@ namespace NRemaster::GameMedia
 				return false;
 
 			auto* storage = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NXBasics::SArchiveState));
+
 			if (!storage)
 				return false;
 
 			auto* archive = static_cast<NXBasics::SArchiveState*>(NXBasics::Archive_Initialize(storage, path));
+
 			if (!archive->archiveFile || NXBasics::CFile::FileSystem_FileLibrary_Add(archive) < 0)
 			{
 				DestroyArchive(archive);
 				return false;
 			}
+
 			return true;
 		}
 	}
@@ -36,15 +39,20 @@ namespace NRemaster::GameMedia
 		// Lookup uses registration order. Higher numbered patches take precedence.
 		char name[32];
 		bool configured = false;
+
 		for (int index = 9; index >= 0; --index)
 		{
 			NXBasics::Runtime_PrintString(name, "use_data_file_%d", index);
+
 			if (Mount(properties.Property_GetStringValuePtr(name)))
 				configured = true;
 		}
 
 		if (configured)
+		{
+
 			return;
+		}
 
 		for (int index = 10; index >= 1; --index)
 		{
@@ -56,6 +64,7 @@ namespace NRemaster::GameMedia
 	void UnmountArchives()
 	{
 		// Temporary map libraries have already been removed by the game state.
+
 		for (auto* archive : NXBasics::CFile::mStaticVars.fileLibraries)
 		{
 			if (archive && NXBasics::CFile::FileSystem_FileLibrary_Remove(archive) >= 0)
@@ -67,8 +76,11 @@ namespace NRemaster::GameMedia
 	bool IsPresent()
 	{
 		for (auto* archive : NXBasics::CFile::mStaticVars.fileLibraries)
+		{
 			if (archive)
 				return true;
+		}
+
 		return false;
 	}
 #endif

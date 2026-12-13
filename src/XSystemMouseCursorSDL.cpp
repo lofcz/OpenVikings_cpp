@@ -13,6 +13,7 @@ namespace NXSysMisc
 		{
 			selected = cursor;
 			SDL_SetCursor(cursor ? cursor : SDL_GetDefaultCursor());
+
 			if (waitCursor && selected != waitCursor)
 			{
 				SDL_DestroyCursor(waitCursor);
@@ -30,6 +31,7 @@ namespace NXSysMisc
 	{
 		if (!waitCursor)
 			waitCursor = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_WAIT);
+
 		Select(waitCursor);
 	}
 
@@ -46,6 +48,7 @@ namespace NXSysMisc
 
 	bool __stdcall XWS_SystemMouseCursor_IsShown()
 	{
+
 		return SDL_CursorVisible();
 	}
 

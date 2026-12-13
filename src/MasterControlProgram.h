@@ -59,6 +59,7 @@ namespace NMasterControlProgram
 
 		bool IsReady() const
 		{
+
 			return mProgramState == TProgramState::None;
 		}
 
@@ -174,11 +175,13 @@ namespace NMasterControlProgram
 
 		bool Remaster_IsMainMenuActive() const
 		{
+
 			return mProgramState == TProgramState::MainMenu;
 		}
 
 		bool IsInMainMenuLifecycle() const
 		{
+
 			return mProgramState == TProgramState::MainMenuStartUp || Remaster_IsMainMenuActive() || mProgramState == TProgramState::MainMenuShutDown;
 		}
 
@@ -186,6 +189,7 @@ namespace NMasterControlProgram
 
 		bool Remaster_IsMainMenuIntroActive() const
 		{
+
 			return mMainMenuIntroActive;
 		}
 

@@ -10,15 +10,17 @@
 namespace NNetwork
 {
 	// The profile name survives leaving a game, independently of any session.
-	static char callsign[40]{};
+	static char callsign[40]{ };
 
 	char* Network_GetCallsign()
 	{
+
 		return callsign;
 	}
 
 	std::int32_t Network_GetCallsignBufferSize()
 	{
+
 		return sizeof(callsign);
 	}
 
@@ -33,9 +35,11 @@ namespace NNetwork
 			return;
 
 		auto* properties = NMasterPropertyManager::CPropertyManager::sTheObjectPtr;
+
 		if (properties && properties->Property_DoesExists("multiplayer_callsign"))
 		{
 			Network_SetCallsign(properties->Property_GetStringValuePtr("multiplayer_callsign"));
+
 			return;
 		}
 
@@ -45,6 +49,7 @@ namespace NNetwork
 
 	bool Network_SendText(std::uint16_t, const char*)
 	{
+
 		return false;
 	}
 

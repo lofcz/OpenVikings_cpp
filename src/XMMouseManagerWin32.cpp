@@ -33,6 +33,7 @@ namespace NXSysMouseManager
 	bool CMouseManager::MayConstrainCursor() const
 	{
 		// A paused debugger cannot release a cursor clip.
+
 		return HasMouseFocus() && !IsDebuggerPresent();
 	}
 
@@ -46,7 +47,7 @@ namespace NXSysMouseManager
 
 	void CMouseManager::InitializeInput()
 	{
-		gRawMouse = {};
+		gRawMouse = { };
 		const RAWINPUTDEVICE device{ 1, 0x02, 0, NXSys2DApp::CApplication::sTheObjectPtr->GetWindowHandle() };
 		// Foreground delivery only; keep ordinary button and wheel messages enabled.
 		gRawMouse.registered = RegisterRawInputDevices(&device, 1, sizeof(device)) != FALSE;
@@ -71,6 +72,7 @@ namespace NXSysMouseManager
 	void CMouseManager::SetInputActive(bool active)
 	{
 		ClearRawMovement();
+
 		if (!active)
 		{
 			ClipCursor(nullptr);
@@ -114,6 +116,7 @@ namespace NXSysMouseManager
 			return;
 
 		// Do not replay old scroll movement when continuing from a debugger pause.
+
 		if (IsDebuggerPresent() && GetTickCount() - static_cast<DWORD>(GetMessageTime()) > 250u)
 		{
 			ClearRawMovement();
@@ -170,8 +173,7 @@ namespace NXSysMouseManager
 	{
 		// This adapter is called only while dispatching legacy mouse messages.
 		// Queue latency must not change the native 400 ms double-click interval.
-		l_SetState_Total(leftButton, middleButton, rightButton, mMouseX, mMouseY, 0, 0, 0,
-		                 static_cast<std::uint32_t>(GetMessageTime()));
+		l_SetState_Total(leftButton, middleButton, rightButton, mMouseX, mMouseY, 0, 0, 0, static_cast<std::uint32_t>(GetMessageTime()));
 	}
 
 	// Original function: FUN_004793c2
@@ -194,7 +196,10 @@ namespace NXSysMouseManager
 		const auto* display = application->GetDisplay();
 
 		if (display == nullptr)
+		{
+
 			return;
+		}
 
 		const POINT gamePosition = display->ScreenToGame(cursorPosition);
 		const int mouseX = gamePosition.x;

@@ -28,9 +28,11 @@ namespace NMasterControlProgram
 			"datax\\mouse\\mouseright.cur"
 		};
 		static_assert(std::size(cursors) == std::extent_v<decltype(mMouseCursors)>);
+
 		for (std::size_t i = 0; i < std::size(cursors); ++i)
 		{
 			char path[MAX_PATH];
+
 			if (NXBasics::CFile::FileSystem_Tool_GetRealFilename(cursors[i], path))
 				mMouseCursors[i] = LoadCursorFromFileA(path);
 		}

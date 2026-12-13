@@ -23,7 +23,11 @@ namespace
 		SingleInstanceGuard(const SingleInstanceGuard&) = delete;
 		SingleInstanceGuard& operator=(const SingleInstanceGuard&) = delete;
 
-		bool AlreadyRunning() const { return mAlreadyRunning; }
+		bool AlreadyRunning() const
+		{
+
+			return mAlreadyRunning;
+		}
 
 	  private:
 		HANDLE mMutex;
@@ -34,10 +38,12 @@ namespace
 int NRemaster::RunGame(EGameVariant variant, HINSTANCE instance, HINSTANCE previousInstance, LPSTR commandLine, int showCommand)
 {
 	int helperExitCode = 0;
+
 	if (CrashDumps::RunHelperIfRequested(commandLine, helperExitCode))
 		return helperExitCode;
 
 	CrashDumps::Initialize();
+
 	if (variant == EGameVariant::Northland)
 	{
 		MessageBoxW(nullptr, L"The Northland launcher is ready, but its game-data loading is not implemented yet.", L"OpenVikings - Northland", MB_OK | MB_ICONINFORMATION);
@@ -47,6 +53,7 @@ int NRemaster::RunGame(EGameVariant variant, HINSTANCE instance, HINSTANCE previ
 	SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 	InitializeGame(variant);
 	const SingleInstanceGuard guard(GetGameMutexName());
+
 	if (guard.AlreadyRunning())
 		return 0;
 
@@ -57,5 +64,6 @@ int NRemaster::RunGame(EGameVariant variant, HINSTANCE instance, HINSTANCE previ
 	control.showCommand = showCommand;
 	control.fullscreen = true;
 	RunGame(control);
+
 	return 0;
 }

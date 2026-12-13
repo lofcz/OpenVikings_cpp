@@ -10,7 +10,9 @@ namespace
 	{
 		if (denominator <= 0)
 			return -1;
+
 		const auto product = static_cast<std::int64_t>(value) * numerator;
+
 		return static_cast<int>((product + (product < 0 ? -denominator : denominator) / 2) / denominator);
 	}
 
@@ -37,11 +39,16 @@ namespace NXSys2DApp
 		NRemaster::Rendering::SFrame frame;
 		frame.video = mVideoActive;
 		frame.world = { mPixels, mWidth, mHeight, static_cast<std::size_t>(mWidth) };
+
 		if (mVideoActive)
+		{
 			frame.world = { static_cast<const std::uint32_t*>(mVideoFrame->GetUnclippedPixelPtr(0, 0)),
-				mVideoFrame->GetRectangle().width, mVideoFrame->GetRectangle().height, mVideoFrame->mRowPixelCount };
+			                mVideoFrame->GetRectangle().width, mVideoFrame->GetRectangle().height, mVideoFrame->mRowPixelCount };
+		}
 		else if (mPresentHud && mHudBitmap)
+		{
 			frame.hud = { mHudBitmap->mTrueColorMemory, mHudWidth, mHudHeight, mHudBitmap->mRowPixelCount };
+		}
 
 		return frame;
 	}
@@ -62,6 +69,7 @@ namespace NXSys2DApp
 	{
 		const auto bytes = static_cast<std::size_t>(width) * height * sizeof(*mPixels);
 		auto* pixels = static_cast<std::uint32_t*>(NXBasics::Runtime_Allocate(bytes));
+
 		if (!pixels)
 			return false;
 
@@ -71,6 +79,7 @@ namespace NXSys2DApp
 		mWidth = width;
 		mHeight = height;
 		mDepth = depth;
+
 		return true;
 	}
 
@@ -212,13 +221,17 @@ namespace NXSys2DApp
 	void CDisplay::CopyCompositedFrame(NXBasics::CBitmap* bitmap) const
 	{
 		if (!mPixels || bitmap == nullptr || bitmap->mDepth != 2 || bitmap->mRectangle.width != mWidth || bitmap->mRectangle.height != mHeight)
+		{
+
 			return;
+		}
 
 		ResolveHardwareFrame();
 		NRemaster::Rendering::PrepareCpuAccess(bitmap, __FUNCTION__);
 
 		const auto hud = CurrentFrame().hud;
 		const bool showHud = hud.Valid();
+
 		if (showHud)
 			NRemaster::Rendering::PrepareCpuAccess(mHudBitmap, __FUNCTION__);
 
@@ -240,6 +253,7 @@ namespace NXSys2DApp
 					const auto sample = [&hud](int sx, int sy)
 					{
 						const auto row = static_cast<std::size_t>((std::clamp)(sy, 0, hud.height - 1));
+
 						return hud.pixels[row * hud.pitch + (std::clamp)(sx, 0, hud.width - 1)];
 					};
 					const auto p00 = sample(ix, iy), p10 = sample(ix + 1, iy), p01 = sample(ix, iy + 1), p11 = sample(ix + 1, iy + 1);
@@ -287,7 +301,10 @@ namespace NXSys2DApp
 		mPresentHud = worldFrame;
 
 		if (worldFrame && x == 0 && y == 0 && CaptureHardwareFrame(bitmap))
+		{
+
 			return;
+		}
 
 		UseSoftwareFrame();
 		bitmap->BlitToFrame(mPixels, mWidth, mHeight, x, y);

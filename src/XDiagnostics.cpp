@@ -15,7 +15,7 @@ namespace NXBasics
 	{
 		void ReportFallback(const char* label, const char* message)
 		{
-			char line[544]{};
+			char line[544]{ };
 			std::snprintf(line, sizeof(line), "NXBasics: %s: %s\n", label, message);
 			NRemaster::Logging::ReportError(line);
 		}
@@ -24,7 +24,7 @@ namespace NXBasics
 	// Original function: FUN_00406935
 	void __cdecl ReportFatalError(const char* format, ...)
 	{
-		char buffer[500]{};
+		char buffer[500]{ };
 
 		va_list arguments;
 		va_start(arguments, format);
@@ -40,6 +40,7 @@ namespace NXBasics
 		if (callback != nullptr)
 		{
 			callback(buffer);
+
 			return;
 		}
 
@@ -51,7 +52,7 @@ namespace NXBasics
 	// Original function: FUN_00406995
 	void __cdecl ReportWarning(const char* format, ...)
 	{
-		char buffer[500]{};
+		char buffer[500]{ };
 
 		va_list arguments;
 		va_start(arguments, format);
@@ -63,6 +64,7 @@ namespace NXBasics
 		if (callback != nullptr)
 		{
 			callback(buffer);
+
 			return;
 		}
 

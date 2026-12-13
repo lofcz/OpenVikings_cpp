@@ -61,13 +61,46 @@ namespace NVideo
 		}
 
 	  public:
-		~CVideoAudio() { CloseAudio(); }
-		void Reset() { ClearSound(); }
-		bool Active() const { return wave != nullptr; }
-		bool Pause() { return !wave || waveOutPause(wave) == MMSYSERR_NOERROR; }
-		bool Resume() { return !wave || waveOutRestart(wave) == MMSYSERR_NOERROR; }
-		bool Empty() { ReapSound(); return sound.empty(); }
-		bool Finish() const { return true; }
+		~CVideoAudio()
+		{
+			CloseAudio();
+		}
+
+		void Reset()
+		{
+			ClearSound();
+		}
+
+		bool Active() const
+		{
+
+			return wave != nullptr;
+		}
+
+		bool Pause()
+		{
+
+			return !wave || waveOutPause(wave) == MMSYSERR_NOERROR;
+		}
+
+		bool Resume()
+		{
+
+			return !wave || waveOutRestart(wave) == MMSYSERR_NOERROR;
+		}
+
+		bool Empty()
+		{
+			ReapSound();
+
+			return sound.empty();
+		}
+
+		bool Finish() const
+		{
+
+			return true;
+		}
 
 		void Open(int rate, int channelCount)
 		{
@@ -91,6 +124,7 @@ namespace NVideo
 		bool Queue(std::vector<std::uint8_t>&& samples, int bytes)
 		{
 			ReapSound();
+
 			if (sound.size() >= 128)
 				return false;
 
@@ -120,6 +154,7 @@ namespace NVideo
 		double Position(double time)
 		{
 			ReapSound();
+
 			if (wave != nullptr && !sound.empty())
 			{
 				// Device progress keeps the picture synchronized through slow decode/update calls.

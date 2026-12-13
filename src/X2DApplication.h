@@ -103,6 +103,7 @@ namespace NXSys2DApp
 
 		bool IsMouseCaptureAllowed() const
 		{
+
 			return mWindow != nullptr && mWindow->IsMouseCaptureAllowed();
 		}
 
@@ -142,6 +143,7 @@ namespace NXSys2DApp
 
 		const SDisplayModeData& GetDisplayModeData() const
 		{
+
 			return mDisplayModeData;
 		}
 
@@ -170,6 +172,7 @@ namespace NXSys2DApp
 
 		HINSTANCE GetInstance() const
 		{
+
 			return instance;
 		}
 #endif

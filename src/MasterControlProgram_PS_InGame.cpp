@@ -26,6 +26,7 @@ namespace NMasterControlProgram
 	bool CMasterControlProgram::System_ProgramState_Game_StartUp()
 	{
 		const auto mode = mGameControlStartupData.mMode;
+
 		if (!NNetwork::HasTransport && (mode == SwitchIds::GameStartupMode::MultiplayerMap || mode == SwitchIds::GameStartupMode::MultiplayerContinue))
 			return false;
 
@@ -34,6 +35,7 @@ namespace NMasterControlProgram
 		ProgressBar_Init(false);
 
 		auto* storage = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NInGameGuiManager::CInGameGuiManager), 1);
+
 		if (!storage)
 		{
 			ProgressBar_Exit();

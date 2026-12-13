@@ -26,6 +26,7 @@ namespace NRemaster::Rendering
 	bool SubmitHardwareTerrain(const NToolGouraudShader::CGouraudShader& shader, const NToolGouraudShader::SScanline* rows, std::uint32_t mode);
 
 	class CTerrainRenderer;
+
 	class CTerrainPass
 	{
 	  public:
@@ -41,8 +42,13 @@ namespace NRemaster::Rendering
 	[[nodiscard]] inline auto BeginTerrainPass(NXBasics::CBitmap* bitmap)
 	{
 		if constexpr (HasHardwareTerrain)
+		{
 			return CTerrainPass(bitmap);
+		}
 		else
+		{
+
 			return nullptr;
+		}
 	}
 }

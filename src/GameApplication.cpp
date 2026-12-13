@@ -14,8 +14,15 @@ namespace
 
 	struct LoggingLifetime
 	{
-		explicit LoggingLifetime(const char* commandLine) { NRemaster::Logging::Initialize(commandLine); }
-		~LoggingLifetime() { NRemaster::Logging::Shutdown(); }
+		explicit LoggingLifetime(const char* commandLine)
+		{
+			NRemaster::Logging::Initialize(commandLine);
+		}
+
+		~LoggingLifetime()
+		{
+			NRemaster::Logging::Shutdown();
+		}
 	};
 
 	struct GameDeleter
@@ -31,9 +38,12 @@ namespace
 void NRemaster::InitializeGame(EGameVariant variant)
 {
 	gGameVariant = variant;
+
 	for (const auto initialize : NApplicationStartup::gApplicationInitializers)
+	{
 		if (initialize)
 			initialize();
+	}
 }
 
 // Original function: FUN_00403487. The last log producers stop during game destruction.
@@ -41,10 +51,12 @@ bool NRemaster::RunGame(const NXSys2DApp::SApplicationControl& control)
 {
 	const LoggingLifetime logging(control.commandLine);
 	auto* storage = NXBasics::Runtime_AllocateWithNewHandler(sizeof(Game));
+
 	if (!storage)
 		return false;
 
 	std::unique_ptr<Game, GameDeleter> game(::new (storage) Game(control));
+
 	if (!game->IsReady() || !game->System_ProgramState_StartUpSystem())
 		return false;
 
@@ -55,5 +67,6 @@ bool NRemaster::RunGame(const NXSys2DApp::SApplicationControl& control)
 	}
 
 	game->System_ProgramState_EndCurrent();
+
 	return true;
 }

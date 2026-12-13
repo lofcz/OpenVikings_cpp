@@ -40,83 +40,99 @@ namespace NXBasics
 
 	RuntimeNewHandler Runtime_SetNewHandler(RuntimeNewHandler handler)
 	{
+
 		return _set_new_handler(handler);
 	}
 
 	std::int32_t Runtime_SetNewHandlerMode(std::int32_t mode)
 	{
+
 		return _set_new_mode(mode);
 	}
 
 	RuntimeNewHandler RuntimePlatform::AllocationFailureHandler(bool requested)
 	{
 		// In new mode the UCRT already tried the handler inside malloc.
+
 		return requested && _query_new_mode() == 0 ? _query_new_handler() : nullptr;
 	}
 
 	// Native process exit runs registered callbacks in reverse order.
 	RuntimeOnExitCallback Runtime_RegisterOnExit(RuntimeOnExitCallback callback)
 	{
+
 		return _onexit(callback);
 	}
 
 	char* Runtime_DuplicateString(const char* source)
 	{
+
 		return _strdup(source);
 	}
 
 	wchar_t* Runtime_DuplicateWideString(const wchar_t* source)
 	{
+
 		return _wcsdup(source);
 	}
 
 	std::int32_t Runtime_CompareStringsIgnoreCase(const char* first, const char* second)
 	{
+
 		return _stricmp(first, second);
 	}
 
 	std::int32_t Runtime_CompareStringsIgnoreCaseN(const char* first, const char* second, std::uint32_t count)
 	{
+
 		return _strnicmp(first, second, count);
 	}
 
 	char* Runtime_LowercaseString(char* text)
 	{
+
 		return _strlwr(text);
 	}
 
 	char* Runtime_LongToString(std::int32_t value, char* destination, std::int32_t radix)
 	{
+
 		return _ltoa(value, destination, radix);
 	}
 
 	std::int32_t RuntimePlatform::FormatString(char* destination, std::int32_t capacity, const char* format, va_list arguments)
 	{
+
 		return _vsnprintf(destination, static_cast<std::size_t>(capacity), format, arguments);
 	}
 
 	std::int32_t Runtime_Open(const char* fileName, std::uint32_t flags, std::uint32_t permissions)
 	{
+
 		return _sopen(fileName, static_cast<int>(flags), _SH_DENYNO, static_cast<int>(permissions));
 	}
 
 	std::int32_t Runtime_Close(std::uint32_t descriptor)
 	{
+
 		return _close(static_cast<int>(descriptor));
 	}
 
 	std::int32_t Runtime_Read(std::uint32_t descriptor, void* destination, std::uint32_t byteCount)
 	{
+
 		return _read(static_cast<int>(descriptor), destination, byteCount);
 	}
 
 	std::int32_t Runtime_Write(std::uint32_t descriptor, const void* data, std::uint32_t byteCount)
 	{
+
 		return _write(static_cast<int>(descriptor), data, byteCount);
 	}
 
 	std::uint32_t Runtime_Seek(std::uint32_t descriptor, std::int32_t offset, std::uint32_t origin)
 	{
+
 		return static_cast<std::uint32_t>(_lseek(static_cast<int>(descriptor), offset, static_cast<int>(origin)));
 	}
 
@@ -137,21 +153,25 @@ namespace NXBasics
 
 	std::int32_t Runtime_CreateDirectory(const char* path)
 	{
+
 		return _mkdir(path);
 	}
 
 	std::int32_t Runtime_RemoveFile(const char* fileName)
 	{
+
 		return std::remove(fileName);
 	}
 
 	bool Runtime_ReplaceFile(const char* source, const char* destination)
 	{
+
 		return MoveFileExA(source, destination, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
 	}
 
 	std::int32_t Runtime_RenameFile(const char* oldFileName, const char* newFileName)
 	{
+
 		return std::rename(oldFileName, newFileName);
 	}
 
@@ -211,6 +231,7 @@ namespace NXBasics
 
 	std::int32_t Runtime_FindClose(std::intptr_t searchHandle)
 	{
+
 		return _findclose(searchHandle);
 	}
 
@@ -225,6 +246,7 @@ namespace NXBasics
 
 	std::FILE* RuntimePlatform::OpenStream(const char* fileName, const char* mode)
 	{
+
 		return std::fopen(fileName, mode);
 	}
 

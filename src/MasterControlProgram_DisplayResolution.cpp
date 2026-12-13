@@ -25,14 +25,19 @@ namespace NMasterControlProgram
 		}
 
 		auto* app = NXSys2DApp::CApplication::sTheObjectPtr;
+
 		if (app->GetDisplayWidth() == width && app->GetDisplayHeight() == height && app->GetDisplayDepth() == static_cast<int>(depth))
+		{
+
 			return;
+		}
 
 		const auto resizeDesktop = [&](auto& gui)
 		{
 			// Reopening the desktop replaces both the world element and its display.
 			const auto worldDisplay = [&gui]
 			{
+
 				return NC2Lifetime::Read<void*>(gui.GetDesktop(), NC2Layout::WorldGuiElementOffset::Display);
 			};
 			std::uint32_t center = 0;
@@ -44,11 +49,17 @@ namespace NMasterControlProgram
 		};
 
 		if (mProgramState == TProgramState::Game || mProgramState == TProgramState::GameAlternate)
+		{
 			resizeDesktop(*NInGameGuiManager::CInGameGuiManager::sTheObjectPtr);
+		}
 		else if (mProgramState == TProgramState::MainMenu)
+		{
 			resizeDesktop(*NC2MainMenuGuiManager::CGuiManager::sTheObjectPtr);
+		}
 		else
+		{
 			app->SetDisplayMode(width, height, depth, skipValidation);
+		}
 
 		if (saveOptions)
 		{
@@ -78,6 +89,7 @@ namespace NMasterControlProgram
 	{
 		if (!mDisplayResolutionChangeRequested)
 		{
+
 			return;
 		}
 

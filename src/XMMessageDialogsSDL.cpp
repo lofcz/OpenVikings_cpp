@@ -10,6 +10,7 @@ namespace NXSysMisc
 	{
 		auto* app = NXSys2DApp::CApplication::sTheObjectPtr;
 		auto* window = app ? app->GetWindowHandle() : nullptr;
+
 		if (!window || !SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "OpenVikings", message, window))
 			NXBasics::ReportWarning("%s", message);
 	}

@@ -280,9 +280,10 @@ static std::uint32_t GetNetworkMessageStringId(std::uint32_t messageType)
 bool NNetwork::Network_SendText(std::uint16_t type, const char* text)
 {
 	// The first UTF-16 code unit identifies the record on the game chat channel.
-	wchar_t record[128]{};
+	wchar_t record[128]{ };
 	record[0] = static_cast<wchar_t>(type);
 	CopyNetworkUtf8ToWide(record + 1, text, 127);
+
 	return SendDynamicNetworkChatMessage(&gDynamicNetworkData, 0, record);
 }
 
@@ -309,6 +310,7 @@ namespace NNetwork::Gameplay
 			if (network->GetConnectionData(player, &connection) && connection.dwRoundTripLatencyMS > maximum)
 				maximum = connection.dwRoundTripLatencyMS;
 		}
+
 		return maximum;
 	}
 
@@ -359,6 +361,7 @@ namespace NNetwork::Gameplay
 			gGameTime.networkBaseRealTime = now;
 			BeginCycle();
 		}
+
 		return true;
 	}
 
@@ -421,7 +424,7 @@ namespace NNetwork::Gameplay
 							}
 
 							if (!commandText || !NC2Logic::CHumanArray::sTheObjectPtr || humanIndex < 0 ||
-								humanIndex >= NC2Logic::CHumanArray::sTheObjectPtr->mCapacity)
+							    humanIndex >= NC2Logic::CHumanArray::sTheObjectPtr->mCapacity)
 								break;
 
 							const auto humanAddress = reinterpret_cast<std::uintptr_t>(NC2Logic::CHumanArray::mStaticVars) + static_cast<std::uint32_t>(humanIndex) * NC2Logic::CHumanArray::RuntimeElementSize;

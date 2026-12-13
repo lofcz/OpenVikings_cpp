@@ -61,7 +61,7 @@ namespace NRemaster::Rendering
 		}
 
 		raster.pixels.resize(static_cast<std::size_t>(raster.width) * raster.height);
-		std::unique_ptr<cairo_surface_t, decltype(&cairo_surface_destroy)> surface( cairo_image_surface_create_for_data(reinterpret_cast<unsigned char*>(raster.pixels.data()), CAIRO_FORMAT_ARGB32, raster.width, raster.height, raster.width * 4), cairo_surface_destroy);
+		std::unique_ptr<cairo_surface_t, decltype(&cairo_surface_destroy)> surface(cairo_image_surface_create_for_data(reinterpret_cast<unsigned char*>(raster.pixels.data()), CAIRO_FORMAT_ARGB32, raster.width, raster.height, raster.width * 4), cairo_surface_destroy);
 		std::unique_ptr<cairo_t, decltype(&cairo_destroy)> canvas(cairo_create(surface.get()), cairo_destroy);
 		cairo_move_to(canvas.get(), raster.left, raster.top);
 		cairo_set_source_rgb(canvas.get(), 1, 1, 1);

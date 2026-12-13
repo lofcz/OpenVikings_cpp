@@ -32,6 +32,7 @@ namespace NMasterControlProgram
 		{
 			NXBasics::CPicture picture(fileName);
 			auto* source = picture.GetBitmap();
+
 			if (!source)
 				return nullptr;
 
@@ -42,8 +43,10 @@ namespace NMasterControlProgram
 			source->CopyIntoBitmap(&converted, 0, 0);
 
 			auto* screen = new (std::nothrow) CBitmap(app->GetDisplayWidth(), app->GetDisplayHeight(), depth);
+
 			if (screen)
 				converted.CopyIntoBitmap_FitIn(screen);
+
 			return screen;
 		}
 
@@ -56,6 +59,7 @@ namespace NMasterControlProgram
 			const auto& area = background.GetRectangle();
 			const auto scale = [&](int pixels)
 			{
+
 				return static_cast<int>((static_cast<std::int64_t>(pixels) * area.height + referenceHeight / 2) / referenceHeight);
 			};
 			const int width = (std::clamp)(scale(sourceWidth), 1, area.width);
@@ -65,9 +69,11 @@ namespace NMasterControlProgram
 			bar.Fill(cultures2 ? SColorRGB(40, 40, 40) : SColorRGB(108, 100, 83));
 
 			const auto position = static_cast<int>((step * 2u) % sourceWidth);
+
 			for (int column = 0; column < width; ++column)
 			{
 				const int distance = std::abs(column * sourceWidth / width - position);
+
 				if (distance > (cultures2 ? 15 : 7))
 					continue;
 
@@ -76,11 +82,17 @@ namespace NMasterControlProgram
 			}
 
 			if (!cultures2)
+			{
+
 				return;
+			}
 
 			const int border = (std::min)((std::min)(width, height) / 2, (std::max)(1, scale(1)));
+
 			for (int inset = 0; inset < border; ++inset)
+			{
 				bar.Draw_Rectangle(SRectangle(inset, inset, width - inset * 2, height - inset * 2), SColorRGB(20, 20, 20));
+			}
 		}
 	}
 
@@ -90,10 +102,15 @@ namespace NMasterControlProgram
 		ProgressBar_Exit();
 		const char* pattern = useTitleScreen ? "data\\gui\\lang\\%s\\pictures\\titlescreen.bmp" : "data\\gui\\lang\\%s\\pictures\\loadscreen.bmp";
 		char fileName[260];
+
 		if (!NC2Logic::LanguageTool_GetFilename(pattern, fileName, false))
+		{
+
 			return;
+		}
 
 		mProgressBar = LoadBackground(fileName);
+
 		if (mProgressBar)
 			ProgressBar_PrintToScreen();
 	}
@@ -110,7 +127,10 @@ namespace NMasterControlProgram
 	void CMasterControlProgram::ProgressBar_Update()
 	{
 		if (!mProgressBar)
+		{
+
 			return;
+		}
 
 		DrawIndicator(*mProgressBar, ++mProgressBarValue);
 		ProgressBar_PrintToScreen();
@@ -120,6 +140,7 @@ namespace NMasterControlProgram
 	void CMasterControlProgram::ProgressBar_PrintToScreen()
 	{
 		auto* app = NXSys2DApp::CApplication::sTheObjectPtr;
+
 		for (int iteration = 0; iteration < 4; ++iteration)
 		{
 			app->BitmapToScreen(mProgressBar, 0, 0);

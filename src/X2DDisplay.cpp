@@ -603,6 +603,7 @@ namespace NXSys2DApp
 
 		if (!ResizeFrameBuffer(width, height, depth))
 			return false;
+
 		NRemaster::Rendering::ResetFrameProfile();
 
 		return mGraphics == nullptr || CreateFrameTexture();
@@ -679,6 +680,7 @@ namespace NXSys2DApp
 		GetClientRect(mWindowHandle, &client);
 
 		const auto area = NRemaster::Rendering::FitFrame(mWidth, mHeight, client.right, client.bottom, mVideoActive);
+
 		return { area.x, area.y, area.x + area.width, area.y + area.height };
 	}
 
@@ -762,7 +764,10 @@ namespace NXSys2DApp
 		}
 
 		if (!ResizeTarget())
+		{
+
 			return;
+		}
 
 		Render(CurrentFrame(), static_cast<int>(graphics.targetWidth), static_cast<int>(graphics.targetHeight));
 	}

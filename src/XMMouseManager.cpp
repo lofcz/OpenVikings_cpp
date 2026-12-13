@@ -12,6 +12,7 @@ namespace NXSysMouseManager
 	// Original function: FUN_00403014.
 	bool CMouseManager::IsAnyButtonDown() const
 	{
+
 		return mLeftButton || mMiddleButton || mRightButton;
 	}
 
@@ -93,8 +94,7 @@ namespace NXSysMouseManager
 	}
 
 	// Original function: FUN_00479711
-	void CMouseManager::l_SetState_Total(bool leftButton, bool middleButton, bool rightButton, int mouseX, int mouseY, int deltaX, int deltaY, int wheelDelta,
-	                                     std::optional<std::uint32_t> buttonTime)
+	void CMouseManager::l_SetState_Total(bool leftButton, bool middleButton, bool rightButton, int mouseX, int mouseY, int deltaX, int deltaY, int wheelDelta, std::optional<std::uint32_t> buttonTime)
 	{
 		if (buttonTime)
 			sPendingButtonTime = buttonTime;
@@ -105,16 +105,26 @@ namespace NXSysMouseManager
 
 		const bool newLeftButtonPress = leftButton && !mLeftButton;
 
-		const auto updateButton = [this](bool down, bool& held, bool& pressed, bool& released) {
+		const auto updateButton = [this](bool down, bool& held, bool& pressed, bool& released)
+		{
 			if (held == down)
+			{
+
 				return;
+			}
 
 			held = down;
 			// A press and release can both arrive before the next desktop update.
+
 			if (down)
+			{
 				pressed = true;
+			}
 			else
+			{
 				released = true;
+			}
+
 			mStateChanged = true;
 			mLastStateChangeTime = NRemaster::Platform::Milliseconds();
 		};
@@ -190,7 +200,10 @@ namespace NXSysMouseManager
 		mouseMessage = { };
 
 		if (!mStateChanged)
+		{
+
 			return;
+		}
 
 		mStateChanged = false;
 		sInputMessageTime = sPendingButtonTime ? *sPendingButtonTime : NRemaster::Platform::Milliseconds();
@@ -206,7 +219,8 @@ namespace NXSysMouseManager
 		mAccumulatedDeltaY = 0;
 		mAccumulatedWheelDelta = 0;
 
-		const auto consume = [&mouseMessage](bool& pending, EMouseMessageFlags flag) {
+		const auto consume = [&mouseMessage](bool& pending, EMouseMessageFlags flag)
+		{
 			if (std::exchange(pending, false))
 				mouseMessage.flags |= static_cast<std::uint32_t>(flag);
 		};
@@ -227,6 +241,7 @@ namespace NXSysMouseManager
 
 	std::uint32_t CMouseManager::GetInputMessageTime() const
 	{
+
 		return sInputMessageTime;
 	}
 

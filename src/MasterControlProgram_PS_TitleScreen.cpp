@@ -43,14 +43,17 @@ namespace
 	{
 		NXBasics::CPicture picture(fileName);
 		auto* source = picture.GetBitmap();
+
 		if (!source)
 			return nullptr;
 
 		const auto& bounds = source->GetRectangle();
 		const auto depth = NXBasics::ConvertBitsToTDepth(NXSys2DApp::CApplication::sTheObjectPtr->GetDisplayDepth());
 		auto* copy = new (std::nothrow) NXBasics::CBitmap(bounds.width, bounds.height, depth);
+
 		if (copy)
 			source->CopyIntoBitmap(copy, 0, 0);
+
 		return copy;
 	}
 
@@ -58,31 +61,40 @@ namespace
 	static bool TitleScreen_GfxData_Load(STitleScreenStorage* manager)
 	{
 		char fileName[260];
+
 		if (!NC2Logic::LanguageTool_GetFilename("data\\gui\\lang\\%s\\pictures\\titlescreen.bmp", fileName, false))
 			return false;
 
 		manager->pictureBitmap = LoadDisplayPicture(fileName);
+
 		if (!manager->pictureBitmap)
 			return false;
 
 		manager->screenBitmap = NMasterControlProgram::SMoviePlayback::CreateScreen();
+
 		if (!manager->screenBitmap)
 			return false;
 
 		manager->font = static_cast<NXBasics::CFont*>(NXBasics::XB_Storable_LoadObject("data\\gui\\fonts\\font10.fnt"));
+
 		if (!manager->font)
 			return false;
+
 		NC2Lifetime::Write<std::int32_t>(manager->font, NC2Layout::FontOffset::CharacterSpacing, -1);
 
 		manager->grayscalePalette = new (std::nothrow) NXBasics::CPalette();
+
 		if (!manager->grayscalePalette)
 			return false;
+
 		auto* colors = reinterpret_cast<NXBasics::SColorRGB*>(manager->grayscalePalette->GetColorData());
+
 		for (std::uint32_t index = 0; index < NC2Runtime::TitleScreenLimits::PaletteColors; ++index)
 		{
 			const auto level = static_cast<std::uint8_t>(index);
 			colors[index].SetColors(level, level, level);
 		}
+
 		return true;
 	}
 
@@ -101,8 +113,10 @@ namespace
 		if (manager->movie.IsPlaying())
 		{
 			manager->movie.Update();
+
 			return;
 		}
+
 		if (!manager->movie.active)
 			manager->pictureBitmap->CopyIntoBitmap_FitIn(manager->screenBitmap);
 
@@ -138,6 +152,7 @@ namespace
 		{
 			NMasterControlProgram::CMasterControlProgram::sTheObjectPtr->DisplayResolution_ResetToUserResolution();
 			TitleScreen_GfxData_Free(manager);
+
 			if (!TitleScreen_GfxData_Load(manager))
 			{
 				master->RequestExit();
@@ -156,11 +171,13 @@ namespace
 			if (NXBasics::CFile::FileSystem_Tool_FileExists(fileName, true))
 			{
 				auto* picture = LoadDisplayPicture(fileName);
+
 				if (!picture)
 				{
 					master->RequestExit();
 					return;
 				}
+
 				delete std::exchange(manager->pictureBitmap, picture);
 				manager->pictureStartedAtMilliseconds = NRemaster::Platform::Milliseconds();
 				return;
@@ -294,7 +311,10 @@ namespace NMasterControlProgram
 	void CMasterControlProgram::Remaster_PlayMainMenuIntro()
 	{
 		if (!Remaster_IsMainMenuActive() || mWantedProgramState != TProgramState::NoRequest)
+		{
+
 			return;
+		}
 
 		mMainMenuIntroActive = true;
 		NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_Remove("intro_skip");
@@ -307,7 +327,8 @@ namespace NMasterControlProgram
 		mProgramState = TProgramState::TitleScreenStartUp;
 
 		auto* memory = NXBasics::Runtime_AllocateWithNewHandler(sizeof(STitleScreenStorage));
-		if (!memory || !TitleScreen_Construct(::new (memory) STitleScreenStorage{}))
+
+		if (!memory || !TitleScreen_Construct(::new (memory) STitleScreenStorage{ }))
 		{
 			System_ProgramState_TitleScreen_ShutDown();
 			RequestExit();

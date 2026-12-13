@@ -47,6 +47,7 @@ namespace NMasterControlProgram
 		static_assert(sizeof(NC2MainMenuGuiManager::CGuiManager) == (sizeof(void*) == 8 ? 8752 : 8628));
 
 		auto* storage = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NC2MainMenuGuiManager::CGuiManager), 1);
+
 		if (!storage)
 		{
 			ProgressBar_Exit();

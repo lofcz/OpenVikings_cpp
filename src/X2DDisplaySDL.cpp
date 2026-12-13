@@ -18,7 +18,9 @@ namespace NXSys2DApp
 		Renderer renderer;
 		NRemaster::Rendering::CSDLFrameRenderer frames;
 
-		explicit SGraphics(Renderer device) : renderer(std::move(device)), frames(*renderer) {}
+		explicit SGraphics(Renderer device) : renderer(std::move(device)), frames(*renderer)
+		{
+		}
 	};
 
 	bool CDisplay::StartUp(SDL_Window* window, int width, int height, int depth)
@@ -29,6 +31,7 @@ namespace NXSys2DApp
 		mWindowHandle = window;
 		NXBasics::g16BitPixelConverter->SetColorMasks(0xf800, 0x07e0, 0x001f);
 		NXBasics::g32BitPixelConverter->SetColorMasks(0x00ff0000, 0x0000ff00, 0x000000ff);
+
 		if (!SetDisplayMode(width, height, depth) || (mFullscreen && !SDL_SetWindowFullscreen(window, true)))
 		{
 			ShutDown();
@@ -36,14 +39,18 @@ namespace NXSys2DApp
 		}
 
 		SGraphics::Renderer device(SDL_CreateRenderer(window, nullptr), SDL_DestroyRenderer);
+
 		if (device)
 			mGraphics = new (std::nothrow) SGraphics(std::move(device));
+
 		if (!mGraphics)
 		{
 			ShutDown();
 			return false;
 		}
+
 		SDL_SetRenderVSync(mGraphics->renderer.get(), 1);
+
 		return true;
 	}
 
@@ -62,14 +69,20 @@ namespace NXSys2DApp
 
 		if ((!mPixels || mWidth != width || mHeight != height) && !ResizeFrameBuffer(width, height, depth))
 			return false;
+
 		mVideoActive = false;
+
 		return true;
 	}
 
 	void CDisplay::Update()
 	{
 		if (!mGraphics || (SDL_GetWindowFlags(mWindowHandle) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)))
+		{
+
 			return;
+		}
+
 		if (!mGraphics->frames.Present(CurrentFrame()))
 			SDL_LogError(SDL_LOG_CATEGORY_RENDER, "OpenVikings presentation failed: %s", SDL_GetError());
 	}
@@ -81,10 +94,13 @@ namespace NXSys2DApp
 
 		mFullscreen = !mFullscreen;
 		auto* application = CApplication::sTheObjectPtr;
+
 		if (application && application->fullscreenToggledCallback)
 			application->fullscreenToggledCallback();
+
 		if (auto* mouse = NXSysMouseManager::CMouseManager::sTheObjectPtr)
 			mouse->Callback_FullscreenToggled(mFullscreen);
+
 		return true;
 	}
 
@@ -97,37 +113,45 @@ namespace NXSys2DApp
 	SDL_Rect CDisplay::GetPresentationRectangle() const
 	{
 		int width, height;
+
 		if (!mWindowHandle || !SDL_GetWindowSize(mWindowHandle, &width, &height))
-			return {};
+			return { };
+
 		const auto area = NRemaster::Rendering::FitFrame(mWidth, mHeight, width, height, mVideoActive);
+
 		return { area.x, area.y, area.width, area.height };
 	}
 
 	SDL_Point CDisplay::ScreenToGame(SDL_Point point) const
 	{
 		const auto area = GetPresentationRectangle();
+
 		if (area.w <= 0 || area.h <= 0)
-			return {};
+			return { };
 
 		const int w = mHudWidth ? mHudWidth : mWidth;
 		const int h = mHudHeight ? mHudHeight : mHeight;
+
 		return { static_cast<int>(std::clamp(SDL_lround((double(point.x) - area.x) * w / area.w), 0L, long(w - 1))),
-			static_cast<int>(std::clamp(SDL_lround((double(point.y) - area.y) * h / area.h), 0L, long(h - 1))) };
+		         static_cast<int>(std::clamp(SDL_lround((double(point.y) - area.y) * h / area.h), 0L, long(h - 1))) };
 	}
 
 	SDL_Point CDisplay::GameToScreen(SDL_Point point) const
 	{
 		const auto area = GetPresentationRectangle();
+
 		if (area.w <= 0 || area.h <= 0)
-			return {};
+			return { };
+
 		return { area.x + static_cast<int>(SDL_lround(double(point.x) * area.w / (mHudWidth ? mHudWidth : mWidth))),
-			area.y + static_cast<int>(SDL_lround(double(point.y) * area.h / (mHudHeight ? mHudHeight : mHeight))) };
+		         area.y + static_cast<int>(SDL_lround(double(point.y) * area.h / (mHudHeight ? mHudHeight : mHeight))) };
 	}
 
 	int CDisplay::GetWindowOffsetX() const
 	{
 		int x = 0;
 		SDL_GetWindowPosition(mWindowHandle, &x, nullptr);
+
 		return x;
 	}
 
@@ -135,6 +159,7 @@ namespace NXSys2DApp
 	{
 		int y = 0;
 		SDL_GetWindowPosition(mWindowHandle, nullptr, &y);
+
 		return y;
 	}
 }

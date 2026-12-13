@@ -87,21 +87,28 @@ namespace NMasterPropertyManager
 	void CPropertyManager::Property_WorkOnCommandLine(const char* commandLine)
 	{
 		if (!commandLine)
+		{
+
 			return;
+		}
 
 		// Downstream game code expects property names and text to fit 200-byte fields.
 		constexpr std::size_t maxLength = 199;
 		const char* cursor = commandLine;
+
 		while (*cursor)
 		{
 			while (*cursor && !NXBasics::Runtime_IsPropertyNameCharacter(*cursor))
 				++cursor;
+
 			if (!*cursor)
 				break;
 
 			const char* start = cursor;
+
 			while (NXBasics::Runtime_IsPropertyNameCharacter(*cursor))
 				++cursor;
+
 			const std::string name(start, cursor);
 			bool isInteger = false;
 			std::int32_t number = 0;
@@ -111,13 +118,17 @@ namespace NMasterPropertyManager
 			if (*cursor == ':' && cursor[1])
 			{
 				++cursor;
+
 				if (*cursor == '"')
 				{
 					start = ++cursor;
+
 					while (*cursor && *cursor != '"')
 						++cursor;
+
 					value.assign(start, cursor);
 					text = value.c_str();
+
 					if (*cursor)
 						++cursor;
 				}
@@ -126,6 +137,7 @@ namespace NMasterPropertyManager
 					isInteger = true;
 					number = NXBasics::Runtime_StringToInteger(cursor);
 					// The original integer parser uses a literal space as the separator.
+
 					while (*cursor && *cursor != ' ')
 						++cursor;
 				}
@@ -182,8 +194,10 @@ namespace NMasterPropertyManager
 	std::int32_t CPropertyManager::Property_GetIntegerValue(const char* propertyName, std::int32_t fallback)
 	{
 		const SProperty* property = l_Property_GetPtr(propertyName);
+
 		if (!property)
 			return fallback;
+
 		return property->isInteger ? property->integerValue : 0;
 	}
 

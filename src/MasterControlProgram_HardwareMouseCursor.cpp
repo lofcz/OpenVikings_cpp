@@ -28,7 +28,10 @@ namespace NMasterControlProgram
 	void CMasterControlProgram::HardwareMouseCursor_SetMode(TMouseCursorModes mouseCursorMode)
 	{
 		if (!mHardwareMouseCursorEnabled)
+		{
+
 			return;
+		}
 
 		const auto index = static_cast<std::size_t>(mouseCursorMode);
 		NXSysMisc::XWS_SystemMouseCursor_SetCustom(index < std::size(mMouseCursors) ? mMouseCursors[index] : nullptr);
@@ -43,7 +46,9 @@ namespace NMasterControlProgram
 			HardwareMouseCursor_SetMode(TMouseCursorModes::Normal);
 		}
 		else
+		{
 			HardwareMouseCursor_Disable();
+		}
 	}
 
 	void CMasterControlProgram::HardwareMouseCursor_Update(bool enabled)
@@ -52,6 +57,7 @@ namespace NMasterControlProgram
 		{
 			if (mHardwareMouseCursorEnabled)
 				HardwareMouseCursor_Disable();
+
 			return;
 		}
 
@@ -59,9 +65,14 @@ namespace NMasterControlProgram
 			HardwareMouseCursor_Enable();
 
 		const auto* mouse = NXSysMouseManager::CMouseManager::sTheObjectPtr;
+
 		if (mouse->IsPositionOverridden())
+		{
 			HardwareMouseCursor_SetMode(TMouseCursorModes::PositionOverride);
+		}
 		else
+		{
 			HardwareMouseCursor_SetMode(mouse->IsLeftButtonDown() ? TMouseCursorModes::Pressed : TMouseCursorModes::Normal);
+		}
 	}
 }

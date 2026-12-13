@@ -14,8 +14,12 @@ namespace NXSys2DApp
 			return;
 
 		mDisplay = new (std::nothrow) CDisplay(control.fullscreen);
+
 		if (!mDisplay || !mDisplay->StartUp(mWindowHandle, control.screenWidth, control.screenHeight, control.screenDepth))
+		{
+
 			return;
+		}
 
 		const auto flags = SDL_GetWindowFlags(mWindowHandle);
 		mApplicationActive = (flags & SDL_WINDOW_INPUT_FOCUS) != 0;
@@ -26,6 +30,7 @@ namespace NXSys2DApp
 	CWindow::~CWindow()
 	{
 		delete mDisplay;
+
 		if (mWindowHandle)
 			SDL_DestroyWindow(mWindowHandle);
 	}
@@ -46,28 +51,36 @@ namespace NXSys2DApp
 	void CWindow::HandleWindowEvent(const SDL_Event& event)
 	{
 		auto* mouse = NXSysMouseManager::CMouseManager::sTheObjectPtr;
+
 		switch (event.type)
 		{
 			case SDL_EVENT_WINDOW_FOCUS_GAINED:
 			case SDL_EVENT_WINDOW_FOCUS_LOST:
 				mApplicationActive = event.type == SDL_EVENT_WINDOW_FOCUS_GAINED;
 				mWindowActive = mApplicationActive && !(SDL_GetWindowFlags(mWindowHandle) & SDL_WINDOW_MINIMIZED);
+
 				if (mouse)
 					mouse->Callback_WindowActivationChanged(mWindowActive);
-				if (auto* app = CApplication::sTheObjectPtr; app && app->applicationActivationCallback)
+
+				if (auto* app = CApplication::sTheObjectPtr;
+				    app && app->applicationActivationCallback)
 					app->applicationActivationCallback();
+
 				break;
 			case SDL_EVENT_WINDOW_MINIMIZED:
 			case SDL_EVENT_WINDOW_RESTORED:
 				mWindowActive = mApplicationActive && event.type == SDL_EVENT_WINDOW_RESTORED;
+
 				if (mouse)
 					mouse->Callback_WindowActivationChanged(mWindowActive);
+
 				break;
 			case SDL_EVENT_WINDOW_RESIZED:
 			case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
 			case SDL_EVENT_WINDOW_MOVED:
 				if (mouse)
 					mouse->ResetMouseState();
+
 				break;
 			case SDL_EVENT_WINDOW_EXPOSED:
 				Update();

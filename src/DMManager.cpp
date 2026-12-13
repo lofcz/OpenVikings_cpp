@@ -335,8 +335,10 @@ namespace NDMManager
 		void* manager = worker->manager;
 		gOnMusicThread = true;
 		const auto started = NRemaster::Platform::Milliseconds();
+
 		if (startupError)
 			SetErrorMessage(manager, startupError);
+
 		const bool ready = !startupError && InitializeDriver(manager) != 0;
 		char timing[160];
 		std::snprintf(timing, sizeof(timing), "DMManager: asynchronous initialization %s after %lu ms.\r\n", ready ? "ready" : "failed", static_cast<unsigned long>(NRemaster::Platform::Milliseconds() - started));
@@ -356,6 +358,7 @@ namespace NDMManager
 
 				if (!running)
 					worker->stopping = true;
+
 				if (worker->stopping)
 					break;
 
@@ -394,9 +397,12 @@ namespace NDMManager
 			Update(manager);
 			ReportMusicError(manager);
 
-			const auto hasWork = [worker, manager] {
+			const auto hasWork = [worker, manager]
+			{
+
 				return worker->stopping || worker->count != 0 || worker->volume.load() != State(manager).volume;
 			};
+
 			if (!haveCommand && !worker->thread.Wait(worker->mutex, hasWork))
 			{
 				SetErrorMessage(manager, "DMManager: music thread wait failed.");
@@ -424,6 +430,7 @@ namespace NDMManager
 
 		// Startup passes a temporary path. The manager owns it until the worker has joined.
 		NXBasics::RuntimeBuffer<char> scoreDirectory(DuplicateString(directory));
+
 		if (directory && !scoreDirectory)
 		{
 			SetErrorMessage(manager, "DMManager: could not copy the score directory.");
@@ -445,6 +452,7 @@ namespace NDMManager
 		worker->volume.store(state.volume);
 
 		gMusicWorker = worker;
+
 		if (worker->thread.Start(RunMusicWorker, worker))
 			return 1;
 
@@ -531,6 +539,7 @@ namespace NDMManager
 	static std::uint8_t InitializeDriver(void* manager)
 	{
 		auto& state = State(manager);
+
 		if (state.initialized != 0)
 			return state.initialized;
 
@@ -557,8 +566,10 @@ namespace NDMManager
 
 		const NDirectMusicDriver::Gedx8SynthInitConfig configuration{
 			nullptr,
-			state.quality == 1 ? 16u : state.quality == 2 ? 8u : 64u,
-			state.quality == 1 ? 22050u : state.quality == 2 ? 11025u : 44100u
+			state.quality == 1 ? 16u : state.quality == 2 ? 8u
+			                                              : 64u,
+			state.quality == 1 ? 22050u : state.quality == 2 ? 11025u
+			                                                 : 44100u
 		};
 
 		if (NDirectMusicDriver::geInitSynthesizer(state.driver, &configuration) == 0)
