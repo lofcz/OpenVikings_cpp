@@ -594,11 +594,11 @@ namespace NC2InGameGuiWorldElement
 				if (Read<std::uint8_t>(display, NC2Layout::EngineDisplayOffset::ActiveDisplayFlag) != 0)
 				{
 					auto* manager = NInGameGuiManager::CInGameGuiManager::sTheObjectPtr;
+					NXBasics::SPoint point;
 
-					if (Read<std::uint8_t>(manager, NC2Layout::InGameGuiManagerOffset::BorderScroll) != 0)
+					if (Read<std::uint8_t>(manager, NC2Layout::InGameGuiManagerOffset::BorderScroll) != 0 && NXSysMouseManager::CMouseManager::sTheObjectPtr->GetHoverPosition(point))
 					{
-						auto* mouse = NXSysMouseManager::CMouseManager::sTheObjectPtr;
-						const auto x = Read<std::int32_t>(mouse, NC2Layout::MouseManagerPositionOffset::X), y = Read<std::int32_t>(mouse, NC2Layout::MouseManagerPositionOffset::Y);
+						const auto [x, y] = point;
 
 						if (x >= 0 && x <= 1)
 							l_DoTimeSyncedScrolling(element, 3);

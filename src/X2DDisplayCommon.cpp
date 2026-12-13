@@ -172,6 +172,11 @@ namespace NXSys2DApp
 		{
 			const int position = (std::clamp)(coordinate, origin, origin + extent) - origin;
 
+			// A downscaled viewport can skip the last few HUD pixels.
+
+			if (position > 0 && position >= extent - 1)
+				return logicalSize - 1;
+
 			return (std::min)(ScaleCoordinate(position, logicalSize, extent), logicalSize - 1);
 		};
 

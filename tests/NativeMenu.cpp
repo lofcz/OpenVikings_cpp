@@ -13,6 +13,8 @@
 #ifdef _WIN32
 #include <Windows.h>
 #else
+#include "InGameGuiManager.h"
+#include "InGameGuiStorage.h"
 #include "XGuiDesktop.h"
 #include <SDL3/SDL.h>
 #endif
@@ -66,6 +68,58 @@ static bool ClickOpeningMission(NXSys2DApp::CApplication& app, NMasterControlPro
 			return false;
 	}
 	return true;
+}
+
+static bool CheckBorderScroll(NXSys2DApp::CApplication& app)
+{
+	auto* gui = NInGameGuiManager::CInGameGuiManager::sTheObjectPtr;
+	const auto* world = static_cast<const NC2InGameGuiWorldElement::SWorldGuiElementStorage*>(gui->GetDesktop());
+	const auto& scroll = static_cast<const NC2E2::SRuntimeDisplayStorage*>(world->display)->scroll;
+	auto* window = app.GetWindowHandle();
+	if (!SDL_SetWindowSize(window, 1024, 768))
+		return false;
+
+	const auto step = [&](Uint32 type, float x, float y, int dx, int dy)
+	{
+		SDL_Event event{};
+		event.type = type;
+		if (type == SDL_EVENT_MOUSE_MOTION)
+		{
+			event.motion.windowID = SDL_GetWindowID(window);
+			event.motion.x = x;
+			event.motion.y = y;
+		}
+		else
+			event.window.windowID = SDL_GetWindowID(window);
+		if (!SDL_PushEvent(&event) || !app.DoMessages())
+			return false;
+
+		const int beforeX = scroll.wantedWorldPixelX, beforeY = scroll.wantedWorldPixelY;
+		gui->FrameCall_Do();
+		const auto sign = [](int delta) { return (delta > 0) - (delta < 0); };
+		const int movedX = scroll.wantedWorldPixelX - beforeX, movedY = scroll.wantedWorldPixelY - beforeY;
+		if (sign(movedX) == dx && sign(movedY) == dy)
+			return true;
+		std::fprintf(stderr, "Event %u at %.0f,%.0f moved camera %d,%d, expected direction %d,%d\n", type, x, y, movedX, movedY, dx, dy);
+		return false;
+	};
+
+	gui->Options_Scrolling_SetBorderScrollFlag(false, false);
+	if (!step(SDL_EVENT_WINDOW_FOCUS_GAINED, 0, 0, 0, 0) || !step(SDL_EVENT_MOUSE_MOTION, 0, 384, 0, 0))
+		return false;
+	gui->Options_Scrolling_SetBorderScrollFlag(true, false);
+	return step(SDL_EVENT_MOUSE_MOTION, 2, 765, 0, 0) &&
+	       step(SDL_EVENT_MOUSE_MOTION, 1, 384, -1, 0) &&
+	       step(SDL_EVENT_MOUSE_MOTION, 1022, 384, 1, 0) &&
+	       step(SDL_EVENT_MOUSE_MOTION, 512, 0, 0, -1) &&
+	       step(SDL_EVENT_MOUSE_MOTION, 512, 767, 0, 1) &&
+	       step(SDL_EVENT_MOUSE_MOTION, 1023, 766, 1, 1) &&
+	       step(SDL_EVENT_WINDOW_MOUSE_LEAVE, 0, 0, 0, 0) &&
+	       step(SDL_EVENT_MOUSE_MOTION, 1024, 384, 0, 0) &&
+	       step(SDL_EVENT_MOUSE_MOTION, -1, 384, 0, 0) &&
+	       step(SDL_EVENT_MOUSE_MOTION, 0, 0, -1, -1) &&
+	       step(SDL_EVENT_WINDOW_FOCUS_LOST, 0, 0, 0, 0) &&
+	       step(SDL_EVENT_WINDOW_FOCUS_GAINED, 0, 0, 0, 0);
 }
 #endif
 
@@ -161,6 +215,10 @@ int main(int argc, char** argv)
 	if (!app->DoMessages() || game.System_Update() || app->GetDisplayWidth() != 1024 ||
 	    app->GetDisplayHeight() != 768 || !NC2Logic::gGameStaticVars.mapGuid.IsEqualTo(selected))
 		return 11;
+#ifndef _WIN32
+	if (!CheckBorderScroll(*app))
+		return 13;
+#endif
 
 	game.System_ProgramState_ChangeNextTimePossible(NMasterControlProgram::TProgramState::MainMenu, false);
 	if (!app->DoMessages() || game.System_Update() || !game.Remaster_IsMainMenuActive())
