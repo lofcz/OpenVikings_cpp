@@ -302,6 +302,7 @@ namespace
 		if (character < 128 && manager->MiscWindows_ConstructionSelectionWindow_SendKey(key, static_cast<char>(character)))
 			return true;
 
+#if OV_HAS_NETWORK
 		if (gGameStaticVars.networkGame != 0 && NNetwork::Network_IsInSession())
 		{
 			auto* input = manager->GetStringInputHandler();
@@ -334,6 +335,7 @@ namespace
 			if (result != 0 && result != 1)
 				return true;
 		}
+#endif
 
 		if (character >= 128)
 			return true;

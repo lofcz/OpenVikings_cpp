@@ -13,7 +13,7 @@
 #include "C2UserMessageAccess.h"
 #include "C2UserNetworkCommandAccess.h"
 #include "C2VehicleAccess.h"
-#include "NetworkShutdown.h"
+#include "NetworkSessionAccess.h"
 #include "CivilizationBuildings.h"
 #include "SwitchIdentifiers.h"
 #include "XCrtFileAccess.h"
@@ -124,7 +124,7 @@ namespace NC2Logic
 	// Original function: FUN_0040a58c; the network name takes precedence over tribe names.
 	void GameControl_Misc_GetPlayerName(const void* gameControl, std::int32_t player, bool shortName, char* output)
 	{
-		if (GameControl_Player_IsNetworkPlayer(gameControl, player) && NNetwork::Network_GetPlayerName(NC2Lifetime::Read<std::uint32_t>(gameControl, static_cast<std::uint32_t>(player) * NC2Layout::RecordSize::GameControlPlayer + NC2Layout::GameControlPlayerOffset::NetworkPlayerIdUnsigned), output))
+		if (OV_HAS_NETWORK && GameControl_Player_IsNetworkPlayer(gameControl, player) && NNetwork::Network_GetPlayerName(NC2Lifetime::Read<std::uint32_t>(gameControl, static_cast<std::uint32_t>(player) * NC2Layout::RecordSize::GameControlPlayer + NC2Layout::GameControlPlayerOffset::NetworkPlayerIdUnsigned), output))
 		{
 
 			return;

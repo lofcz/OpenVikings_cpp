@@ -21,6 +21,8 @@ static_assert(sizeof(NetworkGuid) == 16);
 namespace NNetwork
 {
 	inline constexpr std::uint32_t MaximumNetworkPlayers = 10;
+	// Protocol 15 also requires workforce selection before native profession setup.
+	inline constexpr std::uint32_t NetworkProtocolVersion = 15;
 
 	// Worker-owned, session-local measurements; never part of game/save layouts.
 	struct ModernConnectionQuality

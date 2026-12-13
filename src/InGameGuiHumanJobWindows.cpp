@@ -413,6 +413,7 @@ namespace NC2InGameGuiSelectedAction
 
 			NC2E2::DynamicHuman_SetName(static_cast<std::byte*>(NC2E2::gDynamicDataHumans.entries) + id * NC2Layout::RecordSize::DynamicHuman, text);
 
+#if OV_HAS_NETWORK
 			if (NC2Logic::gGameStaticVars.networkGame == 0 || !NNetwork::Network_IsInSession())
 			{
 
@@ -426,6 +427,7 @@ namespace NC2InGameGuiSelectedAction
 			record[0] = 2;
 			NNetwork::CopyNetworkUtf8ToWide(record + 1, formatted, 127);
 			NNetwork::SendDynamicNetworkChatMessage(&gDynamicNetworkData, 0, record);
+#endif
 		}
 
 		// Original function: FUN_004c7b6b.

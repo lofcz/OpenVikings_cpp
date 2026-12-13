@@ -12,7 +12,10 @@
 #include "InGameGuiManager.h"
 #include "MasterControlProgram.h"
 #include "MasterPropertyManager.h"
+#include "NetworkSessionAccess.h"
+#if OV_HAS_NETWORK
 #include "NetworkShutdown.h"
+#endif
 #include "SwitchIdentifiers.h"
 #include "X2DApplication.h"
 #include "XCrtFileAccess.h"
@@ -24,6 +27,7 @@
 #include <cstring>
 #include <new>
 
+#if OV_HAS_NETWORK
 struct SReceivedNetworkRecord
 {
 	std::uint32_t senderPlayerId;                            // +0x000
@@ -40,6 +44,7 @@ using SQueuedNetworkMessage = NNetwork::SEventNode;
 static_assert(sizeof(SQueuedNetworkMessage) == (sizeof(void*) == 8 ? 536 : 528));
 static_assert(offsetof(SQueuedNetworkMessage, eventType) == 0x208);
 static_assert(offsetof(SQueuedNetworkMessage, next) == (sizeof(void*) == 8 ? 528 : 0x20C));
+#endif
 
 std::uint32_t GetNetworkMessageStringId(std::uint32_t messageType)
 {
@@ -88,6 +93,11 @@ namespace NMasterControlProgram
 	// Original function: FUN_00401c1d
 	bool CMasterControlProgram::System_ProgramState_Game_StartUp()
 	{
+#if !OV_HAS_NETWORK
+		const auto mode = NC2Lifetime::Read<std::uint32_t>(&mGameControlStartupData, NC2Layout::GameControlStartupOffset::Mode);
+		if (mode == SwitchIds::GameStartupMode::MultiplayerMap || mode == SwitchIds::GameStartupMode::MultiplayerContinue)
+			return false;
+#endif
 		mProgramState = 10;
 
 		ProgressBar_Init(false);
@@ -162,6 +172,7 @@ namespace NMasterControlProgram
 	// Original function: FUN_00401d38
 	void CMasterControlProgram::System_ProgramState_Game_Update()
 	{
+#if OV_HAS_NETWORK
 		if (gDynamicNetworkData.active != 0)
 		{
 			if (gDynamicNetworkData.receivedChatRecordCount > 0)
@@ -319,6 +330,7 @@ namespace NMasterControlProgram
 
 			NNetwork::ClearEventQueue(&messageCollection);
 		}
+#endif
 
 		if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("start_fmv"))
 		{

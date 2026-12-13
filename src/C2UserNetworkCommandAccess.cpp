@@ -21,7 +21,10 @@
 #include "C2WallRoadConstruction.h"
 #include "C2WallRoadPathfinder.h"
 #include "InGameGuiManager.h"
+#include "NetworkSessionAccess.h"
+#if OV_HAS_NETWORK
 #include "NetworkShutdown.h"
+#endif
 #include "SwitchIdentifiers.h"
 #include "XCrtFileAccess.h"
 #include "XList.h"
@@ -419,6 +422,7 @@ namespace NC2Logic
 		}
 	}
 
+#if OV_HAS_NETWORK
 	// Original function: FUN_00411829; decoded directly from Windows PE bytes.
 	void __fastcall UserNetworkCommandManager_SendCommands(void* manager, void* /*unusedEdx*/)
 	{
@@ -610,6 +614,7 @@ namespace NC2Logic
 
 		return true;
 	}
+#endif
 
 	// Original function: FUN_00410f00; Windows receives a manager in ECX.
 	void __fastcall UserNetworkCommandManager_AddCommand(void* manager, void* /*unusedEdx*/, const void* command, bool systemCommand, bool deferred)
@@ -623,7 +628,7 @@ namespace NC2Logic
 			return;
 		}
 
-		if (gGameStaticVars.networkWait != 0 && !systemCommand)
+		if (!OV_HAS_NETWORK || (gGameStaticVars.networkWait != 0 && !systemCommand))
 			return;
 
 		const auto offset = systemCommand ? NC2Layout::UserNetworkCommandManagerOffset::SystemQueueUnsigned : deferred ? NC2Layout::UserNetworkCommandManagerOffset::DeferredQueueUnsigned
