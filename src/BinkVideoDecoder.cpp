@@ -30,7 +30,7 @@ extern "C"
 }
 #pragma warning(pop)
 
-namespace NWindowsVideo
+namespace NVideo
 {
 	static void PlaybackWarning(const char* message)
 	{

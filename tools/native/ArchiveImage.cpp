@@ -5,7 +5,7 @@
 #include "X2DApplication.h"
 #include "X2DDisplay.h"
 #include "XMKeyManager.h"
-#include "WindowsVideoPlayer.h"
+#include "VideoPlayer.h"
 
 #include <string_view>
 
@@ -22,7 +22,7 @@ namespace
 		}
 	};
 
-	bool Present(NXSys2DApp::CApplication& app, NWindowsVideo::CVideoPlayer* video, int frameLimit)
+	bool Present(NXSys2DApp::CApplication& app, NVideo::CVideoPlayer* video, int frameLimit)
 	{
 		while (frameLimit != 0 && app.DoMessages())
 		{
@@ -106,7 +106,7 @@ bool RunVideo(const char* path, int frameLimit)
 	NXSys2DApp::CApplication app(control);
 	if (!app.StartUp())
 		return false;
-	NWindowsVideo::CVideoPlayer player;
+	NVideo::CVideoPlayer player;
 	if (!player.Open(path, true))
 		return false;
 	player.Start();

@@ -7,7 +7,7 @@
 #include <memory>
 #include <vector>
 
-namespace NWindowsVideo
+namespace NVideo
 {
 	class CVideoAudio
 	{
