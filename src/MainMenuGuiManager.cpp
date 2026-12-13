@@ -19,9 +19,7 @@
 #include "C2ObjectLayout.h"
 #include "C2RuntimeConstants.h"
 #include "C2SavegamesManager.h"
-#ifdef _WIN32
-#include "CDAudioManager.h"
-#endif
+#include "GameMusic.h"
 #include "FileCompressor.h"
 #if OV_HAS_NETWORK
 #include "FileTransferManager.h"
@@ -1372,7 +1370,7 @@ namespace NC2MainMenuGuiManager
 					// The original checks the music setting even for other game modes.
 
 					if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("music_mode") == 2)
-						NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_Add("music_mode", true, NCDAudioManager::CCDAudioManager::sTheObjectPtr != nullptr ? 3 : 1, nullptr);
+						NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_Add("music_mode", true, NGameMusic::Disc() ? 3 : 1, nullptr);
 
 					break;
 				}
