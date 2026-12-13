@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 #ifdef _WIN32
+#include <Windows.h>
 #include <direct.h>
 #include <fcntl.h>
 #include <io.h>

@@ -1,6 +1,12 @@
 #include "XTextEncoding.h"
 
+#ifdef _WIN32
 #include <Windows.h>
+#else
+#include <cerrno>
+#include <iconv.h>
+#endif
+#include <climits>
 #include <cstring>
 #include <limits>
 
@@ -9,6 +15,42 @@ namespace NXBasics
 	namespace
 	{
 		std::uint32_t legacyCodePage = 1252;
+
+#ifndef _WIN32
+		static_assert(sizeof(wchar_t) == 4, "Linux wide strings hold Unicode scalars");
+
+		std::wstring DecodeLegacy(const char* text)
+		{
+			// The engine uses Windows single-byte code pages 1250, 1251 and 1252.
+			const auto page = "CP" + std::to_string(legacyCodePage);
+			auto remaining = std::strlen(text);
+			std::wstring result(remaining, L'\0');
+			auto converter = iconv_open("WCHAR_T", page.c_str());
+			if (converter == (iconv_t)-1)
+				return {};
+
+			auto* input = const_cast<char*>(text);
+			auto* output = reinterpret_cast<char*>(result.data());
+			auto available = result.size() * sizeof(wchar_t);
+			while (iconv(converter, &input, &remaining, &output, &available) == static_cast<std::size_t>(-1))
+			{
+				if (errno != EILSEQ || remaining == 0 || available < sizeof(wchar_t))
+				{
+					iconv_close(converter);
+					return {};
+				}
+				// Windows preserves undefined CP125x bytes as their corresponding control codes.
+				const wchar_t value = static_cast<unsigned char>(*input++);
+				--remaining;
+				std::memcpy(output, &value, sizeof(value));
+				output += sizeof(value);
+				available -= sizeof(value);
+			}
+			iconv_close(converter);
+			result.resize(result.size() - available / sizeof(wchar_t));
+			return result;
+		}
+#endif
 	}
 
 	void Text_SetLegacyCodePage(std::uint32_t codePage)
@@ -66,7 +108,17 @@ namespace NXBasics
 		if (text == nullptr || *text == 0)
 			return true;
 
+#ifdef _WIN32
 		return MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text, -1, nullptr, 0) != 0;
+#else
+		while (*text)
+		{
+			const auto* start = text;
+			if (Utf8_Decode(text) == 0xFFFD && text - start == 1)
+				return false;
+		}
+		return true;
+#endif
 	}
 
 	std::string Text_FromWide(const wchar_t* text, std::size_t length)
@@ -74,6 +126,7 @@ namespace NXBasics
 		if (text == nullptr || length == 0 || length > INT_MAX)
 			return { };
 
+#ifdef _WIN32
 		const int count = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text, static_cast<int>(length), nullptr, 0, nullptr, nullptr);
 
 		if (count == 0)
@@ -81,7 +134,26 @@ namespace NXBasics
 
 		std::string result(count, '\0');
 		WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text, static_cast<int>(length), result.data(), count, nullptr, nullptr);
-
+#else
+		std::string result;
+		result.reserve(length);
+		for (std::size_t i = 0; i < length; ++i)
+		{
+			const auto value = static_cast<std::uint32_t>(text[i]);
+			if (value > 0x10FFFF || (value >= 0xD800 && value <= 0xDFFF))
+				return {};
+			if (value < 0x80)
+			{
+				result += static_cast<char>(value);
+				continue;
+			}
+			const int trailing = value < 0x800 ? 1 : value < 0x10000 ? 2 : 3;
+			const auto prefix = trailing == 1 ? 0xC0 : trailing == 2 ? 0xE0 : 0xF0;
+			result += static_cast<char>(prefix | (value >> (6 * trailing)));
+			for (int shift = (trailing - 1) * 6; shift >= 0; shift -= 6)
+				result += static_cast<char>(0x80 | ((value >> shift) & 0x3F));
+		}
+#endif
 		return result;
 	}
 
@@ -90,6 +162,7 @@ namespace NXBasics
 		if (text == nullptr || *text == 0)
 			return { };
 
+#ifdef _WIN32
 		const UINT page = Utf8_IsValid(text) ? CP_UTF8 : legacyCodePage;
 		const int count = MultiByteToWideChar(page, 0, text, -1, nullptr, 0);
 
@@ -99,6 +172,16 @@ namespace NXBasics
 		std::wstring result(count, L'\0');
 		MultiByteToWideChar(page, 0, text, -1, result.data(), count);
 		result.pop_back();
+#else
+		std::wstring result;
+		if (Utf8_IsValid(text))
+		{
+			while (*text)
+				result += static_cast<wchar_t>(Utf8_Decode(text));
+		}
+		else
+			result = DecodeLegacy(text);
+#endif
 
 		if (!result.empty() && result.front() == 0xFEFF)
 			result.erase(0, 1);
@@ -129,6 +212,7 @@ namespace NXBasics
 		if (character == 0 || character > 0x10FFFF || (character >= 0xD800 && character <= 0xDFFF))
 			return { };
 
+#ifdef _WIN32
 		wchar_t wide[2];
 
 		if (character < 0x10000)
@@ -142,6 +226,10 @@ namespace NXBasics
 		wide[1] = static_cast<wchar_t>(0xDC00 + (character & 0x3FF));
 
 		return Text_FromWide(wide, 2);
+#else
+		const auto wide = static_cast<wchar_t>(character);
+		return Text_FromWide(&wide, 1);
+#endif
 	}
 
 	std::size_t Utf8_PrefixBytes(const char* text, std::size_t capacity)
