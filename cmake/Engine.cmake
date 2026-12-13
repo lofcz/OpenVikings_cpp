@@ -257,6 +257,7 @@ target_sources(ov_engine PRIVATE
     src/MasterControlProgram_DisplayResolution.cpp
     src/MasterControlProgram_GameStartup.cpp
     src/MasterControlProgram_HardwareMouseCursor.cpp
+    src/MasterControlProgram_ProgressBar.cpp
     src/MasterControlProgram_PS_InGame.cpp
     src/MasterControlProgram_PS_MainMenu.cpp
     src/MasterControlProgram_PS_PreIngameFmv.cpp

@@ -177,6 +177,9 @@
     <ClCompile Include="src\MasterControlProgram_HardwareMouseCursor.cpp">
       <Filter>Application\Display</Filter>
     </ClCompile>
+    <ClCompile Include="src\MasterControlProgram_ProgressBar.cpp">
+      <Filter>Application\Display</Filter>
+    </ClCompile>
     <ClCompile Include="src\MasterControlProgram_PS_InGame.cpp">
       <Filter>Application\States</Filter>
     </ClCompile>

@@ -38,7 +38,11 @@ int main()
 	{
 		{
 			NMasterControlProgram::CMasterControlProgram game(control);
-			if (!game.IsReady() || game.System_ProgramState_StartUpSystem())
+			if (!game.IsReady())
+				return 1;
+			game.ProgressBar_Init(false);
+			game.ProgressBar_Update();
+			if (game.System_ProgramState_StartUpSystem())
 				return 1;
 		}
 		if (!Released())

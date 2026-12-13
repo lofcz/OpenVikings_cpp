@@ -101,6 +101,7 @@
     <ClCompile Include="src\MainMenuGuiManager_Screens.cpp" />
     <ClCompile Include="src\MasterControlProgram_DisplayResolution.cpp" />
     <ClCompile Include="src\MasterControlProgram_HardwareMouseCursor.cpp" />
+    <ClCompile Include="src\MasterControlProgram_ProgressBar.cpp" />
     <ClCompile Include="src\MasterControlProgram_PS_InGame.cpp" />
     <ClCompile Include="src\MasterControlProgram_PS_MainMenu.cpp" />
     <ClCompile Include="src\MasterControlProgram_PS_PreIngameFmv.cpp" />
