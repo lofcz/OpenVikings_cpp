@@ -2,6 +2,8 @@
 
 #ifdef _WIN32
 #include <Windows.h>
+#else
+union SDL_Event;
 #endif
 
 #include <cstddef>
@@ -58,6 +60,8 @@ namespace NXSysMouseManager
 #ifdef _WIN32
 		// Raw Input adapter; the original object layout and GUI message format remain unchanged.
 		void HandleRawMouseInput(HRAWINPUT input);
+#else
+		void HandleMouseEvent(const SDL_Event& event);
 #endif
 		// Timestamp of the GUI event most recently consumed by the desktop.
 		std::uint32_t GetInputMessageTime() const;
@@ -101,11 +105,13 @@ namespace NXSysMouseManager
 	  private:
 		using TMousePositionOverrideCallback = bool(__cdecl*)();
 
+#ifdef _WIN32
 		// Original function: FUN_004793c2
 		void l_UpdateMouseState();
 
 		// Original function: FUN_004794eb
 		void l_UpdateMouseButtonState();
+#endif
 
 		// Original function: FUN_0047956d
 		void l_UpdateWindowsMouseState();

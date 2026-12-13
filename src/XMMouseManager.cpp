@@ -6,7 +6,12 @@
 #include "XNumericConstants.h"
 #include "XSystemMouseCursor.h"
 
+#include "platform/Clock.h"
+#ifdef _WIN32
 #include <Windows.h>
+#else
+#include <SDL3/SDL.h>
+#endif
 
 #include <algorithm>
 #include <cstdint>
@@ -20,6 +25,7 @@ namespace NXSysMouseManager
 		// Modern input state lives outside the original 0x54-byte mouse-manager layout.
 		struct SRawMouseState
 		{
+#ifdef _WIN32
 			bool registered = false;
 			std::uint32_t deltaX = 0;
 			std::uint32_t deltaY = 0;
@@ -28,6 +34,12 @@ namespace NXSysMouseManager
 			POINT absolutePosition{ };
 			bool cursorPositionValid = false;
 			POINT cursorPosition{ };
+#else
+			bool active = true;
+			// Align SDL event times with the engine clock once, preserving queue latency.
+			std::uint32_t clockOrigin = NRemaster::Platform::Milliseconds() - static_cast<std::uint32_t>(SDL_GetTicks());
+			float deltaX = 0, deltaY = 0, wheel = 0;
+#endif
 			bool buttonMessageTimeValid = false;
 			std::uint32_t buttonMessageTime = 0;
 			bool pendingMessageTimeValid = false;
@@ -36,6 +48,7 @@ namespace NXSysMouseManager
 
 		SRawMouseState gRawMouse;
 
+#ifdef _WIN32
 		bool HasMouseFocus()
 		{
 			const auto* application = NXSys2DApp::CApplication::sTheObjectPtr;
@@ -59,6 +72,13 @@ namespace NXSysMouseManager
 			gRawMouse.cursorPositionValid = false;
 			gRawMouse.pendingMessageTimeValid = false;
 		}
+#else
+		bool MayConstrainCursor()
+		{
+			const auto* app = NXSys2DApp::CApplication::sTheObjectPtr;
+			return gRawMouse.active && app && app->IsMouseCaptureAllowed();
+		}
+#endif
 	}
 
 	// Original function: FUN_00403014.
@@ -81,13 +101,14 @@ namespace NXSysMouseManager
 		std::memset(this, 0, sizeof(*this));
 
 		gRawMouse = { };
+#ifdef _WIN32
 		const RAWINPUTDEVICE device{ 1, 0x02, 0, NXSys2DApp::CApplication::sTheObjectPtr->GetWindowHandle() };
 		// Foreground delivery only; keep ordinary button and wheel messages enabled.
 		gRawMouse.registered = RegisterRawInputDevices(&device, 1, sizeof(device)) != FALSE;
 
 		if (!gRawMouse.registered)
 			OutputDebugStringA("OpenVikings: raw mouse registration failed; using cursor-position fallback.\n");
-
+#endif
 		mHideSystemMouseCursorWhenFullscreen = false;
 		ResetWindowsMouseState();
 	}
@@ -95,6 +116,7 @@ namespace NXSysMouseManager
 	// Original function: FUN_00479323
 	CMouseManager::~CMouseManager()
 	{
+#ifdef _WIN32
 		if (gRawMouse.registered)
 		{
 			const RAWINPUTDEVICE device{ 1, 0x02, RIDEV_REMOVE, nullptr };
@@ -104,13 +126,18 @@ namespace NXSysMouseManager
 		gRawMouse = { };
 
 		ClipCursor(nullptr);
-
+#else
+		gRawMouse.active = false;
+		l_UpdateWindowsMouseState();
+		gRawMouse = {};
+#endif
 		NXSysMisc::XWS_SystemMouseCursor_SetNormal();
 		NXSysMisc::XWS_SystemMouseCursor_Show();
 
 		sTheObjectPtr = nullptr;
 	}
 
+#ifdef _WIN32
 	// Original function: FUN_00479357
 	void CMouseManager::UpdateMouseState()
 	{
@@ -270,25 +297,6 @@ namespace NXSysMouseManager
 		l_SetState_Total(leftButton, middleButton, rightButton, mMouseX, mMouseY, 0, 0, 0);
 	}
 
-	// Original function: FUN_0047953d
-	void CMouseManager::ResetWindowsMouseState()
-	{
-		l_UpdateWindowsMouseState();
-
-		NXSys2DApp::CApplication* application = NXSys2DApp::CApplication::sTheObjectPtr;
-
-		if (MayConstrainCursor() && application->IsFullscreen() && mHideSystemMouseCursorWhenFullscreen)
-		{
-			NXSysMisc::XWS_SystemMouseCursor_Hide();
-		}
-		else
-		{
-			NXSysMisc::XWS_SystemMouseCursor_Show();
-		}
-
-		NXSysMisc::XWS_SystemMouseCursor_Reset();
-	}
-
 	// Original function: FUN_0047956d
 	void CMouseManager::l_UpdateWindowsMouseState()
 	{
@@ -355,16 +363,172 @@ namespace NXSysMouseManager
 
 		ClipCursor(nullptr);
 	}
+#else
+	// SDL dispatch owns the input stream. Polling the final button state here
+	// would apply queued transitions before their coordinates and timestamps.
+	void CMouseManager::UpdateMouseState()
+	{
+		l_UpdateWindowsMouseState();
+	}
+
+	void CMouseManager::HandleMouseEvent(const SDL_Event& event)
+	{
+		if (!gRawMouse.active)
+			return;
+
+		const auto* app = NXSys2DApp::CApplication::sTheObjectPtr;
+		const auto* display = app ? app->GetDisplay() : nullptr;
+		const auto position = [&](float x, float y) {
+			SDL_Point point{ static_cast<int>(x), static_cast<int>(y) };
+			if (display)
+				point = display->ScreenToGame(point);
+			l_SetState_Position(point.x, point.y);
+		};
+		const bool relative = mPositionCallback && mPositionCallback();
+		switch (event.type)
+		{
+			case SDL_EVENT_MOUSE_MOTION:
+				if (relative)
+				{
+					gRawMouse.deltaX += event.motion.xrel;
+					gRawMouse.deltaY += event.motion.yrel;
+					const auto dx = static_cast<int>(gRawMouse.deltaX);
+					const auto dy = static_cast<int>(gRawMouse.deltaY);
+					gRawMouse.deltaX -= dx;
+					gRawMouse.deltaY -= dy;
+					l_SetState_Total(mLeftButton, mMiddleButton, mRightButton, mMouseX, mMouseY, dx, dy, 0);
+				}
+				else
+					position(event.motion.x, event.motion.y);
+				break;
+			case SDL_EVENT_MOUSE_BUTTON_DOWN:
+			case SDL_EVENT_MOUSE_BUTTON_UP:
+			{
+				if (!relative)
+					position(event.button.x, event.button.y);
+				const auto button = event.button.button;
+				const bool down = event.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+				const auto ticks = event.button.timestamp ? SDL_NS_TO_MS(event.button.timestamp) : SDL_GetTicks();
+				gRawMouse.buttonMessageTime = gRawMouse.clockOrigin + static_cast<std::uint32_t>(ticks);
+				gRawMouse.buttonMessageTimeValid = true;
+				UpdateMouseButtonState(button == SDL_BUTTON_LEFT ? down : mLeftButton,
+				                       button == SDL_BUTTON_MIDDLE ? down : mMiddleButton,
+				                       button == SDL_BUTTON_RIGHT ? down : mRightButton);
+				break;
+			}
+			case SDL_EVENT_MOUSE_WHEEL:
+			{
+				// Preserve sub-detent motion from high-resolution wheels and trackpads.
+				const float scale = event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -120.f : 120.f;
+				gRawMouse.wheel += event.wheel.y * scale;
+				const auto delta = static_cast<int>(gRawMouse.wheel);
+				gRawMouse.wheel -= delta;
+				UpdateMouseWheelState(delta);
+				break;
+			}
+		}
+	}
+
+	void CMouseManager::UpdateMouseWheelState(int wheelDelta)
+	{
+		l_SetState_Wheel(wheelDelta);
+	}
+
+	void CMouseManager::UpdateMouseButtonState(bool leftButton, bool middleButton, bool rightButton)
+	{
+		if (!gRawMouse.buttonMessageTimeValid)
+			gRawMouse.buttonMessageTime = NRemaster::Platform::Milliseconds();
+		gRawMouse.buttonMessageTimeValid = true;
+		gRawMouse.pendingMessageTimeValid = true;
+		l_SetState_Total(leftButton, middleButton, rightButton, mMouseX, mMouseY, 0, 0, 0);
+		gRawMouse.buttonMessageTimeValid = false;
+	}
+
+	void CMouseManager::l_UpdateWindowsMouseState()
+	{
+		const auto* app = NXSys2DApp::CApplication::sTheObjectPtr;
+		auto* window = app ? app->GetWindowHandle() : nullptr;
+		if (!window)
+			return;
+
+		const auto* display = app->GetDisplay();
+		const bool focused = MayConstrainCursor() && display;
+		const bool relative = focused && mPositionCallback && mPositionCallback();
+		if (relative != mDirectInputCursorLocked)
+		{
+			gRawMouse.deltaX = gRawMouse.deltaY = 0;
+			if (SDL_SetWindowRelativeMouseMode(window, relative))
+			{
+				mDirectInputCursorLocked = relative;
+				if (!relative && focused)
+				{
+					const auto point = display->GameToScreen({ mMouseX, mMouseY });
+					SDL_WarpMouseInWindow(window, point.x, point.y);
+				}
+			}
+		}
+
+		SDL_Rect area{};
+		if (focused && (app->IsFullscreen() || mMouseAreaEnabled))
+		{
+			area = display->GetPresentationRectangle();
+			if (mMouseAreaEnabled)
+			{
+				const auto first = display->GameToScreen({ mMouseAreaX, mMouseAreaY });
+				const auto last = display->GameToScreen({ mMouseAreaX + mMouseAreaWidth, mMouseAreaY + mMouseAreaHeight });
+				const SDL_Rect bounds{ first.x, first.y, last.x - first.x, last.y - first.y };
+				SDL_Rect clipped{};
+				area = SDL_GetRectIntersection(&area, &bounds, &clipped) ? clipped : SDL_Rect{};
+			}
+		}
+		const auto* previous = SDL_GetWindowMouseRect(window);
+		if (SDL_RectEmpty(&area))
+		{
+			if (previous)
+				SDL_SetWindowMouseRect(window, nullptr);
+		}
+		else if (!previous || !SDL_RectsEqual(previous, &area))
+			SDL_SetWindowMouseRect(window, &area);
+	}
+#endif
+	// Original function: FUN_0047953d
+	void CMouseManager::ResetWindowsMouseState()
+	{
+		l_UpdateWindowsMouseState();
+
+		NXSys2DApp::CApplication* application = NXSys2DApp::CApplication::sTheObjectPtr;
+
+		if (MayConstrainCursor() && application->IsFullscreen() && mHideSystemMouseCursorWhenFullscreen)
+		{
+			NXSysMisc::XWS_SystemMouseCursor_Hide();
+		}
+		else
+		{
+			NXSysMisc::XWS_SystemMouseCursor_Show();
+		}
+
+		NXSysMisc::XWS_SystemMouseCursor_Reset();
+	}
 
 	// Original function: FUN_0047969a
 	void CMouseManager::Callback_WindowActivationChanged(bool active)
 	{
+#ifdef _WIN32
 		ClearRawMovement();
+#else
+		gRawMouse.active = active;
+		gRawMouse.deltaX = gRawMouse.deltaY = gRawMouse.wheel = 0;
+		gRawMouse.pendingMessageTimeValid = false;
+#endif
 
 		if (!active)
 		{
+#ifdef _WIN32
 			ClipCursor(nullptr);
 			mDirectInputCursorLocked = false;
+#else
+			l_UpdateWindowsMouseState();
+#endif
 			mAccumulatedDeltaX = mAccumulatedDeltaY = mAccumulatedWheelDelta = 0;
 			mPreviousLeftButtonClickTime = 0;
 			mLeftButtonPressed = mMiddleButtonPressed = mRightButtonPressed = mLeftButtonDoubleClicked = false;
@@ -381,8 +545,11 @@ namespace NXSysMouseManager
 	void CMouseManager::Callback_FullscreenToggled(bool fullscreen)
 	{
 		(void)fullscreen;
-
+#ifdef _WIN32
 		l_UpdateWindowsMouseState();
+#else
+		ResetWindowsMouseState();
+#endif
 	}
 
 	// Original function: FUN_004796b7
@@ -424,7 +591,7 @@ namespace NXSysMouseManager
 
 			mLeftButton = leftButton;
 			mStateChanged = true;
-			mLastStateChangeTime = timeGetTime();
+			mLastStateChangeTime = NRemaster::Platform::Milliseconds();
 		}
 
 		if (mMiddleButton != middleButton)
@@ -440,7 +607,7 @@ namespace NXSysMouseManager
 
 			mMiddleButton = middleButton;
 			mStateChanged = true;
-			mLastStateChangeTime = timeGetTime();
+			mLastStateChangeTime = NRemaster::Platform::Milliseconds();
 		}
 
 		if (mRightButton != rightButton)
@@ -456,7 +623,7 @@ namespace NXSysMouseManager
 
 			mRightButton = rightButton;
 			mStateChanged = true;
-			mLastStateChangeTime = timeGetTime();
+			mLastStateChangeTime = NRemaster::Platform::Milliseconds();
 		}
 
 		if (mPositionCallback != nullptr && mPositionCallback())
@@ -465,7 +632,7 @@ namespace NXSysMouseManager
 			{
 				mPositionChanged = true;
 				mStateChanged = true;
-				mLastStateChangeTime = timeGetTime();
+				mLastStateChangeTime = NRemaster::Platform::Milliseconds();
 			}
 		}
 		else if (mMouseX != mouseX || mMouseY != mouseY)
@@ -484,7 +651,7 @@ namespace NXSysMouseManager
 			}
 
 			mStateChanged = true;
-			mLastStateChangeTime = timeGetTime();
+			mLastStateChangeTime = NRemaster::Platform::Milliseconds();
 		}
 
 		if (mPositionChanged && mPreviousLeftButtonClickTime != 0)
@@ -497,14 +664,14 @@ namespace NXSysMouseManager
 
 		if (newLeftButtonPress)
 		{
-			const std::uint32_t currentTime = gRawMouse.buttonMessageTimeValid ? gRawMouse.buttonMessageTime : timeGetTime();
+			const std::uint32_t currentTime = gRawMouse.buttonMessageTimeValid ? gRawMouse.buttonMessageTime : NRemaster::Platform::Milliseconds();
 
 			if (currentTime - mPreviousLeftButtonClickTime < 400)
 			{
 				mPreviousLeftButtonClickTime = 0;
 				mLeftButtonDoubleClicked = true;
 				mStateChanged = true;
-				mLastStateChangeTime = timeGetTime();
+				mLastStateChangeTime = NRemaster::Platform::Milliseconds();
 			}
 			else
 			{
@@ -517,7 +684,7 @@ namespace NXSysMouseManager
 		if (wheelDelta != 0)
 		{
 			mStateChanged = true;
-			mLastStateChangeTime = timeGetTime();
+			mLastStateChangeTime = NRemaster::Platform::Milliseconds();
 		}
 	}
 
@@ -533,7 +700,7 @@ namespace NXSysMouseManager
 		}
 
 		mStateChanged = false;
-		gRawMouse.inputMessageTime = gRawMouse.pendingMessageTimeValid ? gRawMouse.buttonMessageTime : timeGetTime();
+		gRawMouse.inputMessageTime = gRawMouse.pendingMessageTimeValid ? gRawMouse.buttonMessageTime : NRemaster::Platform::Milliseconds();
 		gRawMouse.pendingMessageTimeValid = false;
 
 		mouseMessage.mouseX = mMouseX;
