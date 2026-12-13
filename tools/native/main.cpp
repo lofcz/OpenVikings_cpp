@@ -80,21 +80,16 @@ int main(int argc, char** argv)
 		return Usage(argv[0]);
 
 	using Surface = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>;
-	Surface source(nullptr, SDL_DestroySurface);
 #ifdef OV_ENGINE_ASSETS
-	ArchiveImage image;
 	if (archive)
 	{
-		if (!image.Load(archive, path))
-		{
-			std::fprintf(stderr, "Cannot load game image from %s\n", archive);
-			return 1;
-		}
-		source.reset(SDL_CreateSurfaceFrom(image.width, image.height, SDL_PIXELFORMAT_XRGB8888, image.pixels.data(), image.width * 4));
+		if (RunArchiveImage(archive, path, limit))
+			return 0;
+		std::fprintf(stderr, "Cannot load game image from %s\n", archive);
+		return 1;
 	}
-	else
 #endif
-		source.reset(SDL_LoadBMP(path));
+	Surface source(SDL_LoadBMP(path), SDL_DestroySurface);
 	Surface bitmap(source ? SDL_ConvertSurface(source.get(), SDL_PIXELFORMAT_XRGB8888) : nullptr, SDL_DestroySurface);
 	if (!bitmap)
 	{

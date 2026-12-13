@@ -2,7 +2,9 @@
 #include "XBitmap.h"
 #include "XFileAccess.h"
 #include "XPicture.h"
-#include "XSystemManager.h"
+#include "X2DApplication.h"
+#include "X2DDisplay.h"
+#include "XMKeyManager.h"
 
 #include <string_view>
 
@@ -20,10 +22,11 @@ namespace
 	};
 }
 
-bool ArchiveImage::Load(const char* archive, const char* entry)
+bool RunArchiveImage(const char* archive, const char* entry, int frameLimit)
 {
 	using namespace NXBasics;
-	CXBSystemManager system;
+	NXSys2DApp::SApplicationControl control;
+	NXSys2DApp::CApplication app(control);
 	if (std::strlen(archive) >= 260 || !CFile(archive, false).OpenForReading(false, false))
 		return false;
 
@@ -53,11 +56,32 @@ bool ArchiveImage::Load(const char* archive, const char* entry)
 		return false;
 
 	CPicture picture(entry);
-	const auto& bitmap = *picture.GetBitmap();
-	width = bitmap.GetRectangle().width;
-	height = bitmap.GetRectangle().height;
-	pixels.resize(static_cast<std::size_t>(width) * height);
-	bitmap.BlitToFrame(pixels.data(), width, height, 0, 0);
-	std::printf("Loaded %s (%dx%d) from %s\n", entry, width, height, archive);
+	auto* bitmap = picture.GetBitmap();
+	const auto& bounds = bitmap->GetRectangle();
+	if (!NXSys2DApp::CDisplay::IsSupportedMode(bounds.width, bounds.height, 32))
+		return false;
+
+	app.screenWidth = bounds.width;
+	app.screenHeight = bounds.height;
+	if (!app.StartUp())
+	{
+		std::fprintf(stderr, "SDL startup failed: %s\n", SDL_GetError());
+		return false;
+	}
+
+	app.BitmapToScreen(bitmap, 0, 0);
+	std::printf("Loaded %s (%dx%d) from %s\n", entry, bounds.width, bounds.height, archive);
+	while (frameLimit != 0 && app.DoMessages())
+	{
+		NXSysKeyManager::SKeyMessage message{};
+		while (NXSysKeyManager::CKeyManager::sTheObjectPtr->GetKey(message))
+			if (message.keyCode == 27)
+				return true;
+		app.UpdateDisplay();
+		if (frameLimit > 0)
+			--frameLimit;
+		if (SDL_GetWindowFlags(app.GetWindowHandle()) & SDL_WINDOW_MINIMIZED)
+			SDL_WaitEventTimeout(nullptr, 100);
+	}
 	return true;
 }
