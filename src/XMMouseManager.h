@@ -95,6 +95,11 @@ namespace NXSysMouseManager
 
 		bool IsAnyButtonDown() const;
 
+		bool IsPositionOverridden() const
+		{
+			return mPositionCallback && mPositionCallback();
+		}
+
 		void SetPositionOverrideCallback(bool(__cdecl* callback)()) noexcept
 		{
 			mPositionCallback = callback;

@@ -573,10 +573,7 @@ namespace NC2InGameGuiWorldElement
 			if (Read<std::uint8_t>(element, NC2Layout::WorldGuiElementOffset::InputEnabledFlag) == 0)
 				return true;
 
-			const auto* mouse = NXSysMouseManager::CMouseManager::sTheObjectPtr;
-			const auto callback = Read<bool(__cdecl*)()>(mouse, NC2Layout::MouseManagerOffset::PositionOverrideCallback);
-
-			if (callback != nullptr && callback())
+			if (NXSysMouseManager::CMouseManager::sTheObjectPtr->IsPositionOverridden())
 			{
 				const auto speed = NInGameGuiManager::CInGameGuiManager::sTheObjectPtr->Options_ScrollSpeed_GetInPixelPerSecond();
 				NC2E2::DE_SetWantedPositionAddDeltaPixelPoint(display, static_cast<std::int32_t>(speed * param2) / 300, static_cast<std::int32_t>(speed * param3) / 300);

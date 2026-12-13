@@ -36,7 +36,7 @@ namespace NMasterControlProgram
 		System = -1,
 		Normal,
 		Pressed,
-		Right
+		PositionOverride
 	};
 
 	class CMasterControlProgram
@@ -71,6 +71,8 @@ namespace NMasterControlProgram
 
 		// Original function: FUN_00401750
 		void HardwareMouseCursor_ReSet();
+
+		void HardwareMouseCursor_Update(bool enabled);
 
 		// Original function: FUN_004017a7
 		void DisplayResolution_SetDirectly(std::int32_t width, std::int32_t height, std::uint32_t depth, bool updateStoredResolution, bool saveOptions, bool applicationFlag);

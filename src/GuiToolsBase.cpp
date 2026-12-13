@@ -21,6 +21,7 @@
 #include "XUnicodeFont.h"
 #include "XTextEncoding.h"
 #include "XGuiDesktop.h"
+#include "XMMouseManager.h"
 #include "XPaletteAccess.h"
 #include "XPicture.h"
 #include "XPictureAccess.h"
@@ -113,6 +114,21 @@ namespace NC2GuiToolsBase
 		{
 			NXBasics::BobManager_PrintBob(resources.windowBobManager, icon, bitmap, x, y, resources.backgroundPalette);
 		}
+	}
+
+	void DrawTool_DrawSoftwareCursor(NXBasics::CBitmap* bitmap, std::int32_t x, std::int32_t y)
+	{
+		const auto* mouse = NXSysMouseManager::CMouseManager::sTheObjectPtr;
+		// The first query may replace the callback. Both original GUI paths query it again.
+		mouse->IsPositionOverridden();
+		auto graphic = SwitchIds::SoftwareMouseGraphic::NormalUnsigned;
+		if (mouse->IsPositionOverridden())
+			graphic = SwitchIds::SoftwareMouseGraphic::PositionOverrideUnsigned;
+		else if (mouse->IsLeftButtonDown())
+			graphic = SwitchIds::SoftwareMouseGraphic::LeftButtonDownUnsigned;
+
+		const auto& resources = CGuiBaseDataManager::mStaticVars.resources;
+		NXBasics::BobManager_PrintBob(resources.windowBobManager, graphic, bitmap, x, y, resources.iconsLeftPalette);
 	}
 
 	// Original function: FUN_004e2376.

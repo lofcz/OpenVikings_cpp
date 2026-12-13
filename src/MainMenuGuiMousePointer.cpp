@@ -5,13 +5,9 @@
 #include "GuiToolsBase.h"
 #include "MasterControlProgram.h"
 #include "MasterPropertyManager.h"
-#include "SwitchIdentifiers.h"
 #include "XBitmap.h"
-#include "XBobRendering.h"
 #include "XFontMetrics.h"
 #include "XGuiDesktop.h"
-#include "XMMouseManager.h"
-
 
 namespace NC2MainMenuGuiManager
 {
@@ -29,30 +25,11 @@ namespace NC2MainMenuGuiManager
 		point[1] += rectangle.height;
 	}
 
-	// Original function: FUN_004dae69; preserve repeated mouse callback evaluation in software mode.
+	// Original function: FUN_004dae69
 	void __fastcall GuiManagerMousePointer_DrawMouse(void* pointer, void*, NXBasics::CBitmap* bitmap, const std::int32_t* mousePoint)
 	{
-		auto* property = NMasterPropertyManager::CPropertyManager::sTheObjectPtr;
-		const bool software = property->Property_DoesExists("gui_mouse_software") && property->Property_GetIntegerValue("gui_mouse_software") != 0;
-		auto* control = NMasterControlProgram::CMasterControlProgram::sTheObjectPtr;
-		auto* mouse = NXSysMouseManager::CMouseManager::sTheObjectPtr;
-		using TMouseCallback = bool(__cdecl*)();
-
-		if (software)
-		{
-			if (Read<std::uint8_t>(control, NC2Layout::MasterControlOffset::HardwareMouseCursorEnabled))
-				control->HardwareMouseCursor_Disable();
-		}
-		else
-		{
-			if (!Read<std::uint8_t>(control, NC2Layout::MasterControlOffset::HardwareMouseCursorEnabled))
-				control->HardwareMouseCursor_Enable();
-
-			const auto callback = Read<TMouseCallback>(mouse, NC2Layout::MouseManagerOffset::PositionOverrideCallback);
-			const auto mode = callback != nullptr && callback() ? 2 : Read<std::uint8_t>(mouse, NC2Layout::MouseManagerOffset::LeftButtonDown) ? 1
-			                                                                                                                                   : 0;
-			control->HardwareMouseCursor_SetMode(static_cast<NMasterControlProgram::TMouseCursorModes>(mode));
-		}
+		const bool software = NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("gui_mouse_software") != 0;
+		NMasterControlProgram::CMasterControlProgram::sTheObjectPtr->HardwareMouseCursor_Update(!software);
 
 		std::int32_t point[2]{ mousePoint[0], mousePoint[1] + 20 };
 		auto* element = NXBaseGui::CDesktop::sTheObjectPtr->Element_GetUnderMousePtr();
@@ -85,18 +62,7 @@ namespace NC2MainMenuGuiManager
 		}
 
 		if (software)
-		{
-			auto callback = Read<TMouseCallback>(mouse, NC2Layout::MouseManagerOffset::PositionOverrideCallback);
-
-			if (callback != nullptr)
-				callback();
-
-			callback = Read<TMouseCallback>(mouse, NC2Layout::MouseManagerOffset::PositionOverrideCallback);
-			const auto graphic = callback != nullptr && callback() ? SwitchIds::SoftwareMouseGraphic::PositionOverrideUnsigned : Read<std::uint8_t>(mouse, NC2Layout::MouseManagerOffset::LeftButtonDown) ? SwitchIds::SoftwareMouseGraphic::LeftButtonDownUnsigned
-			                                                                                                                                                                                              : SwitchIds::SoftwareMouseGraphic::NormalUnsigned;
-			const auto& resources = NC2GuiToolsBase::CGuiBaseDataManager::mStaticVars.resources;
-			NXBasics::BobManager_PrintBob(resources.windowBobManager, graphic, bitmap, mousePoint[0], mousePoint[1], resources.iconsLeftPalette);
-		}
+			NC2GuiToolsBase::DrawTool_DrawSoftwareCursor(bitmap, mousePoint[0], mousePoint[1]);
 	}
 }
 

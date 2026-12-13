@@ -62,6 +62,7 @@ namespace
 		Check(read() == 0x002 && message.wheelDelta == -60);
 
 		mouse.SetPositionOverrideCallback([] { return true; });
+		Check(mouse.IsPositionOverridden());
 		event = {};
 		event.type = SDL_EVENT_MOUSE_MOTION;
 		event.motion.xrel = 2.5f;
@@ -71,6 +72,7 @@ namespace
 		Check(read() == 0x001 && message.deltaX == 5 && message.deltaY == -7);
 		Check(message.mouseX == 24 && message.mouseY == 17);
 		mouse.SetPositionOverrideCallback(nullptr);
+		Check(!mouse.IsPositionOverridden());
 		event.motion.x = 14;
 		event.motion.y = 40;
 		mouse.HandleMouseEvent(event);

@@ -121,7 +121,7 @@ namespace NXSysMouseManager
 			return;
 		}
 
-		const bool stopped = mPositionCallback != nullptr && mPositionCallback();
+		const bool stopped = IsPositionOverridden();
 		const auto& mouse = raw.data.mouse;
 		LONG deltaX = mouse.lLastX, deltaY = mouse.lLastY;
 
@@ -202,7 +202,7 @@ namespace NXSysMouseManager
 		const int fallbackDeltaX = gRawMouse.cursorPositionValid ? cursorPosition.x - gRawMouse.cursorPosition.x : 0;
 		const int fallbackDeltaY = gRawMouse.cursorPositionValid ? cursorPosition.y - gRawMouse.cursorPosition.y : 0;
 
-		const bool stopped = mPositionCallback != nullptr && mPositionCallback();
+		const bool stopped = IsPositionOverridden();
 
 		if (stopped)
 		{
@@ -248,7 +248,7 @@ namespace NXSysMouseManager
 			return;
 		}
 
-		if (mPositionCallback != nullptr && mPositionCallback() && !gRawMouse.absolutePositionValid)
+		if (IsPositionOverridden() && !gRawMouse.absolutePositionValid)
 		{
 			const POINT cursor = display->GameToScreen({ mMouseX, mMouseY });
 			const int cursorX = cursor.x;

@@ -122,7 +122,7 @@ namespace NXSysMouseManager
 		updateButton(middleButton, mMiddleButton, mMiddleButtonPressed, mMiddleButtonReleased);
 		updateButton(rightButton, mRightButton, mRightButtonPressed, mRightButtonReleased);
 
-		if (mPositionCallback != nullptr && mPositionCallback())
+		if (IsPositionOverridden())
 		{
 			if (deltaX != 0 || deltaY != 0)
 			{

@@ -29,7 +29,6 @@
 #include "XCrtFileAccess.h"
 #include "XFontMetrics.h"
 #include "XGuiDesktop.h"
-#include "XMMouseManager.h"
 #include <cstring>
 
 namespace NC2InGameGuiManager
@@ -176,30 +175,13 @@ namespace NC2InGameGuiManager
 		}
 	}
 
-	// Original function: FUN_004bb8fc; complete Windows tooltip and hardware/software cursor dispatch.
+	// Original function: FUN_004bb8fc
 	void __fastcall GuiManagerMousePointer_DrawMouse(void* pointer, void*, NXBasics::CBitmap* bitmap, const std::int32_t* mousePoint)
 	{
 		auto* manager = NInGameGuiManager::CInGameGuiManager::sTheObjectPtr;
 		auto* input = NC2InGameGuiInputManager::gInputManager;
-		auto* mouse = NXSysMouseManager::CMouseManager::sTheObjectPtr;
-		auto* control = NMasterControlProgram::CMasterControlProgram::sTheObjectPtr;
-		using TMouseCallback = bool(__cdecl*)();
 		const bool software = Read<std::uint8_t>(manager, NC2Layout::InGameGuiManagerOffset::SoftwareMouse) != 0;
-
-		if (!software)
-		{
-			if (Read<std::uint8_t>(control, NC2Layout::MasterControlOffset::HardwareMouseCursorEnabled) == 0)
-				control->HardwareMouseCursor_Enable();
-
-			const auto callback = Read<TMouseCallback>(mouse, NC2Layout::MouseManagerOffset::PositionOverrideCallback);
-			const auto mode = callback != nullptr && callback() ? 2 : Read<std::uint8_t>(mouse, NC2Layout::MouseManagerOffset::LeftButtonDown) != 0 ? 1
-			                                                                                                                                        : 0;
-			control->HardwareMouseCursor_SetMode(static_cast<NMasterControlProgram::TMouseCursorModes>(mode));
-		}
-		else if (Read<std::uint8_t>(control, NC2Layout::MasterControlOffset::HardwareMouseCursorEnabled) != 0)
-		{
-			control->HardwareMouseCursor_Disable();
-		}
+		NMasterControlProgram::CMasterControlProgram::sTheObjectPtr->HardwareMouseCursor_Update(!software);
 
 		std::int32_t point[2]{ mousePoint[0], mousePoint[1] + 20 };
 		auto* underMouse = NXBaseGui::CDesktop::sTheObjectPtr->Element_GetUnderMousePtr();
@@ -391,19 +373,7 @@ namespace NC2InGameGuiManager
 		}
 
 		if (software)
-		{
-			// Windows reloads the callback after the first call; it may have replaced itself.
-			auto callback = Read<TMouseCallback>(mouse, NC2Layout::MouseManagerOffset::PositionOverrideCallback);
-
-			if (callback != nullptr)
-				callback();
-
-			callback = Read<TMouseCallback>(mouse, NC2Layout::MouseManagerOffset::PositionOverrideCallback);
-			const auto bob = callback != nullptr && callback() ? SwitchIds::SoftwareMouseGraphic::PositionOverrideUnsigned : Read<std::uint8_t>(mouse, NC2Layout::MouseManagerOffset::LeftButtonDown) != 0 ? SwitchIds::SoftwareMouseGraphic::LeftButtonDownUnsigned
-			                                                                                                                                                                                               : SwitchIds::SoftwareMouseGraphic::NormalUnsigned;
-			auto& resources = NC2GuiToolsBase::CGuiBaseDataManager::mStaticVars.resources;
-			NXBasics::BobManager_PrintBob(resources.windowBobManager, bob, bitmap, mousePoint[0], mousePoint[1], resources.iconsLeftPalette);
-		}
+			NC2GuiToolsBase::DrawTool_DrawSoftwareCursor(bitmap, mousePoint[0], mousePoint[1]);
 	}
 
 	static void* __fastcall GuiManagerMousePointer_Delete(void* pointer, void*, std::uint32_t flags);

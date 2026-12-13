@@ -70,7 +70,7 @@ namespace NXSysMouseManager
 				point = display->ScreenToGame(point);
 			l_SetState_Position(point.x, point.y);
 		};
-		const bool relative = mPositionCallback && mPositionCallback();
+		const bool relative = IsPositionOverridden();
 		switch (event.type)
 		{
 			case SDL_EVENT_MOUSE_MOTION:
@@ -134,7 +134,7 @@ namespace NXSysMouseManager
 
 		const auto* display = app->GetDisplay();
 		const bool focused = MayConstrainCursor() && display;
-		const bool relative = focused && mPositionCallback && mPositionCallback();
+		const bool relative = focused && IsPositionOverridden();
 		if (relative != mCursorLocked)
 		{
 			input.deltaX = input.deltaY = 0;
