@@ -1,18 +1,18 @@
 #include "RemasterLog.h"
 #include "XCrtFileAccess.h"
+#include "platform/LocalTime.h"
 
 #include <array>
 #include <atomic>
 #include <condition_variable>
 #include <cstdarg>
 #include <cstdio>
-#include <cstring>
-#include "platform/LocalTime.h"
 #include <deque>
 #include <filesystem>
 #include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
 #ifdef _WIN32
 #include <io.h>
 #include <Windows.h>
@@ -22,7 +22,7 @@
 
 namespace NRemaster::Logging
 {
-	unsigned long ProcessId()
+	unsigned long ProcessId() noexcept
 	{
 #ifdef _WIN32
 		return GetCurrentProcessId();
@@ -31,7 +31,7 @@ namespace NRemaster::Logging
 #endif
 	}
 
-	void ReportError(const char* message)
+	void ReportError(const char* message) noexcept
 	{
 #ifdef _WIN32
 		OutputDebugStringA(message);
@@ -86,7 +86,7 @@ namespace NRemaster::Logging
 			std::atomic<std::uint32_t> categories{ 0 };
 			std::mutex mutex;
 			std::condition_variable ready;
-			// Opt-in diagnostics retain every accepted entry; there is no overflow/drop policy.
+			// The writer drains accepted records in sequence order at shutdown.
 			std::deque<SRecord> queue;
 			std::filesystem::path directory;
 			STimestamp started{ };
@@ -216,11 +216,7 @@ namespace NRemaster::Logging
 					std::deque<SRecord> batch;
 					{
 						std::unique_lock<std::mutex> lock(log.mutex);
-						log.ready.wait(lock, [&]
-						               {
-
-							               return !log.accepting || !log.queue.empty();
-						               });
+						log.ready.wait(lock, [&] { return !log.accepting || !log.queue.empty(); });
 
 						if (log.queue.empty() && !log.accepting)
 							break;
@@ -267,6 +263,8 @@ namespace NRemaster::Logging
 					std::lock_guard<std::mutex> lock(log.mutex);
 					log.accepting = false;
 					log.categories.store(0);
+					// A later session must never write records from a failed session.
+					log.queue.clear();
 				}
 				ReportError("OpenVikings: logging failed; queued records could not all be saved (file system or memory error).\n");
 			}
@@ -297,20 +295,17 @@ namespace NRemaster::Logging
 			auto& log = Log();
 
 			if (log.writer.joinable())
-			{
-
 				return;
-			}
 
 			log.directory = std::filesystem::current_path() / "logs";
 			log.started = LocalTimestamp();
 			log.accepting = true;
 			log.sequence = 0;
-			log.categories.store(categories);
 
 			try
 			{
 				log.writer = std::thread(Run);
+				log.categories.store(categories);
 			}
 			catch (...)
 			{
@@ -335,7 +330,6 @@ namespace NRemaster::Logging
 
 	bool Enabled(ECategory category) noexcept
 	{
-
 		return (Log().categories.load() & Bit(category)) != 0;
 	}
 
@@ -380,10 +374,7 @@ namespace NRemaster::Logging
 			va_end(args);
 
 			if (count < 0)
-			{
-
 				return;
-			}
 
 			std::string text(static_cast<std::size_t>(count) + 1, '\0');
 			va_start(args, format);
