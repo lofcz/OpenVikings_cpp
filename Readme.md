@@ -1,6 +1,6 @@
 # OpenVikings Remaster
 
-An open-source engine replacement for **Cultures: 8th Wonder of the World**, bringing a beloved village-building strategy game to modern Windows PCs.
+An open-source engine replacement for **Cultures: 8th Wonder of the World** on Windows, with experimental support for **Cultures 2** on Windows and native Linux.
 
 Build a settlement, help your villagers learn new trades, explore the world and lead your tribe through its adventures. OpenVikings aims to preserve the game's character while improving its presentation, controls and reliability.
 
@@ -23,7 +23,7 @@ Build a settlement, help your villagers learn new trades, explore the world and 
 
 ## Project status
 
-**In active development.** OpenVikings Remaster combines modern Windows presentation with improvements to village life, transport, navigation, loading and audio. See the [changelog](CHANGELOG.md) for the latest updates.
+**In active development.** OpenVikings Remaster combines native Windows and Linux presentation with improvements to village life, transport, navigation, loading and audio. See the [changelog](CHANGELOG.md) for the latest updates.
 
 The `remaster` branch is where improvements happen. The `reversed-game-authentic-behaviour` branch preserves the legacy reconstruction, including the original game's known defects.
 
@@ -172,7 +172,11 @@ Bug reports, code improvements and help checking the game are welcome.
 
 For a useful bug report, include the revision you played, the map or savegame, steps to reproduce the issue and what you expected to happen. Screenshots help with visual problems. If you can compare the behavior with the original game, include what you found.
 
-Keep pull requests focused and explain what changes for players. Preserve the Win32 target and use the original Windows behavior as the reference, with intentional remaster changes clearly identified. Please do not upload original game assets.
+Keep pull requests focused and explain what changes for players. Preserve both Windows targets and the Linux build. Use the original Windows behavior as the reference and identify intentional remaster changes. Please do not upload original game assets.
+
+Keep game rules and resource lifetimes in the shared engine. For example, `DSManager.cpp` manages sound slots and fades. `SoundBackend.h` defines the operations that `DSManagerWin32.cpp` and `DSManagerSDL.cpp` implement. Rendering interfaces live in `src/render/` and desktop services in `src/platform/`.
+
+Register shared engine files in `cmake/Engine.cmake` and `OpenVikings.vcxproj` with its `.filters` file. Linux adapters live in `cmake/Linux.cmake`, with optional score playback in `cmake/DirectMusic.cmake`. Add Linux tests to `cmake/Tests.cmake` and gate tests that need game data on the corresponding configure option.
 
 Format C++ changes with `python tools/format_sources.py` using clang-format 22; use `--check` to verify formatting. Use tabs, braces on their own lines, braces for every `for` loop and every branch of an `if`/`else` chain, and one statement per line. Keep function argument lists on one line, a blank line above each function's final return, and no trailing empty lines in source files.
 
