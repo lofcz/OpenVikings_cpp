@@ -302,7 +302,6 @@ namespace
 		if (character < 128 && manager->MiscWindows_ConstructionSelectionWindow_SendKey(key, static_cast<char>(character)))
 			return true;
 
-#if OV_HAS_NETWORK
 		if (gGameStaticVars.networkGame != 0 && NNetwork::Network_IsInSession())
 		{
 			auto* input = manager->GetStringInputHandler();
@@ -315,13 +314,8 @@ namespace
 				if (std::strlen(text) != 0)
 				{
 					char caption[100];
-					NXBasics::Runtime_PrintString(caption, "%s> %s", NNetwork::Network_GetCallsign(), text);
-					wchar_t record[128]{ };
-					NNetwork::CopyNetworkUtf8ToWide(record + 1, caption, 127);
-					record[0] = 1;
-
-					if (gGameStaticVars.networkGame != 0 && NNetwork::Network_IsInSession())
-						NNetwork::SendDynamicNetworkChatMessage(&gDynamicNetworkData, 0, record);
+					NXBasics::Runtime_PrintStringN(caption, sizeof(caption), "%s> %s", NNetwork::Network_GetCallsign(), text);
+					NNetwork::Network_SendText(SwitchIds::NetworkApplicationMessage::ChatText, caption);
 
 					FXTool_Chat();
 				}
@@ -335,7 +329,6 @@ namespace
 			if (result != 0 && result != 1)
 				return true;
 		}
-#endif
 
 		if (character >= 128)
 			return true;

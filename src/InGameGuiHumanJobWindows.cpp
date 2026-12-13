@@ -413,7 +413,6 @@ namespace NC2InGameGuiSelectedAction
 
 			NC2E2::DynamicHuman_SetName(static_cast<std::byte*>(NC2E2::gDynamicDataHumans.entries) + id * NC2Layout::RecordSize::DynamicHuman, text);
 
-#if OV_HAS_NETWORK
 			if (NC2Logic::gGameStaticVars.networkGame == 0 || !NNetwork::Network_IsInSession())
 			{
 
@@ -422,12 +421,7 @@ namespace NC2InGameGuiSelectedAction
 
 			char formatted[100];
 			NXBasics::Runtime_PrintStringN(formatted, sizeof(formatted), "%d:%d:%d:%s", Read<std::int32_t>(Human(id), NC2Layout::HumanOffset::PlayerId), id, Read<std::uint32_t>(Human(id), NC2Layout::HumanOffset::UniqueId), text);
-			// The first UTF-16 code unit is the original rename record discriminator.
-			wchar_t record[128]{ };
-			record[0] = 2;
-			NNetwork::CopyNetworkUtf8ToWide(record + 1, formatted, 127);
-			NNetwork::SendDynamicNetworkChatMessage(&gDynamicNetworkData, 0, record);
-#endif
+			NNetwork::Network_SendText(SwitchIds::NetworkApplicationMessage::DebugHumanCommand, formatted);
 		}
 
 		// Original function: FUN_004c7b6b.

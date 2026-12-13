@@ -124,7 +124,7 @@ namespace NC2Logic
 	// Original function: FUN_0040a58c; the network name takes precedence over tribe names.
 	void GameControl_Misc_GetPlayerName(const void* gameControl, std::int32_t player, bool shortName, char* output)
 	{
-		if (OV_HAS_NETWORK && GameControl_Player_IsNetworkPlayer(gameControl, player) && NNetwork::Network_GetPlayerName(NC2Lifetime::Read<std::uint32_t>(gameControl, static_cast<std::uint32_t>(player) * NC2Layout::RecordSize::GameControlPlayer + NC2Layout::GameControlPlayerOffset::NetworkPlayerIdUnsigned), output))
+		if (GameControl_Player_IsNetworkPlayer(gameControl, player) && NNetwork::Network_GetPlayerName(NC2Lifetime::Read<std::uint32_t>(gameControl, static_cast<std::uint32_t>(player) * NC2Layout::RecordSize::GameControlPlayer + NC2Layout::GameControlPlayerOffset::NetworkPlayerIdUnsigned), output))
 		{
 
 			return;

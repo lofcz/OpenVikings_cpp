@@ -147,6 +147,11 @@ namespace NC2MainMenuGuiManager
 		char* Network_GetSessionName();
 		void Chat_AddText(std::uint32_t type, const char* text);
 
+		void Network_HandleCommand(std::uint32_t command, std::uintptr_t data);
+		void l_Network_EnterScreen(std::int32_t screen);
+		void l_Network_ExitScreen(bool shutDownNetwork);
+		void l_Network_CommitInput();
+		void l_Network_UpdateMenu();
 		void l_Network_Update();
 		void l_Network_ProcessDataMessages();
 		void l_Transfer_Update();
@@ -184,6 +189,7 @@ namespace NC2MainMenuGuiManager
 		void Network_SelectMap(const NC2Logic::SCleanMapGuid& guid);
 		void Network_SelectSavegame(std::uint32_t id);
 		void Network_SendLobbyData();
+		void Network_BroadcastLobbyData();
 		void Network_InitializeCallsign();
 		bool Network_AutoHost();
 		bool Network_AutoJoin(const char* address);

@@ -170,6 +170,13 @@ namespace NNetwork
 		return GetNetworkInstance()->flags;
 	}
 
+	void Network_LogMenuError(const char* text)
+	{
+		char message[300]{};
+		NXBasics::Runtime_PrintStringN(message, sizeof(message), "PROBLEM: <%s>!", text);
+		WriteNetworkLog(GetNetworkLog(), message, 0);
+	}
+
 	std::uint32_t Network_GetRemotePlayers(RemotePlayers& remote)
 	{
 		const auto* players = static_cast<const SPlayerInfo*>(gDynamicNetworkData.playerInfoRecords);

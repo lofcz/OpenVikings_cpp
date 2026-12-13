@@ -185,7 +185,7 @@ namespace NC2Logic
 				char name[216];
 				name[0] = '\0';
 
-				if (OV_HAS_NETWORK && type == 1 && !NNetwork::Network_GetPlayerName(NC2Lifetime::Read<std::uint32_t>(gGameControl, offset + NC2Layout::GameControlPlayerOffset::NetworkPlayerId), name))
+				if (type == 1 && !NNetwork::Network_GetPlayerName(NC2Lifetime::Read<std::uint32_t>(gGameControl, offset + NC2Layout::GameControlPlayerOffset::NetworkPlayerId), name))
 					name[0] = '\0';
 
 				io->IO_Memory_WriteLong(player);

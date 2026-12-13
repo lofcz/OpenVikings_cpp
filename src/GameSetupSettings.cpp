@@ -3,9 +3,7 @@
 #include "GameSetupStartup.h"
 #include "SkirmishMenu.h"
 #include "NetworkSessionAccess.h"
-#if OV_HAS_NETWORK
 #include "NetworkLobbySettings.h"
-#endif
 #include "C2LanguageTools.h"
 #include "C2CleanMapsManager.h"
 #include "C2LifetimeGlobals.h"
@@ -195,11 +193,9 @@ namespace NRemaster::GameSetup
 		{
 			Skirmish::AutoAssignPlayers(gui);
 		}
-#if OV_HAS_NETWORK
-		else
+		else if constexpr (NNetwork::HasTransport)
 		{
 			NNetwork::Lobby::AutoAssignPlayers(gui);
 		}
-#endif
 	}
 }

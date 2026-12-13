@@ -348,7 +348,7 @@ namespace NC2MainMenuGuiManager
 	}
 
 	// Original function: FUN_004d7aa7.
-	void CGuiManager::Network_SendLobbyData()
+	void CGuiManager::Network_BroadcastLobbyData()
 	{
 		if (NRemaster::GameSetup::IsLocal(*this))
 			return;

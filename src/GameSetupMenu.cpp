@@ -16,9 +16,6 @@
 #include "render/SpriteSubmission.h"
 #include "MainMenuGuiManager.h"
 #include "MainMenuGuiManager_Access.h"
-#if OV_HAS_NETWORK
-#include "NetworkShutdown.h"
-#endif
 #include "SwitchIdentifiers.h"
 #include "XBasicTypes.h"
 #include "XBitmap.h"
@@ -246,12 +243,10 @@ namespace NRemaster::GameSetup::Menu
 			{
 				Skirmish::SetControl(gui, slot, kind);
 			}
-#if OV_HAS_NETWORK
-			else
+			else if constexpr (NNetwork::HasTransport)
 			{
 				NNetwork::Lobby::SetControl(gui, slot, kind);
 			}
-#endif
 		}
 	}
 
@@ -502,9 +497,7 @@ namespace NRemaster::GameSetup::Menu
 				SetSelectedTribe(slot, tribe);
 				dropdownSlot = UINT32_MAX;
 				gui.Screen_UpdateGui();
-#if OV_HAS_NETWORK
 				gui.Network_SendLobbyData();
-#endif
 			}
 
 			return true;
@@ -654,15 +647,13 @@ namespace NRemaster::GameSetup::Menu
 			std::snprintf(number, sizeof(number), "%u", slot + 1);
 			Label(gui, { area.x, area.y + 2, local ? 26 : 42, 18 }, number);
 
-#if OV_HAS_NETWORK
-			if (!local)
+			if (NNetwork::HasTransport && !local)
 			{
 				const auto* name = id == 0 ? nullptr : gui.Network_GetPlayerName(id);
 				const auto* occupant = name != nullptr ? name : kind == 2 ? (Customizable(gui, slot) ? MenuText("Computer", "Computer") : MenuText("Map computer", "Karten-Computer"))
 				                                                          : MenuText("Open slot", "Freier Platz");
 				Button(gui, { area.x + personX, area.y, personWidth, rowHeight }, occupant, MenuText("Assign the player selected on the left.", "Den links ausgewählten Spieler zuweisen."), 0x13B3, slot, owner, host && (flags & 2) != 0);
 			}
-#endif
 
 			const NXBasics::SRectangle control(area.x + controlX, area.y, controlWidth, rowHeight);
 			const bool controlOpen = dropdownSlot == slot && dropdownKind == EDropdown::Control;

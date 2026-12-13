@@ -12,10 +12,7 @@
 #include "C2PlayerStatisticAccess.h"
 #include "C2SavegameIO.h"
 #include "C2UserNetworkCommandAccess.h"
-#include "NetworkSessionAccess.h"
-#if OV_HAS_NETWORK
-#include "NetworkShutdown.h"
-#endif
+#include "NetworkGameplay.h"
 #include "NetworkSynchronization.h"
 #include "SwitchIdentifiers.h"
 #include "XCrtFileAccess.h"
@@ -66,26 +63,7 @@ namespace NC2Logic
 	// Original function: FUN_0040B183; query only nonzero, non-local player IDs.
 	std::uint32_t GameTime_Network_GetHighestPlayerLatency()
 	{
-		std::uint32_t maximum = 0;
-#if OV_HAS_NETWORK
-		const auto* players = static_cast<const std::byte*>(gDynamicNetworkData.playerInfoRecords);
-		auto* network = GetNetworkInstance();
-
-		for (std::uint32_t index = 0; index < gDynamicNetworkData.playerCount; ++index)
-		{
-			const auto player = NC2Lifetime::Read<NetworkPlayerId>(players, index * NC2Layout::RecordSize::NetworkPlayerUnsigned);
-
-			if (player == 0 || player == NNetwork::Network_GetLocalPlayerId())
-				continue;
-
-			NetworkConnectionInfo connection;
-
-			if (network->GetConnectionData(NC2Lifetime::Read<NetworkPlayerId>(players, index * NC2Layout::RecordSize::NetworkPlayerUnsigned), &connection) && connection.dwRoundTripLatencyMS > maximum)
-				maximum = connection.dwRoundTripLatencyMS;
-		}
-#endif
-
-		return maximum;
+		return NNetwork::HasTransport ? NNetwork::Gameplay::HighestPlayerLatency() : 0;
 	}
 
 	static bool GameTime_IsATickToGo();
@@ -151,21 +129,10 @@ namespace NC2Logic
 
 		if (gGameStaticVars.networkGame != 0)
 		{
-#if OV_HAS_NETWORK
-			const std::uint32_t speed = static_cast<std::uint32_t>(NXBasics::Runtime_TruncateDoubleToInt64(gGameTime.speed));
-
-			if (gGameTime.tick % (speed * 30u) == 0)
-			{
-				std::byte command[NC2Layout::RecordSize::UserNetworkCommandSigned]{ };
-				command[0] = std::byte{ SwitchIds::UserCommand::SubmitGameChecksum };
-				Write<std::uint32_t>(command, NC2Layout::GameChecksumCommandOffset::Checksum, Game_Checksum_Calculate());
-				Write<std::uint32_t>(command, NC2Layout::GameChecksumCommandOffset::Tick, gGameTime.tick);
-				Write<std::uint32_t>(command, NC2Layout::GameChecksumCommandOffset::NetworkPlayerId, NNetwork::GetDynamicNetworkLocalPlayerId(&gDynamicNetworkData));
-				UserNetworkCommandManager_AddCommand(gUserNetworkCommandManager, nullptr, command, true, false);
-			}
-#else
-			return;
-#endif
+			if constexpr (!NNetwork::HasTransport)
+				return;
+			else
+				NNetwork::Gameplay::SubmitChecksumIfDue();
 		}
 
 		++gGameTime.tick;
@@ -196,15 +163,9 @@ namespace NC2Logic
 	// Original function: FUN_004079cf; separate initialization entry.
 	void GameTime_ResetNetworkSynchronization()
 	{
-#if OV_HAS_NETWORK
-		if (gGameStaticVars.networkGame != 0)
-		{
-			NNetwork::AdvanceDynamicNetworkTick(&gDynamicNetworkData);
-			UserNetworkCommandManager_SendCommands(gUserNetworkCommandManager, nullptr);
-			GameTime_SetNetworkWaitFlag(false);
-		}
+		if (NNetwork::HasTransport && gGameStaticVars.networkGame)
+			NNetwork::Gameplay::BeginCycle();
 
-#endif
 		gGameTime.networkBaseTick = 0;
 		gGameTime.networkBaseRealTime = 0;
 		gGameTime.networkFrequency = 3;
@@ -225,42 +186,8 @@ namespace NC2Logic
 	{
 		const std::uint32_t now = NRemaster::Platform::Milliseconds();
 
-		if (gGameStaticVars.networkGame != 0)
-		{
-#if OV_HAS_NETWORK
-			NNetwork::Synchronization::Update(now);
-			const double speed = gGameTime.speed;
-
-			if (!(speed >= 0.01) && now - gGameTime.networkBaseRealTime < 1000u)
-			{
-				gGameTime.lastRealTime = static_cast<double>(now);
-				return false;
-			}
-
-			const std::uint32_t targetTick = gGameTime.networkBaseTick + GameTime_Network_GetTicksPerCycle();
-
-			if (!(gGameTime.tick < targetTick && speed >= 0.01))
-			{
-				if (!UserNetworkCommandManager_ReceiveCommands(gUserNetworkCommandManager, nullptr))
-				{
-					gGameTime.lastRealTime = static_cast<double>(now);
-					return false;
-				}
-
-				gGameTime.networkBaseTick = gGameTime.tick;
-				gGameTime.networkBaseRealTime = now;
-				NNetwork::AdvanceDynamicNetworkTick(&gDynamicNetworkData);
-				UserNetworkCommandManager_SendCommands(gUserNetworkCommandManager, nullptr);
-				GameTime_SetNetworkWaitFlag(false);
-			}
-			else
-			{
-				return static_cast<double>(now) - gGameTime.lastRealTime >= gGameTime.tickDuration;
-			}
-#else
+		if (gGameStaticVars.networkGame && (!NNetwork::HasTransport || !NNetwork::Gameplay::ReadyForTick(now)))
 			return false;
-#endif
-		}
 
 		if (!(gGameTime.speed >= 0.01))
 		{

@@ -43,6 +43,11 @@ namespace NNetwork
 		Network_SetCallsign(account && account->pw_name && *account->pw_name ? account->pw_name : "Player");
 	}
 
+	bool Network_SendText(std::uint16_t, const char*)
+	{
+		return false;
+	}
+
 	void Network_ShutDown()
 	{
 		Synchronization::Reset(NRemaster::Platform::Milliseconds());

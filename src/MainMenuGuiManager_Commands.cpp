@@ -15,9 +15,7 @@
 #include "MainMenuGuiManager.h"
 #include "MasterControlProgram.h"
 #include "MasterPropertyManager.h"
-#if OV_HAS_NETWORK
-#include "NetworkShutdown.h"
-#endif
+
 #include "SwitchIdentifiers.h"
 #include "XBTokenList.h"
 #include "XCrtFileAccess.h"
@@ -29,7 +27,9 @@
 #include "XTextEncoding.h"
 
 #include <cstring>
-#ifndef _WIN32
+#ifdef _WIN32
+#include <Windows.h>
+#else
 #include <SDL3/SDL.h>
 #endif
 
@@ -53,17 +53,6 @@ namespace
 	static_assert(sizeof(gMultiplayerMapTokens) == 4 * sizeof(NXBasics::SToken));
 	static_assert(sizeof(SMultiplayerMapTokenState) == (sizeof(void*) == 8 ? 16 : 8));
 
-	// Original function: FUN_004d32f4; Windows CD-identification predicate.
-	bool MainMenu_HasGameCD()
-	{
-
-#ifdef _WIN32
-		return NMasterControlProgram::FindGameCDDrive() != 0;
-#else
-		return NXBasics::CFile::mStaticVars.fileLibraries[0] != nullptr;
-#endif
-	}
-
 	// Original function: FUN_004d8454; empty token-list exit callback.
 	int __cdecl DestroyMultiplayerMapTokenList()
 	{
@@ -71,22 +60,13 @@ namespace
 		return 0;
 	}
 
-	// Source helpers for Windows inline row stores and 0x168-byte kick messages.
+	// The original fixed palette uses index nine for all remaining slots.
 	std::uint32_t FixedPlayerColor(std::uint32_t slot)
 	{
 
 		return slot < 10 ? slot : 9;
 	}
 
-#if OV_HAS_NETWORK
-	void SendKickToPlayer(std::uint32_t player)
-	{
-		std::byte message[NC2Layout::RecordSize::MenuNetworkMessage]{ };
-		Write<std::uint32_t>(message, NC2Layout::MenuNetworkMessageOffset::Type, 3);
-		NNetwork::SendDynamicNetworkMessage(&gDynamicNetworkData, player, message, sizeof(message));
-		GetNetworkInstance()->KickPlayer(player);
-	}
-#endif
 }
 
 namespace
@@ -213,91 +193,11 @@ namespace NC2MainMenuGuiManager
 {
 	using namespace NC2Lifetime;
 
-#if OV_HAS_NETWORK
-	// These network-only method names describe Windows behavior; no matching Mac symbol exists.
-	// Original function: FUN_004d71ba.
-	bool CGuiManager::Network_SelectServiceProvider(std::uint32_t index)
+	void CGuiManager::Network_SendLobbyData()
 	{
-		if (index >= Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::ProviderCount))
-		{
-			Debug_ErrorString_Add("Select service provider - id out of range");
-			return false;
-		}
-
-		Write(this, NC2Layout::MainMenuManagerOffset::SelectedProviderIndex, index);
-
-		return true;
+		if constexpr (NNetwork::HasTransport)
+			Network_BroadcastLobbyData();
 	}
-
-	// Original function: FUN_004d71dc; only the -1 sentinel is checked.
-	const GUID* CGuiManager::Network_GetSelectedServiceProvider() const
-	{
-		const auto index = Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::SelectedProviderIndex);
-
-		return index == NXBasics::IntegerRange::UInt32Maximum ? nullptr : reinterpret_cast<const GUID*>(reinterpret_cast<const std::byte*>(this) + NC2Layout::MainMenuManagerOffset::FirstProviderGuid + index * NC2Layout::RecordSize::MenuNamedGuidRowUnsigned);
-	}
-
-	// Original function: FUN_004d787b.
-	void CGuiManager::Network_SetAllowConnections(bool allow)
-	{
-		GetNetworkInstance()->SetAllowConnections(allow);
-		Screen_UpdateGui();
-	}
-
-	// Original function: FUN_004d78a2; send the original kick message to a selected remote player.
-	void CGuiManager::Network_KickSelectedPlayer()
-	{
-		const auto player = Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::SelectedPlayerId);
-
-		if (player == 0)
-			return;
-
-		const auto index = Network_GetPlayerListIndex(player);
-
-		if (index == NXBasics::IntegerRange::UInt32Maximum)
-			return;
-
-		if (Read<std::uint8_t>(this, NC2Layout::MainMenuManagerOffset::FirstPlayerHostFlag + index * sizeof(NC2MainMenuGuiManager::SMenuNetworkPlayerStorage)) != 0)
-		{
-
-			return;
-		}
-
-		SendKickToPlayer(player);
-	}
-
-	// Original function: FUN_004d7922.
-	void CGuiManager::Network_KickUnassignedPlayers()
-	{
-		for (std::uint32_t index = 0; index < Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::PlayerCount); ++index)
-		{
-			const auto player = Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::FirstPlayerId + index * sizeof(NC2MainMenuGuiManager::SMenuNetworkPlayerStorage));
-			std::uint32_t slot = 0;
-
-			while (slot < 20 && Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::LobbyPlayerRows + slot * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned) != player)
-				++slot;
-
-			if (slot == 20)
-				SendKickToPlayer(player);
-		}
-	}
-
-	// Original function: FUN_004d7d19.
-	void CGuiManager::Network_SelectPlayer(std::uint32_t playerId)
-	{
-		const auto index = Network_GetPlayerListIndex(playerId);
-
-		if (index == NXBasics::IntegerRange::UInt32Maximum)
-		{
-			Write<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::SelectedPlayerId, 0);
-		}
-		else
-		{
-			Write(this, NC2Layout::MainMenuManagerOffset::SelectedPlayerId, playerId);
-			Screen_UpdateGui();
-		}
-	}
-#endif
 
 	// Original function: FUN_004d7e5d; slot bounds remain unchecked.
 	void CGuiManager::Network_AssignSelectedPlayer(std::uint32_t slot)
@@ -341,9 +241,7 @@ namespace NC2MainMenuGuiManager
 		Write(this, offset, Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::SelectedPlayerId));
 		Write<std::uint32_t>(this, offset + NC2Layout::MenuLobbyPlayerOffset::Type, 1);
 		Screen_UpdateGui();
-#if OV_HAS_NETWORK
 		Network_SendLobbyData();
-#endif
 	}
 
 	// Original function: FUN_004d7f7e.
@@ -398,9 +296,7 @@ namespace NC2MainMenuGuiManager
 		}
 
 		Screen_UpdateGui();
-#if OV_HAS_NETWORK
 		Network_SendLobbyData();
-#endif
 	}
 
 	// Original function: FUN_004d804f.
@@ -415,9 +311,7 @@ namespace NC2MainMenuGuiManager
 		const auto color = Read<std::uint8_t>(this, NC2Layout::MainMenuManagerOffset::FixedPlayerColors) != 0 ? FixedPlayerColor(slot) : Network_FindNextPlayerColor(Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::FirstLobbyPlayerColor + slot * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned));
 		Write(this, NC2Layout::MainMenuManagerOffset::FirstLobbyPlayerColor + slot * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned, color);
 		Screen_UpdateGui();
-#if OV_HAS_NETWORK
 		Network_SendLobbyData();
-#endif
 	}
 
 	// Original function: FUN_004d80a7; a full cycle returns color zero.
@@ -475,9 +369,7 @@ namespace NC2MainMenuGuiManager
 			std::memset(lobbyData, 0, sizeof(lobbyData));
 
 		Screen_UpdateGui();
-#if OV_HAS_NETWORK
 		Network_SendLobbyData();
-#endif
 	}
 
 	// Original function: FUN_004d814c.
@@ -485,9 +377,7 @@ namespace NC2MainMenuGuiManager
 	{
 		Write(this, NC2Layout::MainMenuManagerOffset::LobbyDifficulty, difficulty);
 		Screen_UpdateGui();
-#if OV_HAS_NETWORK
 		Network_SendLobbyData();
-#endif
 	}
 
 	// Original function: FUN_004d81c7.
@@ -598,9 +488,7 @@ namespace NC2MainMenuGuiManager
 
 		Write(this, NC2Layout::MainMenuManagerOffset::LobbyDifficulty, difficulty);
 		NRemaster::GameSetup::AutoAssignPlayers(*this);
-#if OV_HAS_NETWORK
 		Network_SendLobbyData();
-#endif
 	}
 
 	// Original function: FUN_004d8455.
@@ -654,9 +542,7 @@ namespace NC2MainMenuGuiManager
 		}
 
 		Screen_UpdateGui();
-#if OV_HAS_NETWORK
 		Network_SendLobbyData();
-#endif
 	}
 }
 
@@ -682,13 +568,6 @@ bool __fastcall MainMenuGuiManagerDefaultMessageHandlerElement_XGui_BE_Message_H
 
 		return reinterpret_cast<NC2Logic::SGameControlStartupData*>(reinterpret_cast<std::byte*>(master) + NC2Layout::MasterControlProgramOffset::StartupData);
 	};
-#if OV_HAS_NETWORK
-	auto failNetwork = [gui, &changeScreen](const char* error)
-	{
-		changeScreen(SwitchIds::MainMenuScreen::NetworkError, true);
-		gui->Debug_ErrorString_Add(error);
-	};
-#endif
 
 	const auto numericData = static_cast<std::uint32_t>(data);
 
@@ -713,11 +592,7 @@ bool __fastcall MainMenuGuiManagerDefaultMessageHandlerElement_XGui_BE_Message_H
 		case SwitchIds::MainMenuCommand::ShowSinglePlayerMenu:
 			changeScreen(SwitchIds::MainMenuScreen::SinglePlayerMenu);
 			break;
-#if OV_HAS_NETWORK
-		case SwitchIds::MainMenuCommand::ShowMultiplayerCallsign:
-			changeScreen(SwitchIds::MainMenuScreen::EnterCallsign);
-			break;
-#endif
+
 		case SwitchIds::MainMenuCommand::PlayIntro:
 			master->Remaster_PlayMainMenuIntro();
 			break;
@@ -727,7 +602,7 @@ bool __fastcall MainMenuGuiManagerDefaultMessageHandlerElement_XGui_BE_Message_H
 			changeScreen(SwitchIds::MainMenuScreen::Credits);
 			break;
 		case SwitchIds::MainMenuCommand::MainMenuAfterCdCheck:
-			if (MainMenu_HasGameCD())
+			if (NMasterControlProgram::HasGameMedia())
 				changeScreen(SwitchIds::MainMenuScreen::MainMenu);
 
 			break;
@@ -815,151 +690,10 @@ bool __fastcall MainMenuGuiManagerDefaultMessageHandlerElement_XGui_BE_Message_H
 		case SwitchIds::MainMenuCommand::ReturnMainMenuAndShutDownNetwork:
 			changeScreen(SwitchIds::MainMenuScreen::MainMenu, true);
 			break;
-#if OV_HAS_NETWORK
-		case SwitchIds::MainMenuCommand::ConfirmCallsign:
-			if (std::strlen(NNetwork::Network_GetCallsign()) == 0)
-			{
-				gui->textInput.StartEditing();
-			}
-			else
-			{
-				changeScreen(SwitchIds::MainMenuScreen::SelectServiceProvider);
-			}
-
+		default:
+			if constexpr (NNetwork::HasTransport)
+				gui->Network_HandleCommand(command, data);
 			break;
-		case SwitchIds::MainMenuCommand::SelectServiceProvider:
-			if (gui->Network_SelectServiceProvider(numericData))
-			{
-				changeScreen(SwitchIds::MainMenuScreen::HostOrJoin);
-			}
-			else
-			{
-				failNetwork("Could not switch into select host or client mode");
-			}
-
-			break;
-		case SwitchIds::MainMenuCommand::HostSession:
-			if (gui->Network_HostDefaultSession())
-			{
-				changeScreen(SwitchIds::MainMenuScreen::Lobby);
-			}
-			else
-			{
-				failNetwork("Could not switch into select host or client mode");
-			}
-
-			break;
-		case SwitchIds::MainMenuCommand::PrepareJoinSession:
-			if (gui->Network_GetSelectedServiceProvider() == nullptr)
-			{
-				failNetwork("No service provider selected");
-			}
-			else if (gui->Network_SelectedProviderIsTcpIp())
-			{
-				changeScreen(SwitchIds::MainMenuScreen::EnterSessionName);
-			}
-			else if (gui->Network_StartSessionSearch(gui->Network_GetSessionName()))
-			{
-				changeScreen(SwitchIds::MainMenuScreen::SessionList);
-			}
-			else
-			{
-				failNetwork("Could not switch to enum sessions mode");
-			}
-
-			break;
-		case SwitchIds::MainMenuCommand::SearchSessions:
-			if (gui->Network_StartSessionSearch(gui->Network_GetSessionName()))
-			{
-				changeScreen(SwitchIds::MainMenuScreen::SessionList);
-			}
-			else
-			{
-				failNetwork("Could not switch to enum sessions mode");
-			}
-
-			break;
-		case SwitchIds::MainMenuCommand::JoinSelectedSession:
-			if (gui->Network_JoinSession(numericData))
-			{
-				changeScreen(SwitchIds::MainMenuScreen::Lobby);
-			}
-			else
-			{
-				failNetwork("Could not switch into wait for game start mode");
-			}
-
-			break;
-		case SwitchIds::MainMenuCommand::LobbySelectMap:
-			gui->Network_SetLobbySelection(1, true);
-			break;
-		case SwitchIds::MainMenuCommand::LobbySelectSavegame:
-			gui->Network_SetLobbySelection(2, true);
-			break;
-		case SwitchIds::MainMenuCommand::LobbyShowPlayers:
-			gui->Network_SetLobbySelection(0, true);
-			break;
-		case SwitchIds::MainMenuCommand::LobbyChooseMap:
-			gui->Network_SelectMap(*reinterpret_cast<const NC2Logic::SCleanMapGuid*>(static_cast<std::uintptr_t>(data)));
-			gui->Network_SetLobbySelection(0, true);
-			break;
-		case SwitchIds::MainMenuCommand::LobbyDifficultyNormal:
-			gui->Network_SetLobbyDifficulty(0);
-			break;
-		case SwitchIds::MainMenuCommand::LobbyDifficultyEasy:
-			gui->Network_SetLobbyDifficulty(1);
-			break;
-		case SwitchIds::MainMenuCommand::LobbyDifficultyEasiest:
-			gui->Network_SetLobbyDifficulty(2);
-			break;
-		case SwitchIds::MainMenuCommand::LobbyChooseSavegame:
-			gui->Network_SelectSavegame(numericData);
-			gui->Network_SetLobbySelection(0, true);
-			break;
-		case SwitchIds::MainMenuCommand::ToggleConnections:
-			gui->Network_SetAllowConnections(!gui->Network_AllowsConnections());
-			break;
-		case SwitchIds::MainMenuCommand::StartNetworkGame:
-		{
-			char error[200];
-
-			if (!gui->Network_CanStartGame(error))
-			{
-				gui->Chat_AddText(2, error);
-			}
-			else
-			{
-				GetNetworkInstance()->SetAllowConnections(false);
-				gui->Network_KickUnassignedPlayers();
-				changeScreen(SwitchIds::MainMenuScreen::PlayerConfiguration);
-			}
-
-			break;
-		}
-		case SwitchIds::MainMenuCommand::SelectNetworkPlayer:
-			gui->Network_SelectPlayer(numericData);
-			break;
-		case SwitchIds::MainMenuCommand::KickPlayer:
-			if (NNetwork::Network_IsHost())
-				gui->Network_KickSelectedPlayer();
-
-			break;
-		case SwitchIds::MainMenuCommand::AssignPlayerSlot:
-			if (NNetwork::Network_IsHost())
-				gui->Network_AssignSelectedPlayer(numericData);
-
-			break;
-		case SwitchIds::MainMenuCommand::ChangePlayerType:
-			if (NNetwork::Network_IsHost())
-				gui->Network_ChangePlayerType(numericData);
-
-			break;
-		case SwitchIds::MainMenuCommand::ChangePlayerColor:
-			if (NNetwork::Network_IsHost())
-				gui->Network_ChangePlayerColor(numericData);
-
-			break;
-#endif
 	}
 
 	return true;
