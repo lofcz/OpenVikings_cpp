@@ -5,9 +5,12 @@
 #include "XTextEncoding.h"
 #include "XUnicodeFont.h"
 
+#ifndef _WIN32
+#include <pango/pangocairo.h>
+#endif
 #include <cstring>
 
-int main()
+static int TestUnicodeFont()
 {
 	using namespace NXBasics;
 	// A single accented Western glyph should still use the original atlas.
@@ -44,4 +47,14 @@ int main()
 			if ((bitmap.Draw_GetPixel_Long(x, y) & 0x00ffffff) != 0)
 				return 0;
 	return 6;
+}
+
+int main()
+{
+	const int result = TestUnicodeFont();
+#ifndef _WIN32
+	// Release this test thread's default font map after all layouts are gone.
+	pango_cairo_font_map_set_default(nullptr);
+#endif
+	return result;
 }

@@ -6,9 +6,10 @@
 #include "XBitmap.h"
 
 #include <SDL3/SDL.h>
+#include <pango/pangocairo.h>
 #include <string>
 
-int main(int argc, char** argv)
+static int TestNativeMenu(int argc, char** argv)
 {
 	if (argc != 2)
 		return 1;
@@ -59,4 +60,12 @@ int main(int argc, char** argv)
 	}
 	game.System_ProgramState_EndCurrent();
 	return varied ? 0 : 4;
+}
+
+int main(int argc, char** argv)
+{
+	const int result = TestNativeMenu(argc, argv);
+	// Release the test thread's font map after the game and its GUI are gone.
+	pango_cairo_font_map_set_default(nullptr);
+	return result;
 }

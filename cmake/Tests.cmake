@@ -17,6 +17,7 @@ foreach(test IN ITEMS
     SDLApplication SDLKeyboard Mouse SoundEffects OfflineGame)
     ov_test(${test} ${test} ov_engine)
 endforeach()
+target_link_libraries(UnicodeFont_test PRIVATE PkgConfig::PANGO)
 
 set(empty_dir "${CMAKE_CURRENT_BINARY_DIR}/empty-installation")
 file(MAKE_DIRECTORY "${empty_dir}")
@@ -38,6 +39,7 @@ if(OV_CULTURES2_DIR)
     file(MAKE_DIRECTORY "${menu_dir}")
     file(CREATE_LINK "${OV_CULTURES2_DIR}/DataX" "${menu_dir}/DataX" SYMBOLIC)
     ov_test(native_menu NativeMenu ov_engine "${OV_GAME_LANGUAGE}")
+    target_link_libraries(native_menu_test PRIVATE PkgConfig::PANGO)
     set_tests_properties(native_menu PROPERTIES TIMEOUT 90
         WORKING_DIRECTORY "${menu_dir}"
         ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
