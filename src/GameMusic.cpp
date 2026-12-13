@@ -19,8 +19,7 @@ namespace NGameMusic
 {
 	namespace
 	{
-		// Only master control has access to lifecycle operations. The game and UI
-		// borrow the narrower playback interfaces while their managers are alive.
+		// Master control owns startup and shutdown. The game and UI borrow playback interfaces.
 		struct IScoreBackend : IScore
 		{
 			virtual void Update() = 0;
@@ -80,7 +79,7 @@ namespace NGameMusic
 			if (properties.Property_DoesExists("dm_off"))
 				return;
 
-			const auto directory = std::filesystem::absolute(NRemaster::GetMusicDirectorySuffix() + 1).string();
+			const auto directory = std::filesystem::absolute(NRemaster::GetRelativeMusicDirectory()).make_preferred().string();
 			auto* memory = NXBasics::Runtime_AllocateWithNewHandler(NDMManager::ManagerSize, 1);
 			if (!memory)
 				return;

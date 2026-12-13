@@ -17,14 +17,12 @@ namespace NRemaster
 
 	inline bool HasDifficultySelection()
 	{
-
 		return gGameVariant != EGameVariant::Cultures2;
 	}
 
 	inline std::uint32_t GetSoundPlaybackBaseRate()
 	{
 		// Cultures2.exe requests 44100 Hz on both preload and transient play paths.
-
 		return gGameVariant == EGameVariant::Cultures2 ? 44100u : 22050u;
 	}
 
@@ -32,19 +30,17 @@ namespace NRemaster
 	{
 		// The native 34-entry animal table starts at tribe 7 in Cultures 2, 8 later.
 		// Die Saga keeps the same 8..41 range as EightWonders.
-
 		return gGameVariant == EGameVariant::Cultures2 ? 7u : 8u;
 	}
 
-	inline const char* GetMusicDirectorySuffix()
+	inline const char* GetRelativeMusicDirectory()
 	{
-
-		return gGameVariant == EGameVariant::Cultures2 ? "\\datax\\dm\\" : "\\datax\\dm2\\";
+		// DirectMusic expects a directory with a trailing separator.
+		return gGameVariant == EGameVariant::Cultures2 ? "datax/dm/" : "datax/dm2/";
 	}
 
 	inline const char* GetFmvFileExtension()
 	{
-
 		return gGameVariant == EGameVariant::Cultures2 ? "bik" : "mpg";
 	}
 
@@ -53,7 +49,6 @@ namespace NRemaster
 		// Cultures2.exe 004CCD66 loads eleven tables; Odin/Wonders add two later.
 		// Die Saga appends a fourteenth table for its own campaign strings
 		// (Game.exe 004E1521 loops while the index is below 14).
-
 		return gGameVariant == EGameVariant::Cultures2 ? 11u : gGameVariant == EGameVariant::DieSaga ? 14u
 		                                                                                             : 13u;
 	}
@@ -69,7 +64,6 @@ namespace NRemaster
 			case EGameVariant::DieSaga:
 				return L"OpenVikings - Die Saga";
 			default:
-
 				return L"OpenVikings \u2013 8th Wonder of the World";
 		}
 	}
@@ -86,7 +80,6 @@ namespace NRemaster
 			case EGameVariant::DieSaga:
 				return "saga";
 			default:
-
 				return "EightWonders";
 		}
 	}
@@ -95,7 +88,6 @@ namespace NRemaster
 	// both use "autorun.exe" as the disc marker file.
 	inline const char* GetGameCDVolumeName()
 	{
-
 		return gGameVariant == EGameVariant::DieSaga ? "saga" : "EightWonders";
 	}
 
@@ -104,7 +96,6 @@ namespace NRemaster
 		// EightWonders 00480E39 and Die Saga 00480D35 both append the vertex-color load;
 		// Cultures 2 ends the palette constructor before it.
 		// Northland is gated before engine startup until its loading is established.
-
 		return gGameVariant == EGameVariant::EighthWonder || gGameVariant == EGameVariant::DieSaga;
 	}
 
@@ -122,7 +113,6 @@ namespace NRemaster
 	//   screen 10 004D39C4 test byte [map+120h], 100h  -> campaign 8 (campaign01)
 	inline bool HasMultipleCampaigns()
 	{
-
 		return gGameVariant == EGameVariant::DieSaga;
 	}
 
@@ -137,7 +127,6 @@ namespace NRemaster
 
 		if (!HasMultipleCampaigns())
 			return campaignScreenIndex == 0u ? 3u : 0u;
-
 		return campaignScreenIndex < 3u ? campaignScreenIndex + 2u : 0u;
 	}
 
@@ -145,7 +134,6 @@ namespace NRemaster
 	// and the second lists campaign01 (id 8); both are chosen on the user campaign menu.
 	inline std::uint32_t GetUserCampaignIdForUserScreen(std::uint32_t userScreenIndex)
 	{
-
 		return userScreenIndex < 2u ? userScreenIndex + 7u : 0u;
 	}
 
@@ -154,14 +142,12 @@ namespace NRemaster
 	// and menu code do not repeat the numbers.
 	inline bool IsCampaignMapScreen(std::uint32_t engineScreen)
 	{
-
 		return engineScreen == 5u || engineScreen == 24u || engineScreen == 25u;
 	}
 
 	// 0 for the first campaign screen, 1 for the second, 2 for the third.
 	inline std::uint32_t GetCampaignScreenIndex(std::uint32_t engineScreen)
 	{
-
 		return engineScreen == 5u ? 0u : engineScreen == 24u ? 1u
 		                             : engineScreen == 25u   ? 2u
 		                                                     : 0u;
@@ -169,7 +155,6 @@ namespace NRemaster
 
 	inline bool IsUserCampaignScreen(std::uint32_t engineScreen)
 	{
-
 		return engineScreen == 26u || engineScreen == 27u || engineScreen == 28u;
 	}
 }
