@@ -52,8 +52,8 @@ namespace NMasterControlProgram
 		// Original function: FUN_00401000
 		CMasterControlProgram(HINSTANCE instance, HINSTANCE previousInstance, LPSTR commandLine, int showCommand);
 #else
-		// Only the Windows bootstrap constructs this owner so far.
-		CMasterControlProgram() = delete;
+		explicit CMasterControlProgram(char* commandLine);
+		bool IsReady() const { return mProgramState == static_cast<int>(TProgramState::None); }
 #endif
 
 		// Original function: FUN_004015fb

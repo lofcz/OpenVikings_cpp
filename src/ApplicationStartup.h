@@ -8,7 +8,9 @@
 #include "ApplicationGlobals.h"
 #include "C2MapGeometry.h"
 #include "C2MapWalkSectorManager.h"
+#ifdef _WIN32
 #include "NetworkShutdown.h"
+#endif
 #include "XCrtFileAccess.h"
 
 #include <cstring>
@@ -35,7 +37,9 @@ namespace NApplicationStartup
 		nullptr,
 
 		// Original function: FUN_004058dd
+#ifdef _WIN32
 		&NNetwork::InitializeGlobalDynamicNetworkData,
+#endif
 
 		// Original function: FUN_00406b1e
 		+[]()
@@ -201,5 +205,9 @@ namespace NApplicationStartup
 
 	inline constexpr std::size_t ApplicationInitializerCount = sizeof(gApplicationInitializers) / sizeof(gApplicationInitializers[0]);
 
+#ifdef _WIN32
 	static_assert(ApplicationInitializerCount == 21);
+#else
+	static_assert(ApplicationInitializerCount == 20);
+#endif
 }

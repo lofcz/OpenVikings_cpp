@@ -3,7 +3,9 @@
 #include "C2GameState.h"
 #include "C2GameTime.h"
 #include "C2LifetimeGlobals.h"
+#ifdef _WIN32
 #include "CDAudioManager.h"
+#endif
 #include "DMManager.h"
 #include "GameProfile.h"
 #include "MainMenuGuiManager.h"
@@ -17,7 +19,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <new>
-#include <Windows.h>
+#include "platform/Clock.h"
 
 namespace NMasterControlProgram
 {
@@ -36,11 +38,13 @@ namespace NMasterControlProgram
 			NXSysMouseManager::CMouseManager::sTheObjectPtr->GetNewMouseMessage(movieMouseMessage);
 
 			mMainMenuIntroActive = false;
-			mMainMenuLastMapChangeTick = timeGetTime();
+			mMainMenuLastMapChangeTick = NRemaster::Platform::Milliseconds();
 			NC2Logic::gGameTime.lastRealTime = static_cast<double>(mMainMenuLastMapChangeTick);
 
+#ifdef _WIN32
 			if (NCDAudioManager::CCDAudioManager::sTheObjectPtr != nullptr)
 				NCDAudioManager::CCDAudioManager::sTheObjectPtr->StartTrack(2);
+#endif
 
 			mProgramState = static_cast<std::int32_t>(TProgramState::MainMenu);
 
@@ -69,10 +73,12 @@ namespace NMasterControlProgram
 		l_MainMenu_Misc_GameMap_LoadRandomMap();
 		ProgressBar_Exit();
 
+#ifdef _WIN32
 		if (NCDAudioManager::CCDAudioManager::sTheObjectPtr != nullptr)
 		{
 			NCDAudioManager::CCDAudioManager::sTheObjectPtr->StartTrack(2);
 		}
+#endif
 
 		mProgramState = static_cast<std::int32_t>(TProgramState::MainMenu);
 
@@ -92,6 +98,7 @@ namespace NMasterControlProgram
 	{
 		mProgramState = 9;
 
+#ifdef _WIN32
 		if (NCDAudioManager::CCDAudioManager::sTheObjectPtr != nullptr)
 		{
 			if (NCDAudioManager::CCDAudioManager::sTheObjectPtr->IsStillPlaying())
@@ -99,13 +106,16 @@ namespace NMasterControlProgram
 				NCDAudioManager::CCDAudioManager::sTheObjectPtr->StopTrack();
 			}
 		}
+#endif
 
 		NC2E2::AmbientSoundManager_StopAllAmbientSounds(NC2E2::gE2AmbientSoundManager);
 
 		if (mMainMenuIntroActive && mWantedProgramState == static_cast<std::int32_t>(TProgramState::TitleScreen))
 		{
+#if OV_HAS_DIRECTMUSIC
 			if (gDirectMusicManager != nullptr)
 				NDMManager::ProcessEvent(gDirectMusicManager, 0, 0, 1);
+#endif
 
 			mProgramState = static_cast<std::int32_t>(TProgramState::None);
 
@@ -130,7 +140,7 @@ namespace NMasterControlProgram
 	// Original function: FUN_00402250
 	void CMasterControlProgram::System_ProgramState_MainMenu_Update()
 	{
-		const DWORD currentTime = timeGetTime();
+		const std::uint32_t currentTime = NRemaster::Platform::Milliseconds();
 
 		if (currentTime - mMainMenuLastMapChangeTick >= 300000U)
 		{
@@ -154,7 +164,7 @@ namespace NMasterControlProgram
 		if (NRemaster::gGameVariant == NRemaster::EGameVariant::Cultures2)
 		{
 			// Cultures2.exe 004022F6..0040230B selects 00..03 from the current tick.
-			NXBasics::Runtime_PrintString(mapRoot, "data\\maps\\demo_mainmenu_%2.2d", static_cast<int>(timeGetTime() & 3u));
+			NXBasics::Runtime_PrintString(mapRoot, "data\\maps\\demo_mainmenu_%2.2d", static_cast<int>(NRemaster::Platform::Milliseconds() & 3u));
 		}
 		else
 		{
@@ -163,6 +173,6 @@ namespace NMasterControlProgram
 
 		NC2Logic::GameIO_Cleanmap_Load(mapRoot, true, true, false);
 		NC2MainMenuGuiManager::CGuiManager::sTheObjectPtr->EngineWorldDisplayGuiElement_CenterDisplay();
-		mMainMenuLastMapChangeTick = timeGetTime();
+		mMainMenuLastMapChangeTick = NRemaster::Platform::Milliseconds();
 	}
 }

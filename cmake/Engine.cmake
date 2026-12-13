@@ -30,6 +30,7 @@ target_sources(ov_engine PRIVATE
     src/C2ChecksumTools.cpp
     src/C2CleanMapsManager.cpp
     src/C2ControlStartup.cpp
+    src/C2Debug.cpp
     src/C2DefaultInteraction.cpp
     src/C2DelayedActionManager.cpp
     src/C2E2AmbientSoundManagerAccess.cpp
@@ -68,6 +69,7 @@ target_sources(ov_engine PRIVATE
     src/C2EngineTooltipAccess.cpp
     src/C2EngineWeatherDrawing.cpp
     src/C2GameChecksum.cpp
+    src/C2GameControlNetwork.cpp
     src/C2GameControlStartup.cpp
     src/C2GameEngineStartup.cpp
     src/C2GameMapAccess.cpp
@@ -78,6 +80,7 @@ target_sources(ov_engine PRIVATE
     src/C2GameMapLoading.cpp
     src/C2GameMapSaving.cpp
     src/C2GameState.cpp
+    src/C2GameTime.cpp
     src/C2GuideAccess.cpp
     src/C2GuideRouting.cpp
     src/C2HappinessEvents.cpp
@@ -167,6 +170,7 @@ target_sources(ov_engine PRIVATE
     src/C2StringIO.cpp
     src/C2TributeAccess.cpp
     src/C2UserMessageAccess.cpp
+    src/C2UserNetworkCommandAccess.cpp
     src/C2VehicleAccess.cpp
     src/C2VehicleAnimalPassengers.cpp
     src/C2VehicleIterator.cpp
@@ -178,7 +182,10 @@ target_sources(ov_engine PRIVATE
     src/CRC16.cpp
     src/CRC32.cpp
     src/CivilizationBuildings.cpp
+    src/DSManager.cpp
+    src/DSManagerSDL.cpp
     src/FileCompressor.cpp
+    src/GameSetupMenu.cpp
     src/GameSetupSettings.cpp
     src/GameSetupStartup.cpp
     src/GouraudShader.cpp
@@ -218,6 +225,7 @@ target_sources(ov_engine PRIVATE
     src/InGameGuiMissionInfoWindow.cpp
     src/InGameGuiMissionOnscreenInfoWindow.cpp
     src/InGameGuiMousePointer.cpp
+    src/InGameGuiNetworkInfoWindow.cpp
     src/InGameGuiObservationWindow.cpp
     src/InGameGuiOptionsWindowAccess.cpp
     src/InGameGuiOverviewDisplayAccess.cpp
@@ -235,19 +243,30 @@ target_sources(ov_engine PRIVATE
     src/InGameGuiTraderConfigWindow.cpp
     src/InGameGuiVehicleInhabitantsElements.cpp
     src/InGameGuiWallRoadWindows.cpp
+    src/MainMenuGuiManager.cpp
     src/MainMenuGuiManager_Access.cpp
+    src/MainMenuGuiManager_Commands.cpp
     src/MainMenuGuiManager_Lists.cpp
+    src/MainMenuGuiManager_Screens.cpp
     src/MainMenuGuiManager_WorldDisplay.cpp
     src/MainMenuGuiMousePointer.cpp
     src/MainMenuWorldDisplayElement.cpp
+    src/MasterControlProgram.cpp
     src/MasterControlProgram_DisplayResolution.cpp
     src/MasterControlProgram_GameStartup.cpp
     src/MasterControlProgram_HardwareMouseCursor.cpp
+    src/MasterControlProgram_PS_InGame.cpp
+    src/MasterControlProgram_PS_MainMenu.cpp
     src/MasterControlProgram_PS_PreIngameFmv.cpp
+    src/MasterControlProgram_PS_System.cpp
     src/MasterControlProgram_PS_TitleScreen.cpp
     src/MasterPropertyManager.cpp
+    src/NetworkOffline.cpp
+    src/NetworkSynchronization.cpp
     src/RemasterAIEconomy.cpp
+    src/RemasterAILog.cpp
     src/RemasterChestDiagnostics.cpp
+    src/RemasterHumanSprites.cpp
     src/RemasterLog.cpp
     src/RendererFrameProfile.cpp
     src/SDLVideoPlayer.cpp
@@ -294,5 +313,6 @@ target_sources(ov_engine PRIVATE
     src/XSystemManager.cpp
     src/XSystemMouseCursorSDL.cpp
     src/XTextEncoding.cpp
+    src/XUnicodeFont.cpp
     src/render/SoftwareHud.cpp
 )

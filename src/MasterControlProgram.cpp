@@ -3,7 +3,9 @@
 #include "C2EngineLifetimeAccess.h"
 #include "C2LanguageTools.h"
 #include "C2LogicLifetimeAccess.h"
+#ifdef _WIN32
 #include "CDAudioManager.h"
+#endif
 #include "DMManager.h"
 #include "DSManager.h"
 #include "GameProfile.h"
@@ -12,7 +14,9 @@
 #include "NetworkSessionAccess.h"
 #include "OriginalStrings.h"
 #include "RemasterHumanSprites.h"
+#ifdef _WIN32
 #include "resource.h"
+#endif
 #include "X2DApplication.h"
 #include "XBasicTypes.h"
 #include "XBitmap.h"
@@ -28,7 +32,11 @@
 #include <cstdint>
 #include <cstring>
 #include <new>
+#ifdef _WIN32
 #include <windows.h>
+#endif
+#include <thread>
+#include <chrono>
 
 namespace NC2LogicExternals
 {
@@ -49,6 +57,7 @@ namespace NMasterControlProgram
 		return 0;
 	}
 
+#ifdef _WIN32
 	// Original function: FUN_00402761; CD identification wrapper.
 	char FindGameCDDrive()
 	{
@@ -60,6 +69,9 @@ namespace NMasterControlProgram
 
 	// Original function: FUN_00401000
 	CMasterControlProgram::CMasterControlProgram(HINSTANCE instance, HINSTANCE previousInstance, LPSTR commandLine, int showCommand)
+#else
+	CMasterControlProgram::CMasterControlProgram(char* commandLine)
+#endif
 	{
 		static_assert(offsetof(CMasterControlProgram, mMainMenuIntroActive) == (sizeof(void*) == 8 ? 376 : 360));
 		// The embedded startup record is constructed before entering this body.
@@ -138,11 +150,15 @@ namespace NMasterControlProgram
 
 		NXSys2DApp::SApplicationControl applicationControl;
 
+#ifdef _WIN32
 		applicationControl.instance = instance;
 		applicationControl.previousInstance = previousInstance;
 		applicationControl.commandLine = commandLine;
 		applicationControl.showCommand = showCommand;
 		applicationControl.fullscreen = true;
+#else
+		applicationControl.fullscreen = false;
+#endif
 		applicationControl.fullscreenToggle = true;
 
 		if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("gfx_fullscreen"))
@@ -177,6 +193,7 @@ namespace NMasterControlProgram
 
 		NXBasics::CFile::FileSystem_SystemPathName_Set("$gameroot$", ".");
 
+#ifdef _WIN32
 		char resolvedPath[MAX_PATH];
 
 		// Requested installation layout: loose cursors are stored in DataX\Mouse.
@@ -195,6 +212,7 @@ namespace NMasterControlProgram
 		{
 			mMouseCursors[2] = LoadCursorFromFileA(resolvedPath);
 		}
+#endif
 
 		if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("set_language"))
 		{
@@ -215,6 +233,7 @@ namespace NMasterControlProgram
 		mDisplayHeight = NXSys2DApp::CApplication::sTheObjectPtr->GetDisplayHeight();
 		mDisplayDepth = NXSys2DApp::CApplication::sTheObjectPtr->GetDisplayDepth();
 
+#ifdef _WIN32
 		HINSTANCE applicationInstance = NXSys2DApp::CApplication::sTheObjectPtr->GetInstance();
 		HWND window = NXSys2DApp::CApplication::sTheObjectPtr->GetWindowHandle();
 
@@ -225,6 +244,9 @@ namespace NMasterControlProgram
 		SendMessageA(window, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(largeIcon));
 
 		SendMessageW(window, WM_SETTEXT, 0, reinterpret_cast<LPARAM>(NRemaster::GetGameWindowTitle()));
+#else
+		auto* window = NXSys2DApp::CApplication::sTheObjectPtr->GetWindowHandle();
+#endif
 
 		HardwareMouseCursor_Enable();
 
@@ -254,6 +276,7 @@ namespace NMasterControlProgram
 			}
 		}
 
+#if OV_HAS_DIRECTMUSIC
 		if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("dm_off"))
 		{
 			const int musicMode = NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("music_mode");
@@ -272,12 +295,16 @@ namespace NMasterControlProgram
 				NDMManager::Construct(directMusicManagerMemory);
 			}
 
+#ifdef _WIN32
 			char directMusicPath[MAX_PATH]{ };
 
 			GetCurrentDirectoryA(MAX_PATH - 1, directMusicPath);
 			// Original append routine 004e5c30 is strcat.
 			// Requested installation layout replaces original 004FE0A4's data directory with DataX.
 			std::strcat(directMusicPath, NRemaster::GetMusicDirectorySuffix());
+#else
+			const char* directMusicPath = NRemaster::GetMusicDirectorySuffix() + 1;
+#endif
 
 			NDMManager::Init(gDirectMusicManager, 0, directMusicPath);
 
@@ -289,6 +316,8 @@ namespace NMasterControlProgram
 			}
 		}
 
+#endif
+#ifdef _WIN32
 		if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("cda_off"))
 		{
 			const int musicMode = NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("music_mode");
@@ -309,6 +338,10 @@ namespace NMasterControlProgram
 			const char initializationValue = FindGameCDDrive();
 			NCDAudioManager::CCDAudioManager::sTheObjectPtr->Init(initializationValue);
 		}
+#else
+		if (!OV_HAS_DIRECTMUSIC || properties->Property_GetIntegerValue("music_mode") == 3)
+			properties->Property_Add("music_mode", true, 1, nullptr);
+#endif
 
 		mProgramState = 2;
 	}
@@ -322,8 +355,10 @@ namespace NMasterControlProgram
 		System_ProgramState_EndCurrent();
 		// Remaster: retire the music apartment before the main COM/window teardown.
 
+#if OV_HAS_DIRECTMUSIC
 		if (gDirectMusicManager != nullptr)
 			NDMManager::Exit(gDirectMusicManager);
+#endif
 
 		NNetwork::Network_ShutDown();
 		GameEngine_ShutDownEngine();
@@ -334,6 +369,7 @@ namespace NMasterControlProgram
 
 		NXSys2DApp::CApplication::sTheObjectPtr->ShutDown();
 
+#ifdef _WIN32
 		auto* cdAudioManager = NCDAudioManager::CCDAudioManager::sTheObjectPtr;
 
 		if (cdAudioManager != nullptr)
@@ -342,6 +378,8 @@ namespace NMasterControlProgram
 			NXBasics::Runtime_Free(cdAudioManager);
 		}
 
+#endif
+#if OV_HAS_DIRECTMUSIC
 		void* directMusicManager = gDirectMusicManager;
 
 		if (directMusicManager != nullptr)
@@ -352,6 +390,7 @@ namespace NMasterControlProgram
 			auto* vtable = *reinterpret_cast<DeletingDestructor**>(directMusicManager);
 			vtable[0](directMusicManager, 1);
 		}
+#endif
 
 		auto* soundManager = NDSManager::CManager::sTheObjectPtr;
 
@@ -532,6 +571,11 @@ namespace NMasterControlProgram
 		const bool cultures2 = NRemaster::gGameVariant == NRemaster::EGameVariant::Cultures2;
 		const std::int32_t sourceWidth = cultures2 ? 90 : 84;
 		const std::int32_t referenceHeight = cultures2 ? 600 : 768;
+#ifndef _WIN32
+		const auto MulDiv = [](int length, int scale, int divisor) {
+			return static_cast<int>((static_cast<std::int64_t>(length) * scale + divisor / 2) / divisor);
+		};
+#endif
 		const std::int32_t barWidth = (std::min)(area.width, (std::max)(1, MulDiv(sourceWidth, area.height, referenceHeight)));
 		const std::int32_t barHeight = (std::max)(1, MulDiv(cultures2 ? 8 : 4, area.height, referenceHeight));
 		const std::int32_t bottomSpacing = MulDiv(cultures2 ? 12 : 2, area.height, referenceHeight);
@@ -594,7 +638,7 @@ namespace NMasterControlProgram
 		{
 			NXSys2DApp::CApplication::sTheObjectPtr->BitmapToScreen(static_cast<NXBasics::CBitmap*>(mProgressBar), 0, 0);
 			NXSys2DApp::CApplication::sTheObjectPtr->UpdateDisplay();
-			Sleep(10);
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
 		}
 	}
 }

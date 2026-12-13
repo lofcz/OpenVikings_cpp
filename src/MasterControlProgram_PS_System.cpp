@@ -1,5 +1,7 @@
 #include "ApplicationGlobals.h"
+#ifdef _WIN32
 #include "CDAudioManager.h"
+#endif
 #include "DMManager.h"
 #include "DSManager.h"
 #include "MasterControlProgram.h"
@@ -9,7 +11,8 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <Windows.h>
+#include <thread>
+#include <chrono>
 
 namespace NMasterControlProgram
 {
@@ -127,16 +130,19 @@ namespace NMasterControlProgram
 			NDSManager::CManager::sTheObjectPtr->System_Update();
 		}
 
+#if OV_HAS_DIRECTMUSIC
 		if (gDirectMusicManager != nullptr)
 		{
 			NDMManager::Update(gDirectMusicManager);
 			// Remaster: the music thread reports and releases its own error strings.
 		}
-
+#endif
+#ifdef _WIN32
 		if (NCDAudioManager::CCDAudioManager::sTheObjectPtr != nullptr)
 		{
 			NCDAudioManager::CCDAudioManager::sTheObjectPtr->CheckLoopTrack();
 		}
+#endif
 
 		NXSys2DApp::CApplication::sTheObjectPtr->UpdateDisplay();
 
@@ -145,7 +151,7 @@ namespace NMasterControlProgram
 
 		if (!NXSys2DApp::CApplication::sTheObjectPtr->IsWindowActive() && !NXSys2DApp::CApplication::sTheObjectPtr->IsApplicationActive())
 		{
-			Sleep(10);
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
 		}
 
 		return reinterpret_cast<const std::uint8_t*>(this)[9] != 0;
