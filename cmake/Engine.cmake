@@ -44,20 +44,26 @@ target_sources(ov_engine PRIVATE
     src/C2E2StaticDataSoundFX.cpp
     src/C2E2StaticDataTerrain.cpp
     src/C2E2StaticDataTransitions.cpp
+    src/C2EngineDisplayAccess.cpp
     src/C2EngineDisplayManager.cpp
+    src/C2EngineDrawingAccess.cpp
     src/C2EngineGroundDrawing.cpp
     src/C2EngineGuideDrawing.cpp
     src/C2EngineHouseDrawing.cpp
     src/C2EngineHumanName.cpp
     src/C2EngineLandscapeAccess.cpp
     src/C2EngineLandscapeDrawing.cpp
+    src/C2EngineLifetimeAccess.cpp
+    src/C2EngineMacroMaps.cpp
     src/C2EngineMapExport.cpp
     src/C2EngineMapIO.cpp
     src/C2EngineMapTerrainAccess.cpp
+    src/C2EngineMoveableDrawing.cpp
     src/C2EngineObjectSavegame.cpp
     src/C2EngineParticleDrawing.cpp
     src/C2EngineParticleSimulation.cpp
     src/C2EngineSelectionAccess.cpp
+    src/C2EngineTooltipAccess.cpp
     src/C2EngineWeatherDrawing.cpp
     src/C2GameChecksum.cpp
     src/C2GameControlStartup.cpp
@@ -142,6 +148,7 @@ target_sources(ov_engine PRIVATE
     src/C2PlayerCenterPosition.cpp
     src/C2PlayerStatisticAccess.cpp
     src/C2SavegameStateAccess.cpp
+    src/C2SavegamesManager.cpp
     src/C2ScriptObjectAccess.cpp
     src/C2StaticActorTypeDataAccess.cpp
     src/C2StaticAtomicAnimationData.cpp
@@ -171,9 +178,9 @@ target_sources(ov_engine PRIVATE
     src/GameSetupStartup.cpp
     src/GouraudShader.cpp
     src/GuiBitmapToolElementAccess.cpp
-    src/GuiToolsBase.cpp
     src/GuiListBoxElementAccess.cpp
     src/GuiTextToolElementAccess.cpp
+    src/GuiToolsBase.cpp
     src/HyperLinkTextSystem.cpp
     src/HyperLinkTextSystemLifetime.cpp
     src/InGameGuiBaseAccess.cpp
@@ -199,6 +206,8 @@ target_sources(ov_engine PRIVATE
     src/InGameGuiMousePointer.cpp
     src/InGameGuiObservationWindow.cpp
     src/InGameGuiOverviewDisplayAccess.cpp
+    src/InGameGuiOverviewWindowAccess.cpp
+    src/InGameGuiSavegameIO.cpp
     src/InGameGuiSelectionAccess.cpp
     src/InGameGuiSelectionWindowAccess.cpp
     src/InGameGuiSimpleSelectionWindows.cpp
@@ -208,16 +217,26 @@ target_sources(ov_engine PRIVATE
     src/InGameGuiTraderConfigWindow.cpp
     src/InGameGuiVehicleInhabitantsElements.cpp
     src/InGameGuiWallRoadWindows.cpp
+    src/MainMenuGuiManager_Access.cpp
     src/MainMenuGuiManager_Lists.cpp
     src/MainMenuGuiManager_WorldDisplay.cpp
     src/MainMenuGuiMousePointer.cpp
+    src/MainMenuWorldDisplayElement.cpp
+    src/MasterControlProgram_DisplayResolution.cpp
     src/MasterControlProgram_GameStartup.cpp
     src/MasterControlProgram_HardwareMouseCursor.cpp
+    src/MasterPropertyManager.cpp
     src/RemasterAIEconomy.cpp
     src/RemasterChestDiagnostics.cpp
+    src/RemasterLog.cpp
     src/RendererFrameProfile.cpp
     src/SkirmishMenu.cpp
     src/StringInputHandler.cpp
+    src/WorldDisplayElementAccess.cpp
+    src/X2DApplication.cpp
+    src/X2DDisplayCommon.cpp
+    src/X2DDisplaySDL.cpp
+    src/X2DWindowSDL.cpp
     src/XBTokenList.cpp
     src/XBasicTypes.cpp
     src/XBitmap.cpp
@@ -229,6 +248,7 @@ target_sources(ov_engine PRIVATE
     src/XFile.cpp
     src/XFont.cpp
     src/XFontMetrics.cpp
+    src/XGuiDesktop.cpp
     src/XGuiDesktop_Attachment.cpp
     src/XGuiElementAccess.cpp
     src/XGuiLists.cpp
@@ -236,6 +256,7 @@ target_sources(ov_engine PRIVATE
     src/XIniFileReader.cpp
     src/XList.cpp
     src/XMKeyManager.cpp
+    src/XMMouseManager.cpp
     src/XMemory.cpp
     src/XPack.cpp
     src/XPalette.cpp
@@ -250,6 +271,7 @@ target_sources(ov_engine PRIVATE
     src/XStorableIO.cpp
     src/XStringArray.cpp
     src/XSystemManager.cpp
+    src/XSystemMouseCursorSDL.cpp
     src/XTextEncoding.cpp
     src/render/SoftwareHud.cpp
 )

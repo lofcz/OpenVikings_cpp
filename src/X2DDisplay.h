@@ -2,7 +2,12 @@
 
 #include "render/FrameRenderer.h"
 #include "render/Hud.h"
+#ifdef _WIN32
 #include <Windows.h>
+#else
+#include <SDL3/SDL_rect.h>
+struct SDL_Window;
+#endif
 #include <cstdint>
 
 struct ID3D11ShaderResourceView;
@@ -21,24 +26,40 @@ namespace NXBasics
 namespace NXSys2DApp
 {
 	// Remaster presentation backend; no native object-layout contract.
-	class CDisplay : private NRemaster::Rendering::IFrameRenderer
+	class CDisplay
+#ifdef _WIN32
+		: private NRemaster::Rendering::IFrameRenderer
+#endif
 	{
 	  public:
 		explicit CDisplay(bool fullscreen);
+#ifdef _WIN32
 		~CDisplay() override;
 		bool StartUp(HWND windowHandle, std::int32_t width, std::int32_t height, std::int32_t depth);
+#else
+		~CDisplay();
+		bool StartUp(SDL_Window* windowHandle, std::int32_t width, std::int32_t height, std::int32_t depth);
+#endif
 		void ShutDown();
 		bool SetDisplayMode(std::int32_t width, std::int32_t height, std::int32_t depth);
 		bool ToggleFullscreen();
 		void Update();
+#ifdef _WIN32
 		NRemaster::Rendering::CTerrainRenderer* GetTerrainRenderer();
 		NRemaster::Rendering::CSpriteRenderer* GetSpriteRenderer();
+#endif
 		void BitmapToScreen(NXBasics::CBitmap* bitmap, std::int32_t x, std::int32_t y);
-		bool VideoFrameToScreen(const void* pixels, LONG pitch, std::int32_t width, std::int32_t height, std::uint32_t bits, std::uint32_t redMask, std::uint32_t greenMask, std::uint32_t blueMask);
+		bool VideoFrameToScreen(const void* pixels, std::int32_t pitch, std::int32_t width, std::int32_t height, std::uint32_t bits, std::uint32_t redMask, std::uint32_t greenMask, std::uint32_t blueMask);
 		void UpdateWindowPlacement();
+#ifdef _WIN32
 		RECT GetPresentationRectangle() const;
 		POINT ScreenToGame(POINT point) const;
 		POINT GameToScreen(POINT point) const;
+#else
+		SDL_Rect GetPresentationRectangle() const;
+		SDL_Point ScreenToGame(SDL_Point point) const;
+		SDL_Point GameToScreen(SDL_Point point) const;
+#endif
 
 		std::int32_t GetWidth() const
 		{
@@ -73,11 +94,17 @@ namespace NXSys2DApp
 		void SetHudBitmap(NXBasics::CBitmap* bitmap)
 		{
 			mHudBitmap = bitmap;
+#ifndef _WIN32
+			SetSoftwareHudBitmaps(mHudBitmap, mHudScratchBitmap);
+#endif
 		}
 
 		void SetHudScratchBitmap(NXBasics::CBitmap* bitmap)
 		{
 			mHudScratchBitmap = bitmap;
+#ifndef _WIN32
+			SetSoftwareHudBitmaps(mHudBitmap, mHudScratchBitmap);
+#endif
 		}
 
 		bool IsHudBitmap(const NXBasics::CBitmap* bitmap) const;
@@ -131,6 +158,8 @@ namespace NXSys2DApp
 
 	  private:
 		struct SGraphics;
+		NRemaster::Rendering::SFrame CurrentFrame() const;
+#ifdef _WIN32
 		bool CreateGraphics();
 		void ReleaseGraphics();
 		bool CreateFrameTexture();
@@ -142,12 +171,15 @@ namespace NXSys2DApp
 		bool DrawHud(ID3D11ShaderResourceView* image, const NRemaster::Rendering::SPlane& hud, const NRemaster::Rendering::SViewport& area);
 		void DrawRenderInfo(const RECT& area, bool hardwareWorld, bool showHud, bool hardwareHud);
 		HWND mWindowHandle = nullptr;
+		bool mHasWindowedPlacement = false;
+		RECT mWindowedRectangle{ };
+#else
+		SDL_Window* mWindowHandle = nullptr;
+#endif
 		std::int32_t mWidth = 0;
 		std::int32_t mHeight = 0;
 		std::int32_t mDepth = 0;
 		bool mFullscreen;
-		bool mHasWindowedPlacement = false;
-		RECT mWindowedRectangle{ };
 		std::uint32_t* mPixels = nullptr;
 		SGraphics* mGraphics = nullptr;
 		NXBasics::CBitmap* mHudBitmap = nullptr;

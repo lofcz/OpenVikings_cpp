@@ -122,6 +122,7 @@
     <ClCompile Include="src\X2DApplication.cpp" />
     <ClCompile Include="src\X2DApplicationMessages.cpp" />
     <ClCompile Include="src\X2DDisplay.cpp" />
+    <ClCompile Include="src\X2DDisplayCommon.cpp" />
     <ClCompile Include="src\X2DWindow.cpp" />
     <ClCompile Include="src\XBitmap.cpp" />
     <ClCompile Include="src\XBobManager.cpp" />

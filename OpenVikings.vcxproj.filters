@@ -261,6 +261,9 @@
     <ClCompile Include="src\X2DDisplay.cpp">
       <Filter>Graphics\Display</Filter>
     </ClCompile>
+    <ClCompile Include="src\X2DDisplayCommon.cpp">
+      <Filter>Graphics\Display</Filter>
+    </ClCompile>
     <ClCompile Include="src\XFontMetrics.cpp">
       <Filter>Graphics\Fonts</Filter>
     </ClCompile>
