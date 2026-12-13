@@ -11,9 +11,6 @@
 #include "NetworkSessionAccess.h"
 #include "GameMedia.h"
 #include "RemasterHumanSprites.h"
-#ifdef _WIN32
-#include "resource.h"
-#endif
 #include "X2DApplication.h"
 #include "XBasicTypes.h"
 #include "XBitmap.h"
@@ -21,16 +18,11 @@
 #include "XFile.h"
 #include "XPicture.h"
 #include "XSystemManager.h"
-#include "XSystemMouseCursor.h"
 
 #include <cstddef>
 #include <algorithm>
 #include <cstdint>
-#include <cstring>
 #include <new>
-#ifdef _WIN32
-#include <windows.h>
-#endif
 #include <thread>
 #include <chrono>
 
@@ -53,148 +45,79 @@ namespace NMasterControlProgram
 		return 0;
 	}
 
+	namespace
+	{
+		void ApplyDisplayProperties(NXSys2DApp::SApplicationControl& control, NMasterPropertyManager::CPropertyManager& properties)
+		{
+			control.fullscreen = properties.Property_GetIntegerValue("gfx_fullscreen", control.fullscreen) != 0;
+			control.screenWidth = properties.Property_GetIntegerValue("gfx_screen_width", 800);
+			control.screenHeight = properties.Property_GetIntegerValue("gfx_screen_height", 600);
+			control.minimumScreenWidth = 800;
+			control.minimumScreenHeight = 600;
+			control.maximumScreenWidth = 10000;
+			control.maximumScreenHeight = 10000;
+			control.minimumScreenDepth = control.maximumScreenDepth = control.screenDepth = 32;
+		}
+
+		void StartSoundEffects(const NXSys2DApp::CApplication& application, NMasterPropertyManager::CPropertyManager& properties)
+		{
+			if (properties.Property_DoesExists("fx_off"))
+				return;
+
+			auto* storage = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NDSManager::CManager), 1);
+			if (!storage)
+				return;
+
+			auto* sound = ::new (storage) NDSManager::CManager(application.GetWindowHandle(), true);
+			sound->Quality_Set(properties.Property_GetIntegerValue("fx_quality", 1));
+			if (properties.Property_DoesExists("fx_volume"))
+				sound->MainVolume_Set(properties.Property_GetIntegerValue("fx_volume"));
+		}
+	}
+
 	// Original function: FUN_00401000
-	CMasterControlProgram::CMasterControlProgram(NXSys2DApp::SApplicationControl applicationControl)
+	CMasterControlProgram::CMasterControlProgram(NXSys2DApp::SApplicationControl control)
 	{
 		static_assert(offsetof(CMasterControlProgram, mMainMenuIntroActive) == (sizeof(void*) == 8 ? 376 : 360));
-		// The embedded startup record is constructed before entering this body.
 		sTheObjectPtr = this;
+		if (!new (std::nothrow) NXBasics::CXBSystemManager())
+			return;
 
-		std::memset(this, 0, sizeof(*this));
+		auto* properties = new (std::nothrow) NMasterPropertyManager::CPropertyManager();
+		if (!properties)
+			return;
 
-		mProgramState = 3;
-		mWantedProgramState = 0;
-
-		new (std::nothrow) NXBasics::CXBSystemManager();
-
-		new (std::nothrow) NMasterPropertyManager::CPropertyManager();
-
-		NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Options_Load();
-		NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_WorkOnIniFile("game.ini");
-		NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_WorkOnCommandLine(applicationControl.commandLine);
-		NMasterPropertyManager::CPropertyManager::sTheObjectPtr->System_AddDefaultProperties();
+		properties->Options_Load();
+		properties->Property_WorkOnIniFile("game.ini");
+		properties->Property_WorkOnCommandLine(control.commandLine);
+		properties->System_AddDefaultProperties();
 		NC2Logic::RemasterAILog::Initialize();
 
-		auto* properties = NMasterPropertyManager::CPropertyManager::sTheObjectPtr;
 		NRemaster::GameMedia::MountArchives(*properties);
-		const auto spriteMode = properties->Property_DoesExists("remaster_sprites") ? properties->Property_GetIntegerValue("remaster_sprites") : 1;
+		const auto spriteMode = properties->Property_GetIntegerValue("remaster_sprites", 1);
 		NRemaster::HumanSprites::Initialize(spriteMode != 0, spriteMode > 1);
 
-		if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("gfx_fullscreen"))
-		{
-			applicationControl.fullscreen = NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("gfx_fullscreen") != 0;
-		}
-
-		applicationControl.screenWidth = 800;
-		applicationControl.screenHeight = 600;
-		applicationControl.screenDepth = 32;
-
-		applicationControl.minimumScreenWidth = 800;
-		applicationControl.minimumScreenHeight = 600;
-		applicationControl.minimumScreenDepth = 32;
-
-		applicationControl.maximumScreenWidth = 10000;
-		applicationControl.maximumScreenHeight = 10000;
-		// Remaster: all selectable render sizes use 32-bit color.
-		applicationControl.maximumScreenDepth = 32;
-
-		if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("gfx_screen_width"))
-		{
-			applicationControl.screenWidth = NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("gfx_screen_width");
-		}
-
-		if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("gfx_screen_height"))
-		{
-			applicationControl.screenHeight = NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("gfx_screen_height");
-		}
-
-		new (std::nothrow) NXSys2DApp::CApplication(applicationControl);
+		ApplyDisplayProperties(control, *properties);
+		auto* application = new (std::nothrow) NXSys2DApp::CApplication(control);
+		if (!application)
+			return;
 
 		NXBasics::CFile::FileSystem_SystemPathName_Set("$gameroot$", ".");
-
-#ifdef _WIN32
-		char resolvedPath[MAX_PATH];
-
-		// Requested installation layout: loose cursors are stored in DataX\Mouse.
-
-		if (NXBasics::CFile::FileSystem_Tool_GetRealFilename("datax\\mouse\\mousenormal.cur", resolvedPath))
-		{
-			mMouseCursors[0] = LoadCursorFromFileA(resolvedPath);
-		}
-
-		if (NXBasics::CFile::FileSystem_Tool_GetRealFilename("datax\\mouse\\mousepressed.cur", resolvedPath))
-		{
-			mMouseCursors[1] = LoadCursorFromFileA(resolvedPath);
-		}
-
-		if (NXBasics::CFile::FileSystem_Tool_GetRealFilename("datax\\mouse\\mouseright.cur", resolvedPath))
-		{
-			mMouseCursors[2] = LoadCursorFromFileA(resolvedPath);
-		}
-#endif
-
-		if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("set_language"))
-		{
-			const int language = NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("set_language");
-
-			NC2Logic::LanguageTool_SetCurrentLanguage(language);
-		}
+		if (properties->Property_DoesExists("set_language"))
+			NC2Logic::LanguageTool_SetCurrentLanguage(properties->Property_GetIntegerValue("set_language"));
 
 		NNetwork::Network_InitializeCallsign();
-
-		if (!NXSys2DApp::CApplication::sTheObjectPtr->StartUp())
-		{
-
+		if (!application->StartUp())
 			return;
-		}
 
-		mDisplayWidth = NXSys2DApp::CApplication::sTheObjectPtr->GetDisplayWidth();
-		mDisplayHeight = NXSys2DApp::CApplication::sTheObjectPtr->GetDisplayHeight();
-		mDisplayDepth = NXSys2DApp::CApplication::sTheObjectPtr->GetDisplayDepth();
-
-#ifdef _WIN32
-		HINSTANCE applicationInstance = NXSys2DApp::CApplication::sTheObjectPtr->GetInstance();
-		HWND window = NXSys2DApp::CApplication::sTheObjectPtr->GetWindowHandle();
-
-		HICON smallIcon = static_cast<HICON>(LoadImageA(applicationInstance, MAKEINTRESOURCEA(IDI_OPENVIKINGS_SMALL), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_SHARED));
-		SendMessageA(window, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(smallIcon));
-
-		HICON largeIcon = static_cast<HICON>(LoadImageA(applicationInstance, MAKEINTRESOURCEA(IDI_OPENVIKINGS_LARGE), IMAGE_ICON, GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), LR_SHARED));
-		SendMessageA(window, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(largeIcon));
-
-		SendMessageW(window, WM_SETTEXT, 0, reinterpret_cast<LPARAM>(NRemaster::GetGameWindowTitle()));
-#else
-		auto* window = NXSys2DApp::CApplication::sTheObjectPtr->GetWindowHandle();
-#endif
-
+		mDisplayWidth = application->GetDisplayWidth();
+		mDisplayHeight = application->GetDisplayHeight();
+		mDisplayDepth = application->GetDisplayDepth();
+		ConfigureGameWindow(*application);
 		HardwareMouseCursor_Enable();
+		HardwareMouseCursor_SetMode(TMouseCursorModes::Normal);
 
-		if (mHardwareMouseCursorEnabled)
-		{
-			NXSysMisc::XWS_SystemMouseCursor_SetCustom(mMouseCursors[0]);
-		}
-
-		HardwareMouseCursor_ReSet();
-
-		if (!NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("fx_off"))
-		{
-			void* soundManagerStorage = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NDSManager::CManager), 1);
-
-			if (soundManagerStorage != nullptr)
-				::new (soundManagerStorage) NDSManager::CManager(window, true);
-
-			const int quality = NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("fx_quality") ? NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("fx_quality") : 1;
-
-			NDSManager::CManager::sTheObjectPtr->Quality_Set(quality);
-
-			if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("fx_volume"))
-			{
-				const int volume = NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("fx_volume");
-
-				NDSManager::CManager::sTheObjectPtr->MainVolume_Set(volume);
-			}
-		}
-
+		StartSoundEffects(*application, *properties);
 		NGameMusic::StartUp();
 		mProgramState = static_cast<std::int32_t>(TProgramState::None);
 	}
@@ -213,43 +136,22 @@ namespace NMasterControlProgram
 		NRemaster::HumanSprites::Shutdown();
 		ProgressBar_Exit();
 
-		mProgramState = 3;
-
-		NXSys2DApp::CApplication::sTheObjectPtr->ShutDown();
+		mProgramState = static_cast<std::int32_t>(TProgramState::Inactive);
+		auto* application = NXSys2DApp::CApplication::sTheObjectPtr;
+		if (application)
+			application->ShutDown();
 
 		NGameMusic::ShutDown();
-
-		auto* soundManager = NDSManager::CManager::sTheObjectPtr;
-
-		if (soundManager != nullptr)
+		if (auto* sound = NDSManager::CManager::sTheObjectPtr)
 		{
-			soundManager->~CManager();
-			NXBasics::Runtime_Free(soundManager);
+			sound->~CManager();
+			NXBasics::Runtime_Free(sound);
 		}
 
-		auto* application = NXSys2DApp::CApplication::sTheObjectPtr;
-
-		if (application != nullptr)
-		{
-			delete application;
-		}
-
-		auto* propertyManager = NMasterPropertyManager::CPropertyManager::sTheObjectPtr;
-
-		if (propertyManager != nullptr)
-		{
-			delete propertyManager;
-		}
-
+		delete application;
+		delete NMasterPropertyManager::CPropertyManager::sTheObjectPtr;
 		NRemaster::GameMedia::UnmountArchives();
-
-		auto* systemManager = NXBasics::CXBSystemManager::sTheObjectPtr;
-
-		if (systemManager != nullptr)
-		{
-			systemManager->~CXBSystemManager();
-			NXBasics::Runtime_Free(systemManager);
-		}
+		delete NXBasics::CXBSystemManager::sTheObjectPtr;
 
 		mProgramState = 0;
 		sTheObjectPtr = nullptr;
@@ -258,18 +160,10 @@ namespace NMasterControlProgram
 	// Original function: FUN_00401b85
 	void CMasterControlProgram::GameEngine_ShutDownEngine()
 	{
-		if (mEngineInitialized == 0)
-		{
-
+		if (!mEngineInitialized)
 			return;
-		}
 
-		if (mGameInitialized != 0)
-		{
-			NC2Logic::Game_ShutDown();
-			mGameInitialized = 0;
-		}
-
+		GameEngine_ShutDownGame();
 		auto* engineManager = NC2E2::gE2Manager;
 
 		if (engineManager != nullptr)

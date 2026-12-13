@@ -44,7 +44,7 @@ namespace NMasterPropertyManager
 		void Property_WorkOnIniFile(const char* fileName);
 
 		// Original function: FUN_004e163b
-		std::int32_t Property_GetIntegerValue(const char* propertyName);
+		std::int32_t Property_GetIntegerValue(const char* propertyName, std::int32_t fallback = 0);
 
 		// Original function: FUN_004e1658
 		const char* Property_GetStringValuePtr(const char* propertyName);

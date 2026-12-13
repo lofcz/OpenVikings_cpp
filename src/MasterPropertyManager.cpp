@@ -224,16 +224,12 @@ namespace NMasterPropertyManager
 	}
 
 	// Original function: FUN_004e163b
-	std::int32_t CPropertyManager::Property_GetIntegerValue(const char* propertyName)
+	std::int32_t CPropertyManager::Property_GetIntegerValue(const char* propertyName, std::int32_t fallback)
 	{
 		const SProperty* property = l_Property_GetPtr(propertyName);
-
-		if (property == nullptr || property->isInteger == 0)
-		{
-			return 0;
-		}
-
-		return property->integerValue;
+		if (!property)
+			return fallback;
+		return property->isInteger ? property->integerValue : 0;
 	}
 
 	// Original function: FUN_004e1658

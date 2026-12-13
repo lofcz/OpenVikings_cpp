@@ -1,5 +1,6 @@
 target_sources(ov_engine PRIVATE
     src/DSManagerSDL.cpp
+    src/GameWindowSDL.cpp
     src/NetworkOffline.cpp
     src/X2DApplicationSDL.cpp
     src/X2DDisplaySDL.cpp

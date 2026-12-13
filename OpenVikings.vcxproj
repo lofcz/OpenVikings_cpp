@@ -74,6 +74,7 @@
     <ClCompile Include="src\GameMusic.cpp" />
     <ClCompile Include="src\GameMedia.cpp" />
     <ClCompile Include="src\GameMediaWin32.cpp" />
+    <ClCompile Include="src\GameWindowWin32.cpp" />
     <ClCompile Include="src\DirectMusicDriver.cpp" />
     <ClCompile Include="src\NativeMusicDriver.cpp" />
     <ClCompile Include="src\DSManager.cpp" />

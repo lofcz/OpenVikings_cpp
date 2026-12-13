@@ -4,6 +4,7 @@
 #include "X2DDisplay.h"
 #include "XBitmap.h"
 
+#include <SDL3/SDL.h>
 #include <string>
 
 int main(int argc, char** argv)
@@ -21,6 +22,8 @@ int main(int argc, char** argv)
 		return 2;
 
 	auto* app = NXSys2DApp::CApplication::sTheObjectPtr;
+	if (std::string(SDL_GetWindowTitle(app->GetWindowHandle())) != "OpenVikings - Cultures 2")
+		return 5;
 	int menuFrames = 0;
 	while (menuFrames < 3)
 	{
