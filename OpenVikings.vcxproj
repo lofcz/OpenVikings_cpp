@@ -80,6 +80,7 @@
     <ClCompile Include="src\DirectMusicDriver.cpp" />
     <ClCompile Include="src\NativeMusicDriver.cpp" />
     <ClCompile Include="src\DSManager.cpp" />
+    <ClCompile Include="src\DSManagerWin32.cpp" />
     <ClCompile Include="src\FileCompressor.cpp" />
     <ClCompile Include="src\GuiBitmapToolElementAccess.cpp" />
     <ClCompile Include="src\XGuiElementAccess.cpp" />
@@ -243,6 +244,7 @@
     <ClInclude Include="src\render\TextRaster.h" />
     <ClInclude Include="src\DirectMusicDriver.h" />
     <ClInclude Include="src\DSManager.h" />
+    <ClInclude Include="src\SoundBackend.h" />
     <ClInclude Include="src\DSWaveStorage.h" />
     <ClInclude Include="src\FileCompressor.h" />
     <ClInclude Include="src\FileTransferManager.h" />

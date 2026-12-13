@@ -201,6 +201,9 @@
     <ClCompile Include="src\DSManager.cpp">
       <Filter>Audio</Filter>
     </ClCompile>
+    <ClCompile Include="src\DSManagerWin32.cpp">
+      <Filter>Audio</Filter>
+    </ClCompile>
     <ClCompile Include="src\CRC16.cpp">
       <Filter>Core\Checksums</Filter>
     </ClCompile>
@@ -611,6 +614,9 @@
       <Filter>Application</Filter>
     </ClInclude>
     <ClInclude Include="src\DSManager.h">
+      <Filter>Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="src\SoundBackend.h">
       <Filter>Audio</Filter>
     </ClInclude>
     <ClInclude Include="src\DSWaveStorage.h">

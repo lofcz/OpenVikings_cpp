@@ -1,3 +1,4 @@
+#include "XStringMemory.h"
 #include "DMManager.h"
 #include "RemasterLog.h"
 #include "XCrtFileAccess.h"
@@ -200,27 +201,9 @@ namespace NDMManager
 
 	static SSegmentEntry* FindSegmentEntry(void* manager, std::int32_t eventId, std::uint32_t eventParameter);
 
-	static char* DuplicateString(const char* source)
-	{
-		// FUN_00410b59 uses FUN_004e5ddd, including its original new-handler mode.
-
-		if (source == nullptr)
-			return nullptr;
-
-		const std::size_t bytes = std::strlen(source) + 1;
-		auto* copy = static_cast<char*>(NXBasics::Runtime_AllocateWithNewHandler(bytes, 1));
-
-		if (copy == nullptr)
-			return nullptr;
-
-		std::memcpy(copy, source, bytes);
-
-		return copy;
-	}
-
 	static void SetErrorMessage(void* manager, const char* message)
 	{
-		State(manager).error.reset(DuplicateString(message));
+		State(manager).error.reset(NXBasics::StringDuplicate(message));
 	}
 
 	// The game submits commands and reads volume. The worker owns the driver.
@@ -429,7 +412,7 @@ namespace NDMManager
 			return gMusicWorker->manager == manager ? 1 : 0;
 
 		// Startup passes a temporary path. The manager owns it until the worker has joined.
-		NXBasics::RuntimeBuffer<char> scoreDirectory(DuplicateString(directory));
+		NXBasics::RuntimeBuffer<char> scoreDirectory(NXBasics::StringDuplicate(directory));
 
 		if (directory && !scoreDirectory)
 		{

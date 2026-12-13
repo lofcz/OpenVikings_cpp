@@ -1,18 +1,30 @@
-#include "DSManager.h"
+#include "SoundBackend.h"
 #include "GameProfile.h"
 #include "GameMusic.h"
 #include "MasterPropertyManager.h"
 #include "XFileAccess.h"
 
+#ifdef _WIN32
+#include <Windows.h>
+#else
+#include "platform/SDLSoundDevice.h"
 #include <SDL3/SDL.h>
 #include <atomic>
 #include <cmath>
+#endif
+#include <chrono>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
-#include <unistd.h>
+#include <string>
+#include <thread>
 
 namespace
 {
+	using namespace std::chrono_literals;
+	using Clock = std::chrono::steady_clock;
+
+#ifndef _WIN32
 	struct Levels
 	{
 		std::atomic<bool> left{false}, right{false};
@@ -36,28 +48,37 @@ namespace
 	{
 		using namespace NDSManager;
 		Levels levels;
-		SDL_AudioDeviceID device{};
-		if (SoundDevice_Initialize(&device, nullptr, 2, 2, 44100, 16) < 0)
+		auto* device = SoundDevice_Open(nullptr, {2, 44100, 16});
+		if (!device)
 			return false;
 		SPreloadWave sample{};
-		const bool playing = SDL_SetAudioPostmixCallback(device, ObserveMix, &levels) &&
-			ls_WaveFile_Load(&device, wave, &sample.sound, &sample.waveData) &&
-			Sound_SetVolumeAndPan(sample.sound, 0, -10000) == 0 && Sound_Play(sample.sound, 0, 1) == 0;
-		const auto deadline = SDL_GetTicks() + 1000;
-		while (playing && !levels.left && SDL_GetTicks() < deadline)
-			SDL_Delay(5);
+		const bool playing = SDL_SetAudioPostmixCallback(device->id, ObserveMix, &levels) &&
+			LoadWave(device, wave, sample.sound, sample.waveData) &&
+			Sound_SetVolumeAndPan(sample.sound, 0, -10000) == 0 && Sound_Play(sample.sound, true) == 0;
+		const auto deadline = Clock::now() + 1s;
+		while (playing && !levels.left && Clock::now() < deadline)
+			std::this_thread::sleep_for(5ms);
 		sample.FreeData();
-		SoundDevice_Destroy(&device);
+		SoundDevice_Close(device);
 		return playing && levels.left && !levels.right;
 	}
 
+#endif
+
 	int Exercise(const char* wave)
 	{
+#ifdef _WIN32
+		NDSManager::CManager manager(GetDesktopWindow(), false);
+#else
 		if (!CheckPan(wave))
 			return 13;
 		NDSManager::CManager manager(nullptr, false);
+#endif
 		if (!manager.Quality_Set(2))
 			return 1;
+
+		if (manager.PreloadWave_IsRunning(UINT32_MAX) || manager.PreloadWave_Unload(1000))
+			return 15;
 
 		std::uint32_t id, duplicate;
 		if (!manager.PreloadWave_Load(wave, &id) || !manager.PreloadWave_Load(wave, &duplicate) || id != duplicate)
@@ -65,10 +86,10 @@ namespace
 		if (!manager.PreloadWave_Play(id, 100, 2, 0, false, 0) || manager.PreloadWave_Play(id, 100, 1, 64, false, 0))
 			return 3;
 		manager.MainVolume_Set(65);
-		SDL_Delay(80);
+		std::this_thread::sleep_for(80ms);
 		if (!manager.PreloadWave_IsRunning(id) || !manager.PreloadWave_ChangeVolume(id, 0, true, 10))
 			return 4;
-		SDL_Delay(30);
+		std::this_thread::sleep_for(30ms);
 		manager.System_Update();
 		if (manager.PreloadWave_IsRunning(id) || !manager.Quality_Set(1) ||
 			!manager.PreloadWave_Play(id, 100, 1, 128, false, 0))
@@ -76,12 +97,12 @@ namespace
 
 		if (!manager.FireAndForget_LoadAndPlay(wave, 100, 99, 1, false, false, 0))
 			return 6;
-		const auto deadline = SDL_GetTicks() + 3000;
+		const auto deadline = Clock::now() + 3s;
 		while (manager.PreloadWave_IsRunning(id) || manager.FireAndForget_IsRunning(99))
 		{
-			if (SDL_GetTicks() >= deadline)
+			if (Clock::now() >= deadline)
 				return 7;
-			SDL_Delay(5);
+			std::this_thread::sleep_for(5ms);
 			manager.System_Update();
 		}
 		if (!manager.PreloadWave_Play(id, 100, 2, 64, false, 0) || !manager.PreloadWave_Unload(id))
@@ -103,6 +124,7 @@ namespace
 		NMasterPropertyManager::CPropertyManager properties;
 		properties.Property_Add("music_mode", true, 2, nullptr);
 		properties.Property_Add("dm_off", true, 1, nullptr);
+		properties.Property_Add("cda_off", true, 1, nullptr);
 		NGameMusic::StartUp();
 		const bool disabled = !NGameMusic::Score() && !NGameMusic::Disc() &&
 			NGameMusic::SelectedMode() == NGameMusic::Mode::Off && properties.Property_GetIntegerValue("music_mode") == 1;
@@ -127,7 +149,7 @@ namespace
 			'R','I','F','F',36,2,0,0,'W','A','V','E','f','m','t',' ',16,0,0,0,
 			1,0,1,0,34,86,0,0,34,86,0,0,1,0,8,0,'d','a','t','a',0,2,0,0
 		};
-		const auto root = std::filesystem::temp_directory_path() / ("ov-sound-" + std::to_string(getpid()));
+		const auto root = std::filesystem::temp_directory_path() / ("ov-sound-" + std::to_string(Clock::now().time_since_epoch().count()));
 		if (!std::filesystem::create_directory(root))
 			return 12;
 		const auto path = root / "sound.wav";
@@ -136,7 +158,7 @@ namespace
 		for (int i = 0; i < 512; ++i)
 			out.put(i & 32 ? 192 : 64);
 		out.close();
-		const int result = Exercise(path.c_str());
+		const int result = Exercise(path.string().c_str());
 		std::filesystem::remove_all(root);
 		return result;
 	}
@@ -144,10 +166,14 @@ namespace
 
 int main(int argc, char** argv)
 {
+#ifndef _WIN32
 	SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "dummy", SDL_HINT_OVERRIDE);
+#endif
 	const int result = Run(argc, argv);
 	if (result)
-		std::fprintf(stderr, "Sound test failed at %d (%s)\n", result, SDL_GetError());
+		std::fprintf(stderr, "Sound test failed at %d\n", result);
+#ifndef _WIN32
 	SDL_Quit();
+#endif
 	return result;
 }
