@@ -306,9 +306,10 @@ namespace NXBasics
 
 		if (!read(&ignoredHeader, 4) || !read(&directoryCount, 4) || !read(&fileCount, 4))
 			return fail();
-		// Each serialized directory needs at least 8 bytes and each file at least 12.
 
-		if (directoryCount > remaining / 8u || fileCount > (remaining - directoryCount * 8u) / 12u || directoryCount > SIZE_MAX / sizeof(SArchiveDirectoryEntry) || fileCount > SIZE_MAX / sizeof(SArchiveFileEntry))
+		// Bound serialized sizes here. Runtime_AllocateArrayWithNewHandler checks native allocation sizes.
+
+		if (directoryCount > remaining / 8u || fileCount > (remaining - directoryCount * 8u) / 12u)
 			return fail();
 
 		if (directoryCount != 0)
