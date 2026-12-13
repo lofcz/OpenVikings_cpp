@@ -10,6 +10,7 @@ namespace NRemaster::Platform
 		struct FrameSize
 		{
 			int width, height;
+			int inputWidth, inputHeight;
 			bool video;
 		};
 
@@ -44,12 +45,12 @@ namespace NRemaster::Platform
 			const auto area = Rendering::FitFrame(frame.width, frame.height, pixelsW, pixelsH, frame.video);
 			const float sx = static_cast<float>(pixelsW) / w;
 			const float sy = static_cast<float>(pixelsH) / h;
-			*x = (*x * sx - area.x) * frame.width / area.width;
-			*y = (*y * sy - area.y) * frame.height / area.height;
+			*x = std::clamp((*x * sx - area.x) * frame.inputWidth / area.width, 0.f, float(frame.inputWidth - 1));
+			*y = std::clamp((*y * sy - area.y) * frame.inputHeight / area.height, 0.f, float(frame.inputHeight - 1));
 			if (event.type == SDL_EVENT_MOUSE_MOTION)
 			{
-				event.motion.xrel *= sx * frame.width / area.width;
-				event.motion.yrel *= sy * frame.height / area.height;
+				event.motion.xrel *= sx * frame.inputWidth / area.width;
+				event.motion.yrel *= sy * frame.inputHeight / area.height;
 			}
 		}
 
@@ -67,7 +68,7 @@ namespace NRemaster::Platform
 
 			Rendering::CSDLFrameRenderer presenter(*renderer);
 			const bool vsync = SDL_SetRenderVSync(renderer.get(), 1);
-			FrameSize size{ width, height, false };
+			FrameSize size{ width, height, width, height, false };
 			for (;;)
 			{
 				const auto start = SDL_GetTicksNS();
@@ -103,7 +104,8 @@ namespace NRemaster::Platform
 					return true;
 				if (!presenter.Present(frame))
 					return false;
-				size = { frame.world.width, frame.world.height, frame.video };
+				const auto& input = !frame.video && frame.hud.Valid() ? frame.hud : frame.world;
+				size = { frame.world.width, frame.world.height, input.width, input.height, frame.video };
 
 				const auto elapsed = SDL_GetTicksNS() - start;
 				if (!vsync && elapsed < SDL_NS_PER_SECOND / 60)
