@@ -11,7 +11,7 @@
 #include "C2StringIO.h"
 #include "GameProfile.h"
 #include "GuiToolsBase.h"
-#include "HardwareSpriteRenderer.h"
+#include "render/SpriteSubmission.h"
 #include "MasterPropertyManager.h"
 #include "XBasicTypes.h"
 #include "XBitmap.h"
@@ -27,7 +27,7 @@
 #include "XStorableIO.h"
 #include "XStringArray.h"
 
-#include <windows.h>
+#include "platform/Clock.h"
 
 #include <cstdarg>
 #include <algorithm>
@@ -208,7 +208,7 @@ namespace NC2GuiToolsBase
 		const std::uint32_t edgeId = mode == 1 ? 5u : 13u;
 
 		{
-			const NRemaster::Rendering::CSpritePass edges(bitmap, false);
+			[[maybe_unused]] const auto edges = NRemaster::Rendering::BeginSpritePass(bitmap, false);
 			std::uint32_t position = 0;
 
 			while (signedValue(position) < bitmap->GetRectangle().width)
@@ -264,7 +264,7 @@ namespace NC2GuiToolsBase
 			cornerId = 21;
 		}
 
-		const NRemaster::Rendering::CSpritePass corners(destination, false);
+		[[maybe_unused]] const auto corners = NRemaster::Rendering::BeginSpritePass(destination, false);
 		NXBasics::BobManager_PrintBobUsingTransparency(bobManager, cornerId, destination, signedValue(sourceX), signedValue(sourceY), cornerPalette);
 
 		std::uint32_t right = sourceX + static_cast<std::uint32_t>(bitmap->GetRectangle().width) - 1u;
@@ -525,7 +525,7 @@ namespace NC2GuiToolsBase
 
 							if (graphicId != NXBasics::IntegerRange::UInt32Maximum)
 							{
-								const std::uint32_t frame = ::timeGetTime() / 83u;
+								const std::uint32_t frame = NRemaster::Platform::Milliseconds() / 83u;
 								NC2E2::EngineGraphic_Draw(graphicId, static_cast<std::uint32_t>(variant), bitmap, signedValue(currentX + 12u), signedValue(currentY + 8u), frame, 256, -1, true);
 								currentX += 24u;
 							}
@@ -606,7 +606,7 @@ namespace NC2GuiToolsBase
 
 			if (NXBasics::Font_TryLegacyText(font, run.c_str(), legacy))
 			{
-				const NRemaster::Rendering::CSpritePass glyphs(bitmap, false);
+				[[maybe_unused]] const auto glyphs = NRemaster::Rendering::BeginSpritePass(bitmap, false);
 
 				for (const auto byte : legacy)
 				{
