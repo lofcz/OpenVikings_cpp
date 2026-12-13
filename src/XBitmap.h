@@ -141,6 +141,12 @@ namespace NXBasics
 		// Copy a clipped region to the display's persistent XRGB software buffer.
 		void BlitToFrame(std::uint32_t* output, int width, int height, int x, int y) const;
 
+		std::int32_t GetDepth() const noexcept
+		{
+
+			return mDepth;
+		}
+
 		const SRectangle& GetRectangle() const noexcept
 		{
 

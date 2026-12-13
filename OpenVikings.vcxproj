@@ -144,6 +144,7 @@
     <ClCompile Include="src\XFile.cpp" />
     <ClCompile Include="src\XTextEncoding.cpp" />
     <ClCompile Include="src\XUnicodeFont.cpp" />
+    <ClCompile Include="src\render\DirectWriteTextRaster.cpp" />
     <ClCompile Include="src\XFont.cpp" />
     <ClCompile Include="src\XFontMetrics.cpp" />
     <ClCompile Include="src\XGuiDesktop.cpp" />
@@ -235,6 +236,7 @@
     <ClInclude Include="src\render\Hud.h" />
     <ClInclude Include="src\render\SpriteSubmission.h" />
     <ClInclude Include="src\render\TerrainSubmission.h" />
+    <ClInclude Include="src\render\TextRaster.h" />
     <ClInclude Include="src\DirectMusicDriver.h" />
     <ClInclude Include="src\DSManager.h" />
     <ClInclude Include="src\DSWaveStorage.h" />

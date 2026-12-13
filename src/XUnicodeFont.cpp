@@ -1,31 +1,20 @@
 #include "XUnicodeFont.h"
 #include "render/SpriteSubmission.h"
+#include "render/TextRaster.h"
 #include "XBitmap.h"
 #include "XFontMetrics.h"
 #include "XFont.h"
 #include "XPalette.h"
 #include "XTextEncoding.h"
 
-#ifdef _WIN32
-#include <Windows.h>
-#include <dwrite_1.h>
-#include <wrl/client.h>
-#else
-#include <pango/pangocairo.h>
-#include <memory>
-#endif
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <list>
-#include <vector>
+#include <utility>
 
 namespace NXBasics
 {
-#ifdef _WIN32
-	using Microsoft::WRL::ComPtr;
-#endif
-
 	bool Font_TryLegacyText(const void* font, const char* text, std::string& legacy)
 	{
 		legacy.clear();
@@ -35,6 +24,7 @@ namespace NXBasics
 
 		if (!Text_TryEncode1252(Text_ToWide(text), legacy))
 			return false;
+
 		if (legacy.empty())
 			return true;
 
@@ -54,300 +44,7 @@ namespace NXBasics
 
 	namespace
 	{
-		// The game consumes text on its main thread. Cache only bounded raster data,
-		// never borrowed CFont/CBitmap/palette pointers or native object members.
-		struct Raster
-		{
-			std::wstring text;
-			int size = 0, wrap = 0, width = 0, height = 0, advance = 0, lineHeight = 0, left = 0, top = 0;
-			std::vector<std::uint32_t> pixels;
-			std::vector<float> carets;
-
-			bool ValidDimensions() const
-			{
-				return width > 0 && width <= 8192 && height > 0 && height <= 4096 &&
-					static_cast<std::uint64_t>(width) * height <= 4u * 1024u * 1024u;
-			}
-		};
-
-#ifdef _WIN32
-		class BitmapTextRenderer final : public IDWriteTextRenderer
-		{
-		  public:
-			IDWriteBitmapRenderTarget* target;
-			IDWriteRenderingParams* parameters;
-
-			BitmapTextRenderer(IDWriteBitmapRenderTarget* bitmap, IDWriteRenderingParams* rendering) : target(bitmap), parameters(rendering)
-			{
-			}
-
-			HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** result) override
-			{
-				if (result == nullptr)
-					return E_POINTER;
-
-				*result = nullptr;
-
-				if (id == __uuidof(IUnknown) || id == __uuidof(IDWritePixelSnapping) || id == __uuidof(IDWriteTextRenderer))
-				{
-					*result = static_cast<IDWriteTextRenderer*>(this);
-					AddRef();
-					return S_OK;
-				}
-
-				return E_NOINTERFACE;
-			}
-
-			ULONG STDMETHODCALLTYPE AddRef() override
-			{
-
-				return 1;
-			}
-
-			ULONG STDMETHODCALLTYPE Release() override
-			{
-
-				return 1;
-			}
-
-			HRESULT STDMETHODCALLTYPE IsPixelSnappingDisabled(void*, BOOL* disabled) override
-			{
-				*disabled = FALSE;
-
-				return S_OK;
-			}
-
-			HRESULT STDMETHODCALLTYPE GetCurrentTransform(void*, DWRITE_MATRIX* matrix) override
-			{
-				*matrix = { 1, 0, 0, 1, 0, 0 };
-
-				return S_OK;
-			}
-
-			HRESULT STDMETHODCALLTYPE GetPixelsPerDip(void*, FLOAT* scale) override
-			{
-				*scale = 1;
-
-				return S_OK;
-			}
-
-			HRESULT STDMETHODCALLTYPE DrawGlyphRun(void*, FLOAT x, FLOAT y, DWRITE_MEASURING_MODE mode, const DWRITE_GLYPH_RUN* run, const DWRITE_GLYPH_RUN_DESCRIPTION*, IUnknown*) override
-			{
-
-				return target->DrawGlyphRun(x, y, mode, run, parameters, RGB(255, 255, 255), nullptr);
-			}
-
-			HRESULT STDMETHODCALLTYPE DrawUnderline(void*, FLOAT, FLOAT, const DWRITE_UNDERLINE*, IUnknown*) override
-			{
-
-				return S_OK;
-			}
-
-			HRESULT STDMETHODCALLTYPE DrawStrikethrough(void*, FLOAT, FLOAT, const DWRITE_STRIKETHROUGH*, IUnknown*) override
-			{
-
-				return S_OK;
-			}
-
-			HRESULT STDMETHODCALLTYPE DrawInlineObject(void*, FLOAT, FLOAT, IDWriteInlineObject*, BOOL, BOOL, IUnknown*) override
-			{
-
-				return E_NOTIMPL;
-			}
-		};
-
-		struct DirectWriteRuntime
-		{
-			ComPtr<IDWriteFactory> factory;
-			ComPtr<IDWriteGdiInterop> interop;
-			ComPtr<IDWriteRenderingParams> parameters;
-
-			DirectWriteRuntime()
-			{
-				if (FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory), reinterpret_cast<IUnknown**>(factory.GetAddressOf()))))
-					return;
-
-				factory->GetGdiInterop(&interop);
-				factory->CreateCustomRenderingParams(1.0f, 0.0f, 0.0f, DWRITE_PIXEL_GEOMETRY_FLAT, DWRITE_RENDERING_MODE_NATURAL, &parameters);
-			}
-		};
-
-		bool Rasterize(Raster& raster)
-		{
-			static DirectWriteRuntime runtime;
-			if (!runtime.factory || !runtime.interop || !runtime.parameters)
-				return false;
-
-			const auto& wide = raster.text;
-			const int size = raster.size, wrap = raster.wrap;
-			ComPtr<IDWriteTextFormat> format;
-
-			if (FAILED(runtime.factory->CreateTextFormat(L"Segoe UI", nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, static_cast<float>(size), L"", &format)))
-				return false;
-
-			format->SetWordWrapping(wrap > 0 ? DWRITE_WORD_WRAPPING_WRAP : DWRITE_WORD_WRAPPING_NO_WRAP);
-			format->SetLineSpacing(DWRITE_LINE_SPACING_METHOD_UNIFORM, static_cast<float>(size + 2), static_cast<float>(size));
-			// DirectWrite shapes runs and selects installed fallback fonts. Choose
-			// paragraph direction from the first strong character, including RTL text.
-
-			for (wchar_t character : wide)
-			{
-				WORD type = 0;
-				GetStringTypeW(CT_CTYPE2, &character, 1, &type);
-
-				if (type == C2_RIGHTTOLEFT)
-				{
-					format->SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
-					format->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
-					break;
-				}
-
-				if (type == C2_LEFTTORIGHT)
-					break;
-			}
-
-			ComPtr<IDWriteTextLayout> layout;
-
-			if (FAILED(runtime.factory->CreateTextLayout(wide.data(), static_cast<UINT32>(wide.size()), format.Get(), static_cast<float>(wrap > 0 ? wrap : 32768), 65536.0f, &layout)))
-				return false;
-
-			DWRITE_TEXT_METRICS metrics{ };
-			DWRITE_OVERHANG_METRICS overhang{ };
-
-			if (FAILED(layout->GetMetrics(&metrics)) || FAILED(layout->GetOverhangMetrics(&overhang)))
-				return false;
-			// Align an unwrapped RTL paragraph to its measured width, not 32768 px.
-
-			if (wrap == 0)
-			{
-				layout->SetMaxWidth((std::max)(1.0f, metrics.widthIncludingTrailingWhitespace));
-				layout->GetMetrics(&metrics);
-			}
-
-			raster.advance = static_cast<int>(std::ceil(metrics.widthIncludingTrailingWhitespace));
-			raster.lineHeight = static_cast<int>(std::ceil(metrics.height));
-			raster.carets.resize(raster.text.size() + 1);
-
-			for (UINT32 position = 0; position <= raster.text.size(); ++position)
-			{
-				FLOAT caretX = 0, caretY = 0;
-				DWRITE_HIT_TEST_METRICS hit{ };
-
-				if (SUCCEEDED(layout->HitTestTextPosition(position, FALSE, &caretX, &caretY, &hit)))
-					raster.carets[position] = caretX;
-			}
-
-			const int left = static_cast<int>(std::ceil((std::max)(0.0f, overhang.left)));
-			const int top = static_cast<int>(std::ceil((std::max)(0.0f, overhang.top)));
-			raster.left = left;
-			raster.top = top;
-			raster.width = raster.advance + left + static_cast<int>(std::ceil((std::max)(0.0f, overhang.right))) + 2;
-			raster.height = raster.lineHeight + top + static_cast<int>(std::ceil((std::max)(0.0f, overhang.bottom))) + 2;
-
-			if (!raster.ValidDimensions())
-				return false;
-
-			ComPtr<IDWriteBitmapRenderTarget> target;
-
-			if (FAILED(runtime.interop->CreateBitmapRenderTarget(nullptr, raster.width, raster.height, &target)))
-				return false;
-
-			target->SetPixelsPerDip(1);
-			ComPtr<IDWriteBitmapRenderTarget1> grayscale;
-
-			if (SUCCEEDED(target.As(&grayscale)))
-				grayscale->SetTextAntialiasMode(DWRITE_TEXT_ANTIALIAS_MODE_GRAYSCALE);
-
-			const HDC dc = target->GetMemoryDC();
-			PatBlt(dc, 0, 0, raster.width, raster.height, BLACKNESS);
-			BitmapTextRenderer renderer(target.Get(), runtime.parameters.Get());
-
-			if (FAILED(layout->Draw(nullptr, &renderer, static_cast<float>(left), static_cast<float>(top))))
-				return false;
-
-			GdiFlush();
-			DIBSECTION dib{ };
-
-			if (GetObjectW(GetCurrentObject(dc, OBJ_BITMAP), sizeof(dib), &dib) == 0 || dib.dsBm.bmBits == nullptr || dib.dsBm.bmBitsPixel != 32)
-				return false;
-
-			raster.pixels.resize(static_cast<std::size_t>(raster.width) * raster.height);
-			// GetMemoryDC guarantees a 32-bit top-down DIB. Preserve its scanline
-			// order instead of inferring orientation from GetObject's height sign.
-
-			for (int row = 0; row < raster.height; ++row)
-			{
-				std::memcpy(raster.pixels.data() + static_cast<std::size_t>(row) * raster.width, static_cast<const std::byte*>(dib.dsBm.bmBits) + static_cast<std::size_t>(row) * dib.dsBm.bmWidthBytes, static_cast<std::size_t>(raster.width) * 4);
-			}
-
-			return true;
-		}
-#else
-		bool Rasterize(Raster& raster)
-		{
-			const int size = raster.size, wrap = raster.wrap;
-			const auto utf8 = Text_FromWide(raster.text.data(), raster.text.size());
-			static thread_local const std::unique_ptr<PangoFontMap, decltype(&g_object_unref)> map(pango_cairo_font_map_new(), g_object_unref);
-			if (!map || utf8.empty())
-				return false;
-
-			std::unique_ptr<PangoContext, decltype(&g_object_unref)> context(pango_font_map_create_context(map.get()), g_object_unref);
-			std::unique_ptr<PangoLayout, decltype(&g_object_unref)> layout(pango_layout_new(context.get()), g_object_unref);
-			auto* description = pango_font_description_from_string("Sans");
-			pango_font_description_set_absolute_size(description, size * PANGO_SCALE);
-			pango_layout_set_font_description(layout.get(), description);
-			pango_font_description_free(description);
-			pango_layout_set_text(layout.get(), utf8.c_str(), static_cast<int>(utf8.size()));
-			if (wrap)
-			{
-				pango_layout_set_width(layout.get(), wrap * PANGO_SCALE);
-				pango_layout_set_wrap(layout.get(), PANGO_WRAP_WORD_CHAR);
-			}
-			auto* attributes = pango_attr_list_new();
-			pango_attr_list_insert(attributes, pango_attr_line_height_new_absolute((size + 2) * PANGO_SCALE));
-			pango_layout_set_attributes(layout.get(), attributes);
-			pango_attr_list_unref(attributes);
-
-			PangoRectangle ink{}, logical{};
-			pango_layout_get_pixel_extents(layout.get(), &ink, &logical);
-			raster.advance = logical.width;
-			raster.lineHeight = logical.height;
-			raster.left = std::max(0, -ink.x);
-			raster.top = std::max(0, -ink.y);
-			raster.width = raster.left + std::max(logical.width, ink.x + ink.width) + 2;
-			raster.height = raster.top + std::max(logical.height, ink.y + ink.height) + 2;
-			if (!raster.ValidDimensions())
-				return false;
-
-			// Pango indexes UTF-8 bytes. The engine's caret table indexes wide characters.
-			raster.carets.reserve(raster.text.size() + 1);
-			for (auto* p = utf8.c_str(); ; p = g_utf8_next_char(p))
-			{
-				PangoRectangle caret{};
-				pango_layout_get_cursor_pos(layout.get(), static_cast<int>(p - utf8.c_str()), &caret, nullptr);
-				raster.carets.push_back(static_cast<float>(caret.x) / PANGO_SCALE);
-				if (!*p)
-					break;
-			}
-
-			raster.pixels.resize(static_cast<std::size_t>(raster.width) * raster.height);
-			std::unique_ptr<cairo_surface_t, decltype(&cairo_surface_destroy)> surface(
-				cairo_image_surface_create_for_data(reinterpret_cast<unsigned char*>(raster.pixels.data()),
-					CAIRO_FORMAT_ARGB32, raster.width, raster.height, raster.width * 4), cairo_surface_destroy);
-			std::unique_ptr<cairo_t, decltype(&cairo_destroy)> canvas(cairo_create(surface.get()), cairo_destroy);
-			cairo_move_to(canvas.get(), raster.left, raster.top);
-			cairo_set_source_rgb(canvas.get(), 1, 1, 1);
-			pango_cairo_show_layout(canvas.get(), layout.get());
-			cairo_surface_flush(surface.get());
-			if (cairo_status(canvas.get()) != CAIRO_STATUS_SUCCESS || cairo_surface_status(surface.get()) != CAIRO_STATUS_SUCCESS)
-				return false;
-
-			// Extract coverage even when Fontconfig selected a colour glyph.
-			for (auto& pixel : raster.pixels)
-				pixel >>= 24;
-			return true;
-		}
-#endif
+		using NRemaster::Rendering::STextRaster;
 
 		int FontSize(const void* font)
 		{
@@ -359,9 +56,10 @@ namespace NXBasics
 			return (std::clamp)(height, 6, 72);
 		}
 
-		const Raster* GetRaster(const void* font, const char* text, int wrap)
+		const STextRaster* GetRaster(const void* font, const char* text, int wrap)
 		{
-			static std::list<Raster> cache;
+			// Cache only owned data. Fonts and palettes may be unloaded between screens.
+			static std::list<STextRaster> cache;
 			static std::size_t cacheBytes = 0;
 			auto wide = Text_ToWide(text);
 
@@ -380,11 +78,12 @@ namespace NXBasics
 				}
 			}
 
-			Raster raster;
+			STextRaster raster;
 			raster.text = std::move(wide);
 			raster.size = size;
 			raster.wrap = wrap;
-			if (!Rasterize(raster))
+
+			if (!NRemaster::Rendering::RasterizeText(raster))
 				return nullptr;
 
 			const auto bytes = raster.pixels.size() * 4;
@@ -452,11 +151,15 @@ namespace NXBasics
 		}
 		else
 		{
-			const void* palette;
+			const CPalette* palette;
 			std::memcpy(&palette, static_cast<const std::byte*>(font) + FontStorageOffset::Palette, sizeof(palette));
 
 			if (palette != nullptr)
-				std::memcpy(&ink, static_cast<const std::byte*>(palette) + PaletteOffset::Colors + 255 * 4, sizeof(ink));
+			{
+				const auto* colorData = palette->GetColorData() + 255 * 4;
+				ink.SetColors(colorData[2], colorData[1], colorData[0]);
+				ink.reserved = colorData[3];
+			}
 		}
 
 		const auto& rectangle = bitmap->GetRectangle();
@@ -475,8 +178,7 @@ namespace NXBasics
 
 		NRemaster::Rendering::PrepareCpuAccess(bitmap, __FUNCTION__);
 		const auto packedInk = ink.GetGolorsAsLong();
-		int depth;
-		std::memcpy(&depth, reinterpret_cast<const std::byte*>(bitmap) + BitmapOffset::Depth, sizeof(depth));
+		const int depth = bitmap->GetDepth();
 
 		for (int row = 0; row < raster->height; ++row)
 		{
@@ -498,8 +200,7 @@ namespace NXBasics
 					continue;
 
 				const int px = static_cast<int>(destinationX), py = static_cast<int>(destinationY);
-				// Draw_SetPixel performs the bitmap's existing depth/palette dispatch.
-				// Normal remaster GUI bitmaps are BGRX; blend their background in place.
+				// Blend BGRX directly and let Draw_SetPixel handle lower depths.
 
 				if (depth == 2)
 				{

@@ -482,6 +482,9 @@
     <ClCompile Include="src\XUnicodeFont.cpp">
       <Filter>Core\Strings</Filter>
     </ClCompile>
+    <ClCompile Include="src\render\DirectWriteTextRaster.cpp">
+      <Filter>Graphics\Fonts</Filter>
+    </ClCompile>
     <ClCompile Include="src\XFont.cpp">
       <Filter>Graphics\Fonts</Filter>
     </ClCompile>
@@ -951,6 +954,9 @@
     </ClInclude>
     <ClInclude Include="src\render\TerrainSubmission.h">
       <Filter>Core\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\TextRaster.h">
+      <Filter>Graphics\Fonts</Filter>
     </ClInclude>
     <ClInclude Include="src\DirectMusicDriver.h">
       <Filter>Audio</Filter>
