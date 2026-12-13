@@ -1769,7 +1769,7 @@ namespace NDSManager
 
 		if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("music_mode") == 2)
 		{
-			if (gDirectMusicManager != nullptr)
+			if (OV_HAS_DIRECTMUSIC && gDirectMusicManager != nullptr)
 				NDMManager::ProcessEvent(gDirectMusicManager, NXBasics::Runtime_TimeSigned32(jingleEvent), 0, 2);
 		}
 

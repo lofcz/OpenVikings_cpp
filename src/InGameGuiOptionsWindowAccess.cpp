@@ -349,7 +349,7 @@ namespace NC2InGameGuiMiscWindows
 
 				text({ 4, y, 492, 14 }, 0x48);
 				y += 16;
-				const auto musicMode = properties->Property_GetIntegerValue("music_mode");
+				const auto musicMode = OV_HAS_DIRECTMUSIC ? properties->Property_GetIntegerValue("music_mode") : 1;
 				button({ 4, y, 162, 18 }, 0x49, SwitchIds::OptionsWindowCommand::MusicOff, true, musicMode == 1);
 				element = makeButton({ 168, y, 162, 18 }, 0x4A, SwitchIds::OptionsWindowCommand::DirectMusic, true, musicMode == 2);
 
@@ -365,7 +365,7 @@ namespace NC2InGameGuiMiscWindows
 				NXBaseGui::BaseWindow_Element_Add(window, element);
 				y += 34;
 
-				if (gDirectMusicManager != nullptr && musicMode == 2)
+				if (OV_HAS_DIRECTMUSIC && gDirectMusicManager != nullptr && musicMode == 2)
 				{
 					text({ 4, y, 492, 14 }, 0x4C);
 					y += 16;
@@ -655,19 +655,23 @@ namespace NC2InGameGuiMiscWindows
 				properties->Options_Save_InGame();
 				break;
 			case SwitchIds::OptionsWindowCommand::MusicOff:
+#if OV_HAS_DIRECTMUSIC
 			case SwitchIds::OptionsWindowCommand::DirectMusic:
+#endif
 #ifdef _WIN32
 			case SwitchIds::OptionsWindowCommand::CdMusic:
 #endif
 				properties->Property_Add("music_mode", true, static_cast<std::int32_t>(command - 0x2971), nullptr);
 				properties->Options_Save_InGame();
+#if OV_HAS_DIRECTMUSIC
 				NC2E2::WorldMusic_Update(NC2Logic::gGameTime.tick);
 				NC2E2::WorldMusic_UpdateCdTrack();
+#endif
 				break;
 			case SwitchIds::OptionsWindowCommand::PreviewNeutralMusic:
 			case SwitchIds::OptionsWindowCommand::PreviewPositiveMusic:
 			case SwitchIds::OptionsWindowCommand::PreviewNegativeMusic:
-				if (gDirectMusicManager != nullptr)
+				if (OV_HAS_DIRECTMUSIC && gDirectMusicManager != nullptr)
 					NDMManager::ProcessEvent(gDirectMusicManager, 10, command == SwitchIds::OptionsWindowCommand::PreviewNeutralMusic ? 4 : command == SwitchIds::OptionsWindowCommand::PreviewPositiveMusic ? 5 : 6, 2);
 
 				break;
@@ -679,7 +683,7 @@ namespace NC2InGameGuiMiscWindows
 				break;
 			case SwitchIds::OptionsWindowCommand::MusicVolumeDown:
 			case SwitchIds::OptionsWindowCommand::MusicVolumeUp:
-				if (gDirectMusicManager != nullptr)
+				if (OV_HAS_DIRECTMUSIC && gDirectMusicManager != nullptr)
 				{
 					NDMManager::MainVolume_Set(gDirectMusicManager, NXBasics::Runtime_TimeSigned32(static_cast<std::uint32_t>(NDMManager::MainVolume_Get(gDirectMusicManager)) + (command == SwitchIds::OptionsWindowCommand::MusicVolumeDown ? static_cast<std::uint32_t>(-10) : 10u)));
 					properties->Options_Save_InGame();

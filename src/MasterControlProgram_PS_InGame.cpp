@@ -148,7 +148,7 @@ namespace NMasterControlProgram
 
 		NC2E2::AmbientSoundManager_StopAllAmbientSounds(NC2E2::gE2AmbientSoundManager);
 
-		if (gDirectMusicManager != nullptr)
+		if (OV_HAS_DIRECTMUSIC && gDirectMusicManager != nullptr)
 		{
 			NDMManager::ProcessEvent(gDirectMusicManager, 0, 0, 1);
 		}

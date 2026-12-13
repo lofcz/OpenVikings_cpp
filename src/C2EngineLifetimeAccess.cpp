@@ -1688,6 +1688,7 @@ namespace NC2E2
 		return manager;
 	}
 
+#if OV_HAS_DIRECTMUSIC
 	// Original function: FUN_00485ba6; thresholds include state-dependent hysteresis.
 	static std::uint32_t WorldMusic_GetEventVariant()
 	{
@@ -1816,6 +1817,8 @@ namespace NC2E2
 #endif
 	}
 
+#endif
+
 	// Original function: FUN_00485f57.
 	static void WorldMusic_LoadMusicType()
 	{
@@ -1841,7 +1844,7 @@ namespace NC2E2
 		switch (type)
 		{
 			case SwitchIds::CallbackType::GameTick:
-				if (!inTransition())
+				if (OV_HAS_DIRECTMUSIC && !inTransition())
 					WorldMusic_Update(param1);
 
 				break;
@@ -1853,13 +1856,15 @@ namespace NC2E2
 				break;
 			case SwitchIds::CallbackType::LoadCleanmap:
 				WorldMusic_LoadMusicType();
-				WorldMusic_UpdateCdTrack();
+				if constexpr (OV_HAS_DIRECTMUSIC)
+					WorldMusic_UpdateCdTrack();
 				break;
 			case SwitchIds::CallbackType::LoadDone:
-				WorldMusic_UpdateCdTrack();
+				if constexpr (OV_HAS_DIRECTMUSIC)
+					WorldMusic_UpdateCdTrack();
 				break;
 			case SwitchIds::CallbackType::PlayerAttackedByPlayer:
-				if (inTransition() || NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("music_mode") != 2)
+				if (!OV_HAS_DIRECTMUSIC || inTransition() || NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("music_mode") != 2)
 					break;
 
 				if (param1 != gWorldMusicState.controllingPlayer && param2 != gWorldMusicState.controllingPlayer)
@@ -1879,7 +1884,8 @@ namespace NC2E2
 					const std::int32_t event = tribe == 2 ? 7 : tribe == 3 ? 8
 					                                        : tribe == 4   ? 9
 					                                                       : 6;
-					NDMManager::ProcessEvent(gDirectMusicManager, event, 0, 2);
+					if constexpr (OV_HAS_DIRECTMUSIC)
+						NDMManager::ProcessEvent(gDirectMusicManager, event, 0, 2);
 				}
 				break;
 		}

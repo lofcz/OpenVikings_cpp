@@ -6,7 +6,13 @@
 #include "XCrtFileAccess.h"
 
 // Original global: DAT_0050F698; the runtime manager owns no serialized game state.
+#if defined(_WIN32) || defined(OV_ENABLE_DMUSIC)
+#define OV_HAS_DIRECTMUSIC 1
 inline void* gDirectMusicManager = nullptr;
+#else
+#define OV_HAS_DIRECTMUSIC 0
+inline constexpr void* gDirectMusicManager = nullptr;
+#endif
 
 namespace NDMManager
 {
