@@ -30,10 +30,7 @@
 #include "C2MapSectorGridCursor.h"
 #include "C2ObjectLayout.h"
 #include "C2RuntimeConstants.h"
-#ifdef _WIN32
-#include "CDAudioManager.h"
-#endif
-#include "DMManager.h"
+#include "GameMusic.h"
 #include "DSManager.h"
 #include "MasterControlProgram.h"
 #include "MasterPropertyManager.h"
@@ -540,12 +537,12 @@ namespace NC2E2
 		gE2HumanSoundManager = nullptr;
 	}
 
-	// Original function: FUN_00485b3c; Windows-only owner, class identity unresolved.
+	// Original function: FUN_00485b3c; world music owner, class identity unresolved.
 	static void Singleton00568418_Destruct(void*)
 	{
 		Unregister(WorldMusic_Callback, 0xDE, { 0x16, 0x13, 2 });
 
-		if (gDirectMusicManager != nullptr)
+		if (NGameMusic::Score())
 			Unregister(WorldMusic_Callback, 0xDE, { 1, 0x28 });
 
 		gSingleton00568418 = nullptr;
@@ -1679,7 +1676,7 @@ namespace NC2E2
 			NC2Logic::CCallbackManager::sTheObjectPtr->RegisterCallback(type, WorldMusic_Callback, 0xDE, 10);
 		}
 
-		if (gDirectMusicManager != nullptr)
+		if (NGameMusic::Score())
 		{
 			NC2Logic::CCallbackManager::sTheObjectPtr->RegisterCallback(1, WorldMusic_Callback, 0xDE, 10);
 			NC2Logic::CCallbackManager::sTheObjectPtr->RegisterCallback(0x28, WorldMusic_Callback, 0xDE, 10);
@@ -1688,7 +1685,6 @@ namespace NC2E2
 		return manager;
 	}
 
-#if OV_HAS_DIRECTMUSIC
 	// Original function: FUN_00485ba6; thresholds include state-dependent hysteresis.
 	static std::uint32_t WorldMusic_GetEventVariant()
 	{
@@ -1722,23 +1718,16 @@ namespace NC2E2
 	// Original function: FUN_00485c3a.
 	void WorldMusic_Update(std::uint32_t gameTime)
 	{
-		const auto mode = NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("music_mode");
-
-		if (mode != 1 && mode != 2)
+		auto* score = NGameMusic::Score();
+		const auto mode = NGameMusic::SelectedMode();
+		if (mode == NGameMusic::Mode::Disc)
 			return;
 
-#ifdef _WIN32
-		auto* cd = NCDAudioManager::CCDAudioManager::sTheObjectPtr;
-
-		if (cd != nullptr && cd->IsStillPlaying())
-			cd->StopTrack();
-#endif
-
-		if (mode == 1)
+		NGameMusic::StopCdIfPlaying();
+		if (mode == NGameMusic::Mode::Off || !score)
 		{
-			if (NDMManager::HasPendingOrActiveEvent(gDirectMusicManager))
-				NDMManager::ProcessEvent(gDirectMusicManager, 0, 0, 1);
-
+			if (score && score->PendingOrPlaying())
+				NGameMusic::StopScore();
 			return;
 		}
 
@@ -1758,7 +1747,7 @@ namespace NC2E2
 			// Remaster: expanded Egyptian settlements reuse the requested AddOn Arabs2 set (event 32).
 			const auto player = gWorldMusicState.controllingPlayer;
 			const bool egyptian = NRemaster::CivilizationBuildings::IsExpandedTribe(7) && player < 20 && Read<std::uint32_t>(NC2Logic::gGameControl, player * NC2Layout::RecordSize::GameControlPlayer + NC2Layout::GameControlPlayerOffset::TribeTypeUnsigned) == 7;
-			NDMManager::ProcessEvent(gDirectMusicManager, egyptian ? 32 : NXBasics::Runtime_TimeSigned32(gWorldMusicState.musicType), gWorldMusicState.eventVariant, 2);
+			score->Play(egyptian ? 32 : NXBasics::Runtime_TimeSigned32(gWorldMusicState.musicType), gWorldMusicState.eventVariant);
 			return;
 		}
 
@@ -1771,7 +1760,7 @@ namespace NC2E2
 			// Mission variants are Standard/Wealthy/Danger, rather than Friendly/Neutral/Hostile.
 			const auto variant = relationship == 1 ? SwitchIds::MusicEventVariant::Positive : relationship == 3 ? SwitchIds::MusicEventVariant::Negative
 			                                                                                                    : SwitchIds::MusicEventVariant::Neutral;
-			NDMManager::ProcessEvent(gDirectMusicManager, 32, variant, 2);
+			score->Play(32, variant);
 
 			return;
 		}
@@ -1781,43 +1770,33 @@ namespace NC2E2
 		                                : tribe == 4              ? 5
 		                                : tribe > 4 && tribe <= 6 ? 6
 		                                                          : 1;
-		NDMManager::ProcessEvent(gDirectMusicManager, event, event == 6 ? 0 : static_cast<std::uint32_t>(relationship), 2);
+		score->Play(event, event == 6 ? 0 : static_cast<std::uint32_t>(relationship));
 	}
 
 	// Original function: FUN_00485ed7.
 	void WorldMusic_UpdateCdTrack()
 	{
-		if (NDMManager::HasPendingOrActiveEvent(gDirectMusicManager))
-			NDMManager::ProcessEvent(gDirectMusicManager, 0, 0, 1);
+		if (auto* score = NGameMusic::Score(); score && score->PendingOrPlaying())
+			NGameMusic::StopScore();
 
-#ifdef _WIN32
-		auto* cd = NCDAudioManager::CCDAudioManager::sTheObjectPtr;
-
-		if (cd == nullptr || NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("music_mode") != 3)
-		{
-
+		auto* cd = NGameMusic::Disc();
+		if (!cd || NGameMusic::SelectedMode() != NGameMusic::Mode::Disc)
 			return;
-		}
 
-		const auto current = cd->GetCurrentTrack();
+		const auto current = cd->CurrentTrack();
 		// Complete contiguous DWORD region 00505FF4..0050608F. Only the base-indexed
 		// Windows xref is known; subdivision of the trailing values is unresolved.
 		static constexpr std::uint32_t tracks[39] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 4, 5, 6, 7, 8, 9, 10 };
-		const auto track = tracks[gWorldMusicState.musicType];
+		const auto track = gWorldMusicState.musicType < std::size(tracks) ? tracks[gWorldMusicState.musicType] : 0;
 
 		if (track != 0)
 		{
 			if (track != current)
-				cd->StartTrack(track);
+				cd->Start(track);
 		}
-		else if (cd->IsStillPlaying())
-		{
-			cd->StopTrack();
-		}
-#endif
+		else
+			NGameMusic::StopCdIfPlaying();
 	}
-
-#endif
 
 	// Original function: FUN_00485f57.
 	static void WorldMusic_LoadMusicType()
@@ -1829,7 +1808,7 @@ namespace NC2E2
 			gWorldMusicState.musicType = static_cast<std::uint32_t>(reader->GetInt());
 	}
 
-	// Original function: FUN_00485d7a; Windows music callback.
+	// Original function: FUN_00485d7a; world music callback.
 	bool __cdecl WorldMusic_Callback(NC2Logic::TCallbackTypes type, std::uintptr_t, std::uintptr_t callbackValueParam1, std::uintptr_t callbackValueParam2, std::uintptr_t)
 	{
 		std::uint32_t param1 = static_cast<std::uint32_t>(callbackValueParam1);
@@ -1844,7 +1823,7 @@ namespace NC2E2
 		switch (type)
 		{
 			case SwitchIds::CallbackType::GameTick:
-				if (OV_HAS_DIRECTMUSIC && !inTransition())
+				if (NGameMusic::Score() && !inTransition())
 					WorldMusic_Update(param1);
 
 				break;
@@ -1856,15 +1835,13 @@ namespace NC2E2
 				break;
 			case SwitchIds::CallbackType::LoadCleanmap:
 				WorldMusic_LoadMusicType();
-				if constexpr (OV_HAS_DIRECTMUSIC)
-					WorldMusic_UpdateCdTrack();
+				WorldMusic_UpdateCdTrack();
 				break;
 			case SwitchIds::CallbackType::LoadDone:
-				if constexpr (OV_HAS_DIRECTMUSIC)
-					WorldMusic_UpdateCdTrack();
+				WorldMusic_UpdateCdTrack();
 				break;
 			case SwitchIds::CallbackType::PlayerAttackedByPlayer:
-				if (!OV_HAS_DIRECTMUSIC || inTransition() || NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("music_mode") != 2)
+				if (NGameMusic::SelectedMode() != NGameMusic::Mode::Score || inTransition())
 					break;
 
 				if (param1 != gWorldMusicState.controllingPlayer && param2 != gWorldMusicState.controllingPlayer)
@@ -1884,8 +1861,7 @@ namespace NC2E2
 					const std::int32_t event = tribe == 2 ? 7 : tribe == 3 ? 8
 					                                        : tribe == 4   ? 9
 					                                                       : 6;
-					if constexpr (OV_HAS_DIRECTMUSIC)
-						NDMManager::ProcessEvent(gDirectMusicManager, event, 0, 2);
+					NGameMusic::Score()->Play(event, 0);
 				}
 				break;
 		}

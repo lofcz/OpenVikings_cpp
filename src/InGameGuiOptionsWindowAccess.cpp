@@ -18,10 +18,7 @@
 #include "C2SavegameIO.h"
 #include "C2SavegamesManager.h"
 #include "C2UserNetworkCommandAccess.h"
-#ifdef _WIN32
-#include "CDAudioManager.h"
-#endif
-#include "DMManager.h"
+#include "GameMusic.h"
 #include "DSManager.h"
 #include "GameProfile.h"
 #include "GuiBitmapToolElementAccess.h"
@@ -349,15 +346,15 @@ namespace NC2InGameGuiMiscWindows
 
 				text({ 4, y, 492, 14 }, 0x48);
 				y += 16;
-				const auto musicMode = OV_HAS_DIRECTMUSIC ? properties->Property_GetIntegerValue("music_mode") : 1;
-				button({ 4, y, 162, 18 }, 0x49, SwitchIds::OptionsWindowCommand::MusicOff, true, musicMode == 1);
-				element = makeButton({ 168, y, 162, 18 }, 0x4A, SwitchIds::OptionsWindowCommand::DirectMusic, true, musicMode == 2);
+				const auto musicMode = NGameMusic::SelectedMode();
+				button({ 4, y, 162, 18 }, 0x49, SwitchIds::OptionsWindowCommand::MusicOff, true, musicMode == NGameMusic::Mode::Off);
+				element = makeButton({ 168, y, 162, 18 }, 0x4A, SwitchIds::OptionsWindowCommand::DirectMusic, true, musicMode == NGameMusic::Mode::Score);
 
-				if (gDirectMusicManager == nullptr || !NC2E2::Tool_Sound_IsDMUsable())
+				if (!NC2E2::Tool_Sound_IsDMUsable())
 					Write<std::uint8_t>(element, NC2Layout::GuiTextButtonOffset::DisabledFlag, 1);
 
 				NXBaseGui::BaseWindow_Element_Add(window, element);
-				element = makeButton({ 332, y, 162, 18 }, 0x4B, SwitchIds::OptionsWindowCommand::CdMusic, true, musicMode == 3);
+				element = makeButton({ 332, y, 162, 18 }, 0x4B, SwitchIds::OptionsWindowCommand::CdMusic, true, musicMode == NGameMusic::Mode::Disc);
 
 				if (!NC2E2::Tool_Sound_IsCDAUsable())
 					Write<std::uint8_t>(element, NC2Layout::GuiTextButtonOffset::DisabledFlag, 1);
@@ -365,23 +362,23 @@ namespace NC2InGameGuiMiscWindows
 				NXBaseGui::BaseWindow_Element_Add(window, element);
 				y += 34;
 
-				if (OV_HAS_DIRECTMUSIC && gDirectMusicManager != nullptr && musicMode == 2)
+				if (musicMode == NGameMusic::Mode::Score)
 				{
 					text({ 4, y, 492, 14 }, 0x4C);
 					y += 16;
 					button({ 4, y, 162, 18 }, 0x50, SwitchIds::OptionsWindowCommand::MusicVolumeDown, false, false, "-", NC2GuiToolsBase::StringTool_GetGameGuiMainStringPtr(0x50));
-					NXBasics::Runtime_PrintString(caption, "%d", NDMManager::MainVolume_Get(gDirectMusicManager));
+					NXBasics::Runtime_PrintString(caption, "%d", NGameMusic::Score()->Volume());
 					text({ 168, y, 162, 18 }, 0, caption);
 					button({ 332, y, 162, 18 }, 0x51, SwitchIds::OptionsWindowCommand::MusicVolumeUp, false, false, "+", NC2GuiToolsBase::StringTool_GetGameGuiMainStringPtr(0x51));
 					y += 34;
 				}
 
-#ifdef _WIN32
-				auto* cd = NCDAudioManager::CCDAudioManager::sTheObjectPtr;
+				auto* cd = NGameMusic::Disc();
 
-				if (cd != nullptr && musicMode == 3)
+				if (cd != nullptr && musicMode == NGameMusic::Mode::Disc)
 				{
-					if (NMasterControlProgram::FindGameCDDrive() == 0 || !cd->Init(NMasterControlProgram::FindGameCDDrive()) || cd->NumberOfTracks() == 0)
+					const auto tracks = cd->ReadTrackCount();
+					if (tracks == 0)
 					{
 						text({ 4, y, 492, 14 }, 0x4F);
 						break;
@@ -393,7 +390,7 @@ namespace NC2InGameGuiMiscWindows
 					void* list = listbox(rectangle);
 					NXBasics::SRectangle entry(0, 0, Read<std::int32_t>(list, NC2Layout::GuiBaseElementOffset::Width), 22);
 
-					for (std::uint32_t track = 2; track - 1u < cd->NumberOfTracks(); ++track)
+					for (std::uint32_t track = 2; track - 1u < tracks; ++track)
 					{
 						char name[100];
 						NXBasics::Runtime_PrintString(name, "#%d %s", track, NC2GuiToolsBase::StringTool_GetGameGuiMainStringPtr(track + 0x59));
@@ -408,11 +405,10 @@ namespace NC2InGameGuiMiscWindows
 					y += 126;
 					button({ 4, y, 96, 18 }, 0x4E, SwitchIds::OptionsWindowCommand::StopCdTrack, false, false);
 					button({ 200, y, 96, 18 }, 0x50, SwitchIds::OptionsWindowCommand::CdVolumeDown, false, false, "-", NC2GuiToolsBase::StringTool_GetGameGuiMainStringPtr(0x50));
-					NXBasics::Runtime_PrintString(caption, "%d", cd->GetVolume() * 100u / NXBasics::IntegerRange::UInt16Maximum);
+					NXBasics::Runtime_PrintString(caption, "%d", cd->Volume());
 					text({ 298, y, 96, 18 }, 0, caption);
 					button({ 396, y, 96, 18 }, 0x51, SwitchIds::OptionsWindowCommand::CdVolumeUp, false, false, "+", NC2GuiToolsBase::StringTool_GetGameGuiMainStringPtr(0x51));
 				}
-#endif
 
 				break;
 			}
@@ -576,9 +572,7 @@ namespace NC2InGameGuiMiscWindows
 		auto* manager = NInGameGuiManager::CInGameGuiManager::sTheObjectPtr;
 		auto* properties = NMasterPropertyManager::CPropertyManager::sTheObjectPtr;
 		auto* sound = NDSManager::CManager::sTheObjectPtr;
-#ifdef _WIN32
-		auto* cd = NCDAudioManager::CCDAudioManager::sTheObjectPtr;
-#endif
+		auto* cd = NGameMusic::Disc();
 		bool update = true;
 
 		switch (command)
@@ -655,24 +649,21 @@ namespace NC2InGameGuiMiscWindows
 				properties->Options_Save_InGame();
 				break;
 			case SwitchIds::OptionsWindowCommand::MusicOff:
-#if OV_HAS_DIRECTMUSIC
 			case SwitchIds::OptionsWindowCommand::DirectMusic:
-#endif
-#ifdef _WIN32
 			case SwitchIds::OptionsWindowCommand::CdMusic:
-#endif
+				if ((command == SwitchIds::OptionsWindowCommand::DirectMusic && !NC2E2::Tool_Sound_IsDMUsable()) ||
+				    (command == SwitchIds::OptionsWindowCommand::CdMusic && !cd))
+					return false;
 				properties->Property_Add("music_mode", true, static_cast<std::int32_t>(command - 0x2971), nullptr);
 				properties->Options_Save_InGame();
-#if OV_HAS_DIRECTMUSIC
 				NC2E2::WorldMusic_Update(NC2Logic::gGameTime.tick);
 				NC2E2::WorldMusic_UpdateCdTrack();
-#endif
 				break;
 			case SwitchIds::OptionsWindowCommand::PreviewNeutralMusic:
 			case SwitchIds::OptionsWindowCommand::PreviewPositiveMusic:
 			case SwitchIds::OptionsWindowCommand::PreviewNegativeMusic:
-				if (OV_HAS_DIRECTMUSIC && gDirectMusicManager != nullptr)
-					NDMManager::ProcessEvent(gDirectMusicManager, 10, command == SwitchIds::OptionsWindowCommand::PreviewNeutralMusic ? 4 : command == SwitchIds::OptionsWindowCommand::PreviewPositiveMusic ? 5 : 6, 2);
+				if (auto* score = NGameMusic::Score())
+					score->Play(10, command == SwitchIds::OptionsWindowCommand::PreviewNeutralMusic ? 4 : command == SwitchIds::OptionsWindowCommand::PreviewPositiveMusic ? 5 : 6);
 
 				break;
 			case SwitchIds::OptionsWindowCommand::PreviewBirthJingle:
@@ -683,57 +674,26 @@ namespace NC2InGameGuiMiscWindows
 				break;
 			case SwitchIds::OptionsWindowCommand::MusicVolumeDown:
 			case SwitchIds::OptionsWindowCommand::MusicVolumeUp:
-				if (OV_HAS_DIRECTMUSIC && gDirectMusicManager != nullptr)
+				if (auto* score = NGameMusic::Score())
 				{
-					NDMManager::MainVolume_Set(gDirectMusicManager, NXBasics::Runtime_TimeSigned32(static_cast<std::uint32_t>(NDMManager::MainVolume_Get(gDirectMusicManager)) + (command == SwitchIds::OptionsWindowCommand::MusicVolumeDown ? static_cast<std::uint32_t>(-10) : 10u)));
+					score->SetVolume(score->Volume() + (command == SwitchIds::OptionsWindowCommand::MusicVolumeDown ? -10 : 10));
 					properties->Options_Save_InGame();
 				}
 
 				break;
-#ifdef _WIN32
 			case SwitchIds::OptionsWindowCommand::StartCdTrack:
-				if (cd == nullptr)
-				{
-					update = false;
-				}
-				else
-				{
-					cd->StartTrack(commandData);
-				}
-
-				break;
 			case SwitchIds::OptionsWindowCommand::StopCdTrack:
-				if (cd == nullptr)
-				{
-					update = false;
-				}
-				else
-				{
-					cd->StopTrack();
-				}
-
-				break;
 			case SwitchIds::OptionsWindowCommand::CdVolumeDown:
 			case SwitchIds::OptionsWindowCommand::CdVolumeUp:
-				if (cd == nullptr)
-				{
+				if (!cd)
 					update = false;
-				}
+				else if (command == SwitchIds::OptionsWindowCommand::StartCdTrack)
+					cd->Start(commandData);
+				else if (command == SwitchIds::OptionsWindowCommand::StopCdTrack)
+					cd->Stop();
 				else
-				{
-					auto percent = NXBasics::Runtime_TimeSigned32(cd->GetVolume() * 100u / NXBasics::IntegerRange::UInt16Maximum + (command == SwitchIds::OptionsWindowCommand::CdVolumeDown ? static_cast<std::uint32_t>(-5) : 5u));
-
-					if (command == SwitchIds::OptionsWindowCommand::CdVolumeDown && percent < 0)
-						percent = 0;
-
-					if (command == SwitchIds::OptionsWindowCommand::CdVolumeUp && percent > 100)
-						percent = 100;
-
-					cd->SetVolume(static_cast<std::uint32_t>(NXBasics::Runtime_TimeSigned32(static_cast<std::uint32_t>(percent) * NXBasics::IntegerRange::UInt16Maximum) / 100));
-				}
-
+					cd->SetVolume(cd->Volume() + (command == SwitchIds::OptionsWindowCommand::CdVolumeDown ? -5 : 5));
 				break;
-#endif
 			case SwitchIds::OptionsWindowCommand::SortSavegamesByDate:
 				NC2Logic::gSavegamesManager->SortType_Set(2);
 				break;

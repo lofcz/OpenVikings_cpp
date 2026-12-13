@@ -5,15 +5,6 @@
 #include "DirectMusicDriver.h"
 #include "XCrtFileAccess.h"
 
-// Original global: DAT_0050F698; the runtime manager owns no serialized game state.
-#if defined(_WIN32) || defined(OV_ENABLE_DMUSIC)
-#define OV_HAS_DIRECTMUSIC 1
-inline void* gDirectMusicManager = nullptr;
-#else
-#define OV_HAS_DIRECTMUSIC 0
-inline constexpr void* gDirectMusicManager = nullptr;
-#endif
-
 namespace NDMManager
 {
 	// Runtime-only state: save files contain event IDs, never driver pointers or COM objects.
@@ -50,8 +41,8 @@ namespace NDMManager
 	inline constexpr std::size_t ManagerSize = sizeof(SManagerStorage);
 	void* Construct(void* manager);
 	void Destruct(void* manager);
-	// Remaster: game-thread initialization/command results mean request accepted;
-	// driver failures are reported asynchronously to the debugger output.
+	// The game thread submits requests. Only the worker touches driver state
+	// and reports asynchronous failures.
 	std::uint8_t Init(void* manager, std::int32_t mode, const char* directory);
 	std::uint8_t Exit(void* manager);
 	std::uint8_t Update(void* manager);
@@ -65,3 +56,7 @@ namespace NDMManager
 	std::uint8_t StartEvent(void* manager, std::int32_t eventId, std::uint32_t eventParameter);
 	const char* GetEventFileName(std::int32_t eventId, std::uint32_t variant);
 }
+
+// Original global DAT_0050F698. Construct publishes the game-thread manager
+// and Destruct clears the borrowed pointer after joining its worker.
+inline NDMManager::SManagerStorage* gDirectMusicManager = nullptr;

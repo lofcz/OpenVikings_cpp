@@ -15,9 +15,7 @@
 #include "C2MapMoveableAccess.h"
 #include "C2ObjectLayout.h"
 #include "C2RuntimeConstants.h"
-#ifdef _WIN32
-#include "CDAudioManager.h"
-#endif
+#include "GameMusic.h"
 #include "GouraudShader.h"
 #include "NetworkSessionAccess.h"
 #include "RemasterLog.h"
@@ -1771,13 +1769,7 @@ namespace NC2E2
 	// Original function: FUN_004910ba; Mac name: NC2E2::Tool_Sound_IsCDAUsable.
 	bool Tool_Sound_IsCDAUsable()
 	{
-
-#ifdef _WIN32
-		return NCDAudioManager::CCDAudioManager::sTheObjectPtr != nullptr;
-#else
-		// Only the Windows MCI backend provides CD audio.
-		return false;
-#endif
+		return NGameMusic::Disc() != nullptr;
 	}
 
 	// Original function: FUN_004910c5; l_DE_DrawForeground.
@@ -1855,7 +1847,7 @@ namespace NC2E2
 	// Original function: FUN_00485bf0; semantic name derived from Windows xrefs.
 	void WorldMusic_UpdateVisiblePlayerSelection()
 	{
-		if (gDirectMusicManager == nullptr)
+		if (NGameMusic::Score() == nullptr)
 		{
 
 			return;
@@ -1967,7 +1959,7 @@ namespace NC2E2
 	bool Tool_Sound_IsDMUsable()
 	{
 
-		return gDirectMusicManager != nullptr && NC2Logic::gGameStaticVars.networkGame == 0 && !NNetwork::Network_IsInSession();
+		return NGameMusic::Score() != nullptr && NC2Logic::gGameStaticVars.networkGame == 0 && !NNetwork::Network_IsInSession();
 	}
 }
 

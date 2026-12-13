@@ -1,5 +1,7 @@
 #include "DSManager.h"
 #include "GameProfile.h"
+#include "GameMusic.h"
+#include "MasterPropertyManager.h"
 #include "XFileAccess.h"
 
 #include <SDL3/SDL.h>
@@ -97,6 +99,16 @@ namespace
 	int Run(int argc, char** argv)
 	{
 		using namespace NXBasics;
+		// Disabling music must leave the effects mixer usable.
+		NMasterPropertyManager::CPropertyManager properties;
+		properties.Property_Add("music_mode", true, 2, nullptr);
+		properties.Property_Add("dm_off", true, 1, nullptr);
+		NGameMusic::StartUp();
+		const bool disabled = !NGameMusic::Score() && !NGameMusic::Disc() &&
+			NGameMusic::SelectedMode() == NGameMusic::Mode::Off && properties.Property_GetIntegerValue("music_mode") == 1;
+		NGameMusic::ShutDown();
+		if (!disabled)
+			return 14;
 		if (argc > 1)
 		{
 			NRemaster::gGameVariant = NRemaster::EGameVariant::Cultures2;

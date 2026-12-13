@@ -1,6 +1,6 @@
 #include "C2DataIds.h"
 #include "C2E2StaticDataSoundFX.h"
-#include "DMManager.h"
+#include "GameMusic.h"
 #include "DSManager.h"
 #include "platform/Clock.h"
 #include "GuiToolsBase.h"
@@ -1767,11 +1767,8 @@ namespace NDSManager
 
 		const std::uint32_t jingleEvent = event + 0x15u;
 
-		if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("music_mode") == 2)
-		{
-			if (OV_HAS_DIRECTMUSIC && gDirectMusicManager != nullptr)
-				NDMManager::ProcessEvent(gDirectMusicManager, NXBasics::Runtime_TimeSigned32(jingleEvent), 0, 2);
-		}
+		if (NGameMusic::SelectedMode() == NGameMusic::Mode::Score)
+			NGameMusic::Score()->Play(NXBasics::Runtime_TimeSigned32(jingleEvent), 0);
 
 		if (sTheObjectPtr == nullptr || sTheObjectPtr->mInitialized == 0)
 			return;

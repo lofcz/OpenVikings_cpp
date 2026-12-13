@@ -2,7 +2,7 @@
 #include "C2E2LevelOfDetailManager.h"
 #include "C2LogicIOAccess.h"
 #include "C2ObjectLayout.h"
-#include "DMManager.h"
+#include "GameMusic.h"
 #include "DSManager.h"
 #include "InGameGuiManager.h"
 #include "MasterPropertyManager.h"
@@ -398,9 +398,9 @@ namespace NMasterPropertyManager
 
 		writeInteger("fx_jingles_off %d\r\n", Property_GetIntegerValue("fx_jingles_off"));
 
-		if (OV_HAS_DIRECTMUSIC && gDirectMusicManager != nullptr)
+		if (auto* score = NGameMusic::Score())
 		{
-			saveInteger("dm_volume", "dm_volume %d\r\n", NDMManager::MainVolume_Get(gDirectMusicManager));
+			saveInteger("dm_volume", "dm_volume %d\r\n", score->Volume());
 		}
 
 		// Original getter: FUN_004a2b18.

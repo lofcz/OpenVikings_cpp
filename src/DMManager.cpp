@@ -602,7 +602,7 @@ namespace NDMManager
 	{
 		auto* state = ::new (manager) SManagerStorage{ };
 		state->virtualTable = gManagerVirtualTable;
-		gDirectMusicManager = manager;
+		gDirectMusicManager = state;
 
 		return state;
 	}
