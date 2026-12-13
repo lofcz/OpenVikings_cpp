@@ -2,7 +2,7 @@
 #include "C2E2StaticDataSoundFX.h"
 #include "DMManager.h"
 #include "DSManager.h"
-#include "DSWaveStorage.h"
+#include "platform/Clock.h"
 #include "GuiToolsBase.h"
 #include "GameProfile.h"
 #include "MasterControlProgram.h"
@@ -17,10 +17,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#ifdef _WIN32
+#include "DSWaveStorage.h"
 #include <dsound.h>
 #include <windows.h>
 #include <mmreg.h>
 #include <msacm.h>
+#endif
 
 namespace NDSManager
 {
@@ -53,7 +56,7 @@ namespace NDSManager
 			}
 
 			const auto effectiveVolume = ClampRemasterVolume(volume) * ClampRemasterVolume(multiplier) / 100u;
-			const auto attenuation = effectiveVolume == 0 ? DSBVOLUME_MIN : (static_cast<std::int32_t>(effectiveVolume) - 100) * 20;
+			const auto attenuation = effectiveVolume == 0 ? -10000 : (static_cast<std::int32_t>(effectiveVolume) - 100) * 20;
 			const auto position = (static_cast<std::int32_t>(pan > 128u ? 128u : pan) - 64) * 156;
 			Sound_SetVolumeAndPan(sound, attenuation, position);
 		}
@@ -113,6 +116,13 @@ namespace NDSManager
 			return;
 		}
 
+#ifndef _WIN32
+		// Retire completed SDL streams even when the caller never polls the preload.
+		for (const auto& entry : mPreloadWaves)
+			if (entry.sound)
+				Sound_IsPlaying(entry.sound);
+#endif
+
 		for (SFireAndForgetWave& slot : mFireAndForgetWaves)
 		{
 			if (slot.active != 0)
@@ -133,7 +143,7 @@ namespace NDSManager
 				continue;
 			}
 
-			const auto now = ::timeGetTime();
+			const auto now = NRemaster::Platform::Milliseconds();
 			const auto elapsed = now - transition.lastUpdate;
 			transition.lastUpdate = now;
 			const auto target = static_cast<double>(transition.targetVolume);
@@ -209,6 +219,7 @@ namespace NDSManager
 		return true;
 	}
 
+#ifdef _WIN32
 	// Remaster: decode the installed IMA-ADPCM effects through Windows ACM.
 	static bool DecodeImaAdpcm(IMAADPCMWAVEFORMAT source, std::uint8_t* samples, std::uint32_t sampleBytes, std::uint32_t factFrames, WAVEFORMATEX& format, std::uint8_t*& decoded, std::uint32_t& decodedBytes)
 	{
@@ -319,6 +330,10 @@ namespace NDSManager
 		return true;
 	}
 
+#else
+	bool DecodeWaveSDL(void* soundDevice, void** sound, std::uint8_t** waveData, std::uint32_t fileSize);
+#endif
+
 	// Original function: FUN_0040499b
 	bool ls_WaveFile_Load(void* soundDevice, const char* fileName, void** sound, std::uint8_t** waveData)
 	{
@@ -351,6 +366,7 @@ namespace NDSManager
 			return false;
 		}
 
+#ifdef _WIN32
 		const auto readTag = [](const std::uint8_t* source) -> std::uint32_t
 		{
 			std::uint32_t value;
@@ -477,6 +493,10 @@ namespace NDSManager
 
 		if (*sound != nullptr)
 			return true;
+#else
+		if (DecodeWaveSDL(soundDevice, sound, waveData, fileSize))
+			return true;
+#endif
 
 		NXBasics::Runtime_Free(*waveData);
 		*waveData = nullptr;
@@ -549,7 +569,7 @@ namespace NDSManager
 		if (wrapper != nullptr)
 		{
 			// Inline the four-byte initialization from FUN_004dffdf.
-			IDirectSound8* device = nullptr;
+			void* device = nullptr;
 			std::memcpy(wrapper, &device, sizeof(device));
 		}
 
@@ -712,7 +732,7 @@ namespace NDSManager
 			if (index != 10u)
 			{
 				SVolumeTransition* transition = &mVolumeTransitions[index];
-				const std::uint32_t now = ::timeGetTime();
+				const std::uint32_t now = NRemaster::Platform::Milliseconds();
 
 				transition->currentVolume = 0.0;
 				transition->lastUpdate = now;
@@ -802,7 +822,7 @@ namespace NDSManager
 				selected->targetVolume = static_cast<std::int32_t>(volume);
 				selected->currentVolume = current;
 				selected->changePerMillisecond = (static_cast<double>(volume) - current) / static_cast<double>(durationMilliseconds);
-				selected->lastUpdate = ::timeGetTime();
+				selected->lastUpdate = NRemaster::Platform::Milliseconds();
 				selected->active = 1;
 				return true;
 			}
@@ -1089,6 +1109,7 @@ namespace NDSManager
 		active = 0;
 	}
 
+#ifdef _WIN32
 	// Original function: FUN_0040523c; release the interface without freeing wrapper storage.
 	// No corresponding Mac class name is established for this Windows-only wrapper.
 	void SoundDevice_Destroy(void* soundDevice)
@@ -1729,6 +1750,8 @@ namespace NDSManager
 
 		return *bytesRead == wanted ? 0 : NXBasics::Runtime_TimeSigned32(NXBasics::ComResult::Failure);
 	}
+
+#endif
 
 	// Original function: FUN_00485fdd
 	void CManager::Jingle_Play(std::uint32_t event)
