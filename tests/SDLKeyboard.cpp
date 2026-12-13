@@ -17,6 +17,7 @@ int main()
 	NXSysKeyManager::SKeyMessage message{};
 	NC2InGameGuiKeyAssignmentManager::CKeyAssignmentManager assignments;
 	NRemaster::Platform::CSDLKeyboard keyboard;
+	Check(!assignments.CheckDirectKeyVirtualOnly(51));
 
 	auto sendKey = [&](SDL_Keycode key, SDL_Keymod mod, bool down)
 	{

@@ -2,12 +2,15 @@
 #include "XMKeyManager.h"
 #include "XMMouseManager.h"
 #include "XMMessageDialogs.h"
+#include "XNumericConstants.h"
 #include "XSystemManager.h"
 
 #include <Windows.h>
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
+#include <cwchar>
 
 namespace NXSys2DApp
 {
@@ -15,6 +18,46 @@ namespace NXSys2DApp
 	{
 		wchar_t pendingHighSurrogate = 0;
 		bool composingText = false;
+	}
+
+	bool CApplication::IsVirtualKeyPressed(std::uint32_t key) const
+	{
+		return IsApplicationActive() && (::GetKeyState(static_cast<int>(key)) & NXBasics::BitMask::Bit15Signed) != 0;
+	}
+
+	// Original function: FUN_004db3a5. Convert only complete characters that fit.
+	bool CApplication::CopyClipboardText(char* destination, std::size_t capacity)
+	{
+		if (!destination || capacity == 0)
+			return false;
+		destination[0] = 0;
+		if (!::OpenClipboard(nullptr))
+			return false;
+
+		const HANDLE handle = ::GetClipboardData(CF_UNICODETEXT);
+		const auto units = handle ? ::GlobalSize(handle) / sizeof(wchar_t) : 0;
+		const auto* text = units ? static_cast<const wchar_t*>(::GlobalLock(handle)) : nullptr;
+		if (text)
+		{
+			// A malformed clipboard block may lack its required terminator.
+			const auto* end = std::wmemchr(text, 0, units);
+			std::size_t written = 0;
+			while (end && text != end && written < capacity - 1)
+			{
+				const int count = IS_HIGH_SURROGATE(*text) && end - text >= 2 ? 2 : 1;
+				char bytes[4];
+				const int size = ::WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text, count, bytes, sizeof(bytes), nullptr, nullptr);
+				if (!size || static_cast<std::size_t>(size) > capacity - 1 - written)
+					break;
+				std::memcpy(destination + written, bytes, size);
+				written += size;
+				text += count;
+			}
+			destination[written] = 0;
+			::GlobalUnlock(handle);
+		}
+		::CloseClipboard();
+		return destination[0] != 0;
 	}
 
 	bool CApplication::InitializePlatform()

@@ -18,6 +18,7 @@
 #include "MasterPropertyManager.h"
 
 #include "SwitchIdentifiers.h"
+#include "X2DApplication.h"
 #include "XBTokenList.h"
 #include "XCrtFileAccess.h"
 #include "XFile.h"
@@ -28,11 +29,6 @@
 #include "XTextEncoding.h"
 
 #include <cstring>
-#ifdef _WIN32
-#include <Windows.h>
-#else
-#include <SDL3/SDL.h>
-#endif
 
 namespace
 {
@@ -70,54 +66,6 @@ namespace
 
 }
 
-namespace
-{
-	// Original function: FUN_004db3a5; remaster reads Unicode clipboard text.
-	bool CopyClipboardText(char* destination, std::int32_t capacity)
-	{
-#ifdef _WIN32
-		if (destination == nullptr || capacity <= 1 || !::OpenClipboard(nullptr))
-			return false;
-
-		const HANDLE handle = ::GetClipboardData(CF_UNICODETEXT);
-		const auto size = handle != nullptr ? ::GlobalSize(handle) : 0;
-		const auto text = size >= sizeof(wchar_t) ? static_cast<const wchar_t*>(::GlobalLock(handle)) : nullptr;
-		bool copied = false;
-		// Remaster: clipboard text can be movable memory; bound the terminator search.
-
-		if (text != nullptr)
-		{
-			std::size_t count = 0;
-
-			while (count < size / sizeof(wchar_t) && text[count] != 0)
-				++count;
-
-			if (count != 0 && count < size / sizeof(wchar_t))
-			{
-				const auto utf8 = NXBasics::Text_FromWide(text, count);
-				NXBasics::Text_Copy(destination, static_cast<std::size_t>(capacity), utf8.c_str());
-				copied = destination[0] != 0;
-			}
-
-			::GlobalUnlock(handle);
-		}
-
-		::CloseClipboard();
-
-		return copied;
-#else
-		if (!destination || capacity <= 1)
-			return false;
-		auto* text = SDL_GetClipboardText();
-		if (!text)
-			return false;
-		const auto copied = SDL_utf8strlcpy(destination, text, capacity);
-		SDL_free(text);
-		return copied != 0;
-#endif
-	}
-}
-
 // Original function: FUN_004db0d1.
 bool __fastcall MainMenuGuiManagerPrimaryMessageHandlerElement_XGui_BE_Message_Handle(void* element, void* unusedEdx, std::uint32_t message, std::uint32_t key, std::uintptr_t characterPayload, std::uintptr_t param3Payload, std::uintptr_t param4Payload)
 {
@@ -136,7 +84,7 @@ bool __fastcall MainMenuGuiManagerPrimaryMessageHandlerElement_XGui_BE_Message_H
 	{
 		char buffer[100];
 
-		if (CopyClipboardText(buffer, sizeof(buffer)))
+		if (NXSys2DApp::CApplication::CopyClipboardText(buffer, sizeof(buffer)))
 		{
 			const char* cursor = buffer;
 

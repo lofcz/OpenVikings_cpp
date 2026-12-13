@@ -3,6 +3,24 @@
 
 namespace NXSys2DApp
 {
+	bool CApplication::IsVirtualKeyPressed(std::uint32_t key) const
+	{
+		return IsApplicationActive() && SDL_GetKeyboardFocus() == GetWindowHandle() && mKeyboard.IsPressed(key);
+	}
+
+	bool CApplication::CopyClipboardText(char* destination, std::size_t capacity)
+	{
+		if (!destination || capacity == 0)
+			return false;
+		destination[0] = 0;
+		auto* text = SDL_GetClipboardText();
+		if (!text)
+			return false;
+		SDL_utf8strlcpy(destination, text, capacity);
+		SDL_free(text);
+		return destination[0] != 0;
+	}
+
 	bool CApplication::InitializePlatform()
 	{
 		return SDL_InitSubSystem(SDL_INIT_VIDEO);

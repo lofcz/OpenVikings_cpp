@@ -111,6 +111,10 @@ namespace NXSys2DApp
 
 		// Original function: FUN_00478d08
 		bool IsApplicationActive() const;
+		bool IsVirtualKeyPressed(std::uint32_t key) const;
+
+		// Copy complete UTF-8 characters, reserving one byte for the terminator.
+		static bool CopyClipboardText(char* destination, std::size_t capacity);
 
 		// Original function: FUN_00478d16
 		int GetDisplayWidth() const;

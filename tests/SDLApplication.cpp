@@ -38,6 +38,20 @@ int main()
 		Check(NXBasics::Runtime_SetNewHandlerMode(1) == 1);
 		Check(app.StartUp());
 		auto* window = app.GetWindowHandle();
+
+		char clipboard[8]{ };
+		Check(SDL_SetClipboardText("A\xc4\x8d\xf0\x9f\x8c\x8d!"));
+		Check(CApplication::CopyClipboardText(clipboard, sizeof(clipboard)));
+		Check(SDL_strcmp(clipboard, "A\xc4\x8d\xf0\x9f\x8c\x8d") == 0);
+		Check(CApplication::CopyClipboardText(clipboard, 6));
+		Check(SDL_strcmp(clipboard, "A\xc4\x8d") == 0);
+		Check(CApplication::CopyClipboardText(clipboard, 3));
+		Check(SDL_strcmp(clipboard, "A") == 0);
+		Check(!CApplication::CopyClipboardText(clipboard, 1) && clipboard[0] == 0);
+		Check(!CApplication::CopyClipboardText(nullptr, 0));
+		Check(SDL_ClearClipboardData());
+		Check(!CApplication::CopyClipboardText(clipboard, sizeof(clipboard)));
+
 		Check(!app.StartUp() && app.GetWindowHandle() == window);
 		const auto& modes = app.GetDisplayModeData();
 		Check(modes.desktopWidth && modes.desktopHeight && modes.fullscreenDisplayModeCount);
@@ -81,6 +95,7 @@ int main()
 		Check(SDL_PushEvent(&event));
 		Check(app.DoMessages());
 		Check(!app.IsApplicationActive() && !app.IsWindowActive());
+		Check(!app.IsVirtualKeyPressed('A'));
 		Check(CKeyManager::sTheObjectPtr->GetKeyboardMessage(message) == 0);
 		event.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
 		Check(SDL_PushEvent(&event));
