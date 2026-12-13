@@ -29,6 +29,7 @@
 #include "XTextEncoding.h"
 
 #include <cstring>
+#include <iterator>
 
 namespace
 {
@@ -55,13 +56,6 @@ namespace
 	{
 
 		return 0;
-	}
-
-	// The original fixed palette uses index nine for all remaining slots.
-	std::uint32_t FixedPlayerColor(std::uint32_t slot)
-	{
-
-		return slot < 10 ? slot : 9;
 	}
 
 }
@@ -148,47 +142,47 @@ namespace NC2MainMenuGuiManager
 			Network_BroadcastLobbyData();
 	}
 
-	// Original function: FUN_004d7e5d; slot bounds remain unchecked.
+	// Original function: FUN_004d7e5d
 	void CGuiManager::Network_AssignSelectedPlayer(std::uint32_t slot)
 	{
-		const auto player = Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::SelectedPlayerId);
+		const auto player = networkPlayers.selectedPlayerId;
 
-		if (player == 0 || (Read<std::uint8_t>(this, NC2Layout::MainMenuManagerOffset::FirstLobbyPlayerOptions + slot * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned) & 2) == 0)
+		if (slot >= std::size(lobbyData.players) || player == 0 || (lobbyData.players[slot].options & 2) == 0)
 		{
 
 			return;
 		}
 
-		for (std::uint32_t index = 0; index < 20; ++index)
+		for (std::uint32_t index = 0; index < std::size(lobbyData.players); ++index)
 		{
-			const auto offset = NC2Layout::MainMenuManagerOffset::LobbyPlayerRows + index * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned;
+			auto& entry = lobbyData.players[index];
 
-			if (Read<std::uint32_t>(this, offset) != Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::SelectedPlayerId))
+			if (entry.networkPlayerId != player)
 				continue;
 
-			Write<std::uint32_t>(this, offset, 0);
-			Write<std::uint32_t>(this, offset + NC2Layout::MenuLobbyPlayerOffset::Type, 0);
+			entry.networkPlayerId = 0;
+			entry.type = 0;
 
-			if (Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::LobbySavegameId) == 0)
-				Write(this, offset + NC2Layout::MenuLobbyPlayerOffset::Color, Read<std::uint8_t>(this, NC2Layout::MainMenuManagerOffset::FixedPlayerColors) != 0 ? FixedPlayerColor(index) : 0u);
+			if (lobbyData.savegameId == 0)
+				entry.color = lobbyData.fixedPlayerColors != 0 ? SMenuLobbyStorage::FixedPlayerColor(index) : 0u;
 
-			if (index != slot && (Read<std::uint8_t>(this, offset + NC2Layout::MenuLobbyPlayerOffset::Options) & 4) != 0)
+			if (index != slot && (entry.options & 4) != 0)
 			{
-				if (Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::LobbySavegameId) == 0)
-					Write(this, offset + NC2Layout::MenuLobbyPlayerOffset::Color, Read<std::uint8_t>(this, NC2Layout::MainMenuManagerOffset::FixedPlayerColors) != 0 ? FixedPlayerColor(index) : Network_FindNextPlayerColor(NXBasics::IntegerRange::UInt32Maximum));
+				if (lobbyData.savegameId == 0)
+					entry.color = lobbyData.fixedPlayerColors != 0 ? SMenuLobbyStorage::FixedPlayerColor(index) : Network_FindNextPlayerColor(NXBasics::IntegerRange::UInt32Maximum);
 
-				Write<std::uint32_t>(this, offset + NC2Layout::MenuLobbyPlayerOffset::Type, 2);
+				entry.type = 2;
 			}
 		}
 
-		const auto offset = NC2Layout::MainMenuManagerOffset::LobbyPlayerRows + slot * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned;
-		Write<std::uint32_t>(this, offset + NC2Layout::MenuLobbyPlayerOffset::Type, 0);
+		auto& entry = lobbyData.players[slot];
+		entry.type = 0;
 
-		if (Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::LobbySavegameId) == 0)
-			Write(this, offset + NC2Layout::MenuLobbyPlayerOffset::Color, Read<std::uint8_t>(this, NC2Layout::MainMenuManagerOffset::FixedPlayerColors) != 0 ? FixedPlayerColor(slot) : Network_FindNextPlayerColor(NXBasics::IntegerRange::UInt32Maximum));
+		if (lobbyData.savegameId == 0)
+			entry.color = lobbyData.fixedPlayerColors != 0 ? SMenuLobbyStorage::FixedPlayerColor(slot) : Network_FindNextPlayerColor(NXBasics::IntegerRange::UInt32Maximum);
 
-		Write(this, offset, Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::SelectedPlayerId));
-		Write<std::uint32_t>(this, offset + NC2Layout::MenuLobbyPlayerOffset::Type, 1);
+		entry.networkPlayerId = player;
+		entry.type = 1;
 		Screen_UpdateGui();
 		Network_SendLobbyData();
 	}
@@ -196,9 +190,12 @@ namespace NC2MainMenuGuiManager
 	// Original function: FUN_004d7f7e.
 	void CGuiManager::Network_ChangePlayerType(std::uint32_t slot)
 	{
-		const auto offset = NC2Layout::MainMenuManagerOffset::LobbyPlayerRows + slot * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned;
-		const auto type = Read<std::uint32_t>(this, offset + NC2Layout::MenuLobbyPlayerOffset::Type);
-		const auto flags = Read<std::uint8_t>(this, offset + NC2Layout::MenuLobbyPlayerOffset::Options);
+		if (slot >= std::size(lobbyData.players))
+			return;
+
+		auto& entry = lobbyData.players[slot];
+		const auto type = entry.type;
+		const auto flags = entry.options;
 
 		if (type == 1)
 		{
@@ -206,15 +203,15 @@ namespace NC2MainMenuGuiManager
 
 			if ((flags & 4) != 0)
 			{
-				Write<std::uint32_t>(this, offset + NC2Layout::MenuLobbyPlayerOffset::Type, 2);
-				Write<std::uint32_t>(this, offset, 0);
+				entry.type = 2;
+				entry.networkPlayerId = 0;
 				changed = true;
 			}
 
 			if ((flags & 1) != 0)
 			{
-				Write<std::uint32_t>(this, offset + NC2Layout::MenuLobbyPlayerOffset::Type, 0);
-				Write<std::uint32_t>(this, offset, 0);
+				entry.type = 0;
+				entry.networkPlayerId = 0;
 				changed = true;
 			}
 
@@ -226,8 +223,8 @@ namespace NC2MainMenuGuiManager
 			if ((flags & 1) == 0)
 				return;
 
-			Write<std::uint32_t>(this, offset + NC2Layout::MenuLobbyPlayerOffset::Type, 0);
-			Write<std::uint32_t>(this, offset, 0);
+			entry.type = 0;
+			entry.networkPlayerId = 0;
 		}
 		else
 		{
@@ -237,11 +234,11 @@ namespace NC2MainMenuGuiManager
 				return;
 			}
 
-			if (Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::LobbySavegameId) == 0)
-				Write(this, offset + NC2Layout::MenuLobbyPlayerOffset::Color, Read<std::uint8_t>(this, NC2Layout::MainMenuManagerOffset::FixedPlayerColors) != 0 ? FixedPlayerColor(slot) : Network_FindNextPlayerColor(NXBasics::IntegerRange::UInt32Maximum));
+			if (lobbyData.savegameId == 0)
+				entry.color = lobbyData.fixedPlayerColors != 0 ? SMenuLobbyStorage::FixedPlayerColor(slot) : Network_FindNextPlayerColor(NXBasics::IntegerRange::UInt32Maximum);
 
-			Write<std::uint32_t>(this, offset + NC2Layout::MenuLobbyPlayerOffset::Type, 2);
-			Write<std::uint32_t>(this, offset, 0);
+			entry.type = 2;
+			entry.networkPlayerId = 0;
 		}
 
 		Screen_UpdateGui();
@@ -251,14 +248,14 @@ namespace NC2MainMenuGuiManager
 	// Original function: FUN_004d804f.
 	void CGuiManager::Network_ChangePlayerColor(std::uint32_t slot)
 	{
-		if (Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::LobbySavegameId) != 0)
+		if (slot >= std::size(lobbyData.players) || lobbyData.savegameId != 0)
 		{
 
 			return;
 		}
 
-		const auto color = Read<std::uint8_t>(this, NC2Layout::MainMenuManagerOffset::FixedPlayerColors) != 0 ? FixedPlayerColor(slot) : Network_FindNextPlayerColor(Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::FirstLobbyPlayerColor + slot * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned));
-		Write(this, NC2Layout::MainMenuManagerOffset::FirstLobbyPlayerColor + slot * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned, color);
+		const auto color = lobbyData.fixedPlayerColors != 0 ? SMenuLobbyStorage::FixedPlayerColor(slot) : Network_FindNextPlayerColor(lobbyData.players[slot].color);
+		lobbyData.players[slot].color = color;
 		Screen_UpdateGui();
 		Network_SendLobbyData();
 	}
@@ -280,12 +277,11 @@ namespace NC2MainMenuGuiManager
 
 			bool used = false;
 
-			for (std::uint32_t slot = 0; slot < 20; ++slot)
+			for (std::uint32_t slot = 0; slot < std::size(lobbyData.players); ++slot)
 			{
-				const auto offset = NC2Layout::MainMenuManagerOffset::FirstLobbyPlayerType + slot * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned;
-				const auto type = Read<std::uint32_t>(this, offset);
+				const auto& entry = lobbyData.players[slot];
 
-				if ((type == 1 || type == 2) && (Read<std::uint8_t>(this, offset + NC2Layout::MenuLobbyPlayerTypeViewOffset::OptionsHighByte) & NXBasics::BitMask::Bit7Signed) == 0 && Read<std::uint32_t>(this, offset + NC2Layout::MenuLobbyPlayerTypeViewOffset::Color) == color)
+				if ((entry.type == 1 || entry.type == 2) && (entry.options & 0x80000000u) == 0 && entry.color == color)
 				{
 					used = true;
 					break;
@@ -315,7 +311,7 @@ namespace NC2MainMenuGuiManager
 			NC2Logic::gSavegamesManager->SavegameList_Update(2, true);
 
 		if (!keepData)
-			std::memset(lobbyData, 0, sizeof(lobbyData));
+			lobbyData = { };
 
 		Screen_UpdateGui();
 		Network_SendLobbyData();
@@ -324,7 +320,7 @@ namespace NC2MainMenuGuiManager
 	// Original function: FUN_004d814c.
 	void CGuiManager::Network_SetLobbyDifficulty(std::uint32_t difficulty)
 	{
-		Write(this, NC2Layout::MainMenuManagerOffset::LobbyDifficulty, difficulty);
+		lobbyData.difficulty = difficulty;
 		Screen_UpdateGui();
 		Network_SendLobbyData();
 	}
@@ -335,16 +331,16 @@ namespace NC2MainMenuGuiManager
 		NRemaster::GameSetup::Reset();
 
 		if (NRemaster::GameSetup::IsLocal(*this))
-			Write<std::uint8_t>(this, NC2Layout::MainMenuManagerOffset::FixedPlayerColors, 0);
+			lobbyData.fixedPlayerColors = 0;
 
-		const auto difficulty = Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::LobbyDifficulty);
-		std::memset(lobbyData, 0, sizeof(lobbyData));
-		Write<std::uint32_t>(lobbyData, NC2Layout::MenuLobbyOffset::Mode, 1);
-		std::memcpy(lobbyData + NC2Layout::MenuLobbyOffset::MapGuid, &guid, sizeof(guid));
+		const auto difficulty = lobbyData.difficulty;
+		lobbyData = { };
+		lobbyData.mode = 1;
+		lobbyData.mapGuid = guid;
 
-		for (std::uint32_t slot = 0; slot < 20; ++slot)
+		for (std::uint32_t slot = 0; slot < std::size(lobbyData.players); ++slot)
 		{
-			Write(this, NC2Layout::MainMenuManagerOffset::FirstLobbyPlayerColor + slot * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned, Read<std::uint8_t>(this, NC2Layout::MainMenuManagerOffset::FixedPlayerColors) != 0 ? FixedPlayerColor(slot) : 0u);
+			lobbyData.players[slot].color = lobbyData.fixedPlayerColors != 0 ? SMenuLobbyStorage::FixedPlayerColor(slot) : 0u;
 		}
 
 		auto* map = NC2Logic::gCleanMapsManager->CleanMapList_GetInfoPtrByGuid(guid);
@@ -384,7 +380,7 @@ namespace NC2MainMenuGuiManager
 						{
 							const auto slot = reader.GetInt();
 
-							if (slot >= 20)
+							if (static_cast<std::uint32_t>(slot) >= std::size(lobbyData.players))
 								break;
 
 							std::uint32_t flags = 0;
@@ -397,23 +393,20 @@ namespace NC2MainMenuGuiManager
 									flags |= 1u << option;
 							}
 
-							Write(this, NC2Layout::MainMenuManagerOffset::FirstLobbyPlayerOptions + static_cast<std::uint32_t>(slot) * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned, flags);
+							lobbyData.players[slot].options = flags;
 							break;
 						}
 						case SwitchIds::CampaignMenuToken::Playerhideinmenu:
 						{
 							const auto slot = reader.GetInt();
 
-							if (slot < 20)
-							{
-								const auto offset = NC2Layout::MainMenuManagerOffset::FirstLobbyPlayerOptions + static_cast<std::uint32_t>(slot) * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned + NC2Layout::MenuLobbyOptionsViewOffset::HighByteUnsigned;
-								Write<std::uint8_t>(this, offset, Read<std::uint8_t>(this, offset) | NXBasics::BitMask::Bit7Signed);
-							}
+							if (static_cast<std::uint32_t>(slot) < std::size(lobbyData.players))
+								lobbyData.players[slot].options |= 0x80000000u;
 
 							break;
 						}
 						case SwitchIds::CampaignMenuToken::Playerfixcolors:
-							Write<std::uint8_t>(this, NC2Layout::MainMenuManagerOffset::FixedPlayerColors, reader.GetInt() != 0);
+							lobbyData.fixedPlayerColors = reader.GetInt() != 0;
 							break;
 					}
 				}
@@ -423,19 +416,19 @@ namespace NC2MainMenuGuiManager
 				NXBasics::CFile::FileSystem_FileLibrary_Remove(archive);
 		}
 
-		for (std::uint32_t slot = 0; slot < 20; ++slot)
+		for (std::uint32_t slot = 0; slot < std::size(lobbyData.players); ++slot)
 		{
-			const auto offset = NC2Layout::MainMenuManagerOffset::LobbyPlayerRows + slot * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned;
+			auto& entry = lobbyData.players[slot];
 
-			if ((Read<std::uint8_t>(this, offset + NC2Layout::MenuLobbyPlayerOffset::Options) & 4) == 0)
+			if ((entry.options & 4) == 0)
 				continue;
 
-			Write(this, offset + NC2Layout::MenuLobbyPlayerOffset::Color, Read<std::uint8_t>(this, NC2Layout::MainMenuManagerOffset::FixedPlayerColors) != 0 ? FixedPlayerColor(slot) : Network_FindNextPlayerColor(NXBasics::IntegerRange::UInt32Maximum));
-			Write<std::uint32_t>(this, offset + NC2Layout::MenuLobbyPlayerOffset::Type, 2);
-			Write<std::uint32_t>(this, offset, 0);
+			entry.color = lobbyData.fixedPlayerColors != 0 ? SMenuLobbyStorage::FixedPlayerColor(slot) : Network_FindNextPlayerColor(NXBasics::IntegerRange::UInt32Maximum);
+			entry.type = 2;
+			entry.networkPlayerId = 0;
 		}
 
-		Write(this, NC2Layout::MainMenuManagerOffset::LobbyDifficulty, difficulty);
+		lobbyData.difficulty = difficulty;
 		NRemaster::GameSetup::AutoAssignPlayers(*this);
 		Network_SendLobbyData();
 	}
@@ -444,16 +437,16 @@ namespace NC2MainMenuGuiManager
 	void CGuiManager::Network_SelectSavegame(std::uint32_t id)
 	{
 		NRemaster::GameSetup::Reset();
-		std::memset(lobbyData, 0, sizeof(lobbyData));
-		Write<std::uint32_t>(lobbyData, NC2Layout::MenuLobbyOffset::Mode, 2);
-		Write(this, NC2Layout::MainMenuManagerOffset::LobbySavegameId, id);
+		lobbyData = { };
+		lobbyData.mode = 2;
+		lobbyData.savegameId = id;
 		auto* saved = NC2Logic::gSavegamesManager->GetSavegameInfoPtrByUniqueId(id);
 		NC2Logic::gCleanMapsManager->CleanMapList_GetInfoPtrByGuid(saved->header.mapGuid);
 
-		for (std::uint32_t slot = 0; slot < 20; ++slot)
+		for (std::uint32_t slot = 0; slot < std::size(lobbyData.players); ++slot)
 		{
-			const auto offset = NC2Layout::MainMenuManagerOffset::LobbyPlayerRows + slot * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned;
-			Write(this, offset + NC2Layout::MenuLobbyPlayerOffset::Color, Read<std::uint8_t>(this, NC2Layout::MainMenuManagerOffset::FixedPlayerColors) != 0 ? FixedPlayerColor(slot) : 0u);
+			auto& entry = lobbyData.players[slot];
+			entry.color = lobbyData.fixedPlayerColors != 0 ? SMenuLobbyStorage::FixedPlayerColor(slot) : 0u;
 
 			if (saved->header.multiplayer == 0)
 				continue;
@@ -462,29 +455,29 @@ namespace NC2MainMenuGuiManager
 
 			if (type == 1 || type == 2)
 			{
-				Write<std::uint32_t>(this, offset + NC2Layout::MenuLobbyPlayerOffset::Type, 2);
-				Write<std::uint32_t>(this, offset + NC2Layout::MenuLobbyPlayerOffset::Options, type == 1 ? 6 : 4);
+				entry.type = 2;
+				entry.options = type == 1 ? 6 : 4;
 			}
 
-			Write(this, offset + NC2Layout::MenuLobbyPlayerOffset::Color, Read<std::uint8_t>(this, NC2Layout::MainMenuManagerOffset::FixedPlayerColors) != 0 ? FixedPlayerColor(slot) : saved->header.players[slot].colorId);
+			entry.color = lobbyData.fixedPlayerColors != 0 ? SMenuLobbyStorage::FixedPlayerColor(slot) : saved->header.players[slot].colorId;
 		}
 
 		if (saved->header.multiplayer != 0)
 		{
-			for (std::uint32_t slot = 0; slot < 20; ++slot)
+			for (std::uint32_t slot = 0; slot < std::size(lobbyData.players); ++slot)
 			{
 				const auto& player = saved->header.players[slot];
 
 				if (player.playerType != 1 || std::strlen(player.name) == 0)
 					continue;
 
-				for (std::uint32_t index = 0; index < Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::PlayerCount); ++index)
+				for (std::uint32_t index = 0; index < networkPlayers.count; ++index)
 				{
-					if (NXBasics::Runtime_CompareStringsIgnoreCase(reinterpret_cast<const char*>(this) + NC2Layout::MainMenuManagerOffset::PlayerRows + index * sizeof(NC2MainMenuGuiManager::SMenuNetworkPlayerStorage), player.name) != 0)
+					if (NXBasics::Runtime_CompareStringsIgnoreCase(networkPlayers.rows[index].name, player.name) != 0)
 						continue;
 
-					Write(this, NC2Layout::MainMenuManagerOffset::LobbyPlayerRows + slot * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned, Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::FirstPlayerId + index * sizeof(NC2MainMenuGuiManager::SMenuNetworkPlayerStorage)));
-					Write<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::FirstLobbyPlayerType + slot * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned, 1);
+					lobbyData.players[slot].networkPlayerId = networkPlayers.rows[index].networkPlayerId;
+					lobbyData.players[slot].type = 1;
 					break;
 				}
 			}
@@ -511,11 +504,6 @@ bool __fastcall MainMenuGuiManagerDefaultMessageHandlerElement_XGui_BE_Message_H
 	auto changeScreen = [gui](std::int32_t screen, bool shutdown = false)
 	{
 		gui->Screen_ChangeTo(screen, shutdown);
-	};
-	auto startup = [master]()
-	{
-
-		return reinterpret_cast<NC2Logic::SGameControlStartupData*>(reinterpret_cast<std::byte*>(master) + NC2Layout::MasterControlProgramOffset::StartupData);
 	};
 
 	const auto numericData = static_cast<std::uint32_t>(data);
@@ -588,10 +576,11 @@ bool __fastcall MainMenuGuiManagerDefaultMessageHandlerElement_XGui_BE_Message_H
 			break;
 		case SwitchIds::MainMenuCommand::StartSelectedMap:
 		case SwitchIds::MainMenuCommand::StartSelectedCampaignMap:
-			startup()->Reset();
-			Write<std::uint32_t>(startup(), NC2Layout::GameControlStartupOffset::Mode, 1);
-			std::memcpy(reinterpret_cast<std::byte*>(startup()) + NC2Layout::GameControlStartupOffset::SingleMapGuid, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(data)), 16);
-			// Cultures2.exe 004C5180..004C51C4 starts the selected map in state 11 directly.
+		{
+			auto& startup = master->PendingGame();
+			startup.Reset();
+			startup.mMode = SwitchIds::GameStartupMode::SingleMap;
+			std::memcpy(&startup.mSingleMapGuid, reinterpret_cast<const void*>(data), sizeof(startup.mSingleMapGuid));
 
 			if (command == SwitchIds::MainMenuCommand::StartSelectedCampaignMap && NRemaster::HasDifficultySelection())
 			{
@@ -603,12 +592,16 @@ bool __fastcall MainMenuGuiManagerDefaultMessageHandlerElement_XGui_BE_Message_H
 			}
 
 			break;
+		}
 		case SwitchIds::MainMenuCommand::LoadSelectedSavegame:
-			startup()->Reset();
-			Write<std::uint32_t>(startup(), NC2Layout::GameControlStartupOffset::Mode, 2);
-			Write<std::uint32_t>(startup(), NC2Layout::GameControlStartupOffset::SavegameId, numericData);
+		{
+			auto& startup = master->PendingGame();
+			startup.Reset();
+			startup.mMode = SwitchIds::GameStartupMode::Savegame;
+			startup.mSavegameId = numericData;
 			master->System_ProgramState_ChangeNextTimePossible(TProgramState::Game, false);
 			break;
+		}
 		case SwitchIds::MainMenuCommand::SortSavegamesByDate:
 			NC2Logic::gSavegamesManager->SortType_Set(2);
 			gui->Screen_UpdateGui();
@@ -622,15 +615,15 @@ bool __fastcall MainMenuGuiManagerDefaultMessageHandlerElement_XGui_BE_Message_H
 			gui->Screen_UpdateGui();
 			break;
 		case SwitchIds::MainMenuCommand::DifficultyNormal:
-			Write<std::uint32_t>(master, NC2Layout::MasterControlProgramOffset::StartupDifficulty, 0);
+			master->PendingGame().mDifficultyLevel = 0;
 			gui->Screen_UpdateGui();
 			break;
 		case SwitchIds::MainMenuCommand::DifficultyEasy:
-			Write<std::uint32_t>(master, NC2Layout::MasterControlProgramOffset::StartupDifficulty, 1);
+			master->PendingGame().mDifficultyLevel = 1;
 			gui->Screen_UpdateGui();
 			break;
 		case SwitchIds::MainMenuCommand::DifficultyEasiest:
-			Write<std::uint32_t>(master, NC2Layout::MasterControlProgramOffset::StartupDifficulty, 2);
+			master->PendingGame().mDifficultyLevel = 2;
 			gui->Screen_UpdateGui();
 			break;
 		case SwitchIds::MainMenuCommand::StartPreGameVideo:
@@ -642,6 +635,7 @@ bool __fastcall MainMenuGuiManagerDefaultMessageHandlerElement_XGui_BE_Message_H
 		default:
 			if constexpr (NNetwork::HasTransport)
 				gui->Network_HandleCommand(command, data);
+
 			break;
 	}
 

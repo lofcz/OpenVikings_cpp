@@ -63,6 +63,12 @@ namespace NMasterControlProgram
 			return mProgramState == TProgramState::None;
 		}
 
+		NC2Logic::SGameControlStartupData& PendingGame()
+		{
+
+			return mGameControlStartupData;
+		}
+
 		void RequestExit()
 		{
 			mExitRequested = true;

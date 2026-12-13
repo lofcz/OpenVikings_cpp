@@ -2011,13 +2011,9 @@ namespace NC2Layout
 
 		inline constexpr auto EngineHouseAreaPointerUnsigned = sizeof(void*);
 
-		inline constexpr auto GameControlStartupPlayer = 0x0C;
-
 		inline constexpr auto TribeBuildRequirementItemUnsigned = 4u;
 
 		inline constexpr auto PlayerDiplomacyStateUnsigned = 4u;
-
-		inline constexpr auto GameControlStartupPlayerUnsigned = 12u;
 
 		inline constexpr auto HumanProductionCounterUnsigned = 4u;
 
@@ -2171,8 +2167,6 @@ namespace NC2Layout
 
 		inline constexpr auto MenuChatHistory = 2324;
 
-		inline constexpr auto MenuLobby = 352;
-
 		inline constexpr auto MenuPlayerListWithSelection = 1092;
 
 		inline constexpr auto MenuSessionList = 1204;
@@ -2182,8 +2176,6 @@ namespace NC2Layout
 		inline constexpr auto SessionSummaryUnsigned = sizeof(NNetwork::SSessionSummary);
 
 		inline constexpr auto MenuNetworkMessage = 360;
-
-		inline constexpr auto MenuLobbyPlayerRowUnsigned = 0x10u;
 
 		inline constexpr auto MenuNamedGuidRowUnsigned = 0x78u;
 
@@ -4528,7 +4520,6 @@ namespace NC2Layout
 		inline constexpr auto SuppressPreviewDarkening = offsetof(NC2MainMenuGuiManager::CGuiManager, suppressPreviewDarkening);
 		inline constexpr auto PlayerButtons = offsetof(NC2MainMenuGuiManager::CGuiManager, playerButtons);
 		inline constexpr auto WorldDisplayElement = offsetof(NC2MainMenuGuiManager::CGuiManager, worldDisplayElement);
-		inline constexpr auto LobbyMode = offsetof(NC2MainMenuGuiManager::CGuiManager, lobbyData);
 
 		inline constexpr auto PlayerChangeCount = offsetof(NC2MainMenuGuiManager::CGuiManager, networkPlayers) + 1084;
 
@@ -4543,20 +4534,6 @@ namespace NC2Layout
 		inline constexpr auto FirstProviderGuidUnsigned = offsetof(NC2MainMenuGuiManager::CGuiManager, serviceProviders) + 108;
 
 		inline constexpr auto ProviderRows = offsetof(NC2MainMenuGuiManager::CGuiManager, serviceProviders) + 4;
-
-		inline constexpr auto LobbyDifficulty = offsetof(NC2MainMenuGuiManager::CGuiManager, lobbyData) + 348;
-
-		inline constexpr auto FixedPlayerColors = offsetof(NC2MainMenuGuiManager::CGuiManager, lobbyData) + 344;
-
-		inline constexpr auto FirstLobbyPlayerColor = offsetof(NC2MainMenuGuiManager::CGuiManager, lobbyData) + 36;
-
-		inline constexpr auto FirstLobbyPlayerOptions = offsetof(NC2MainMenuGuiManager::CGuiManager, lobbyData) + 32;
-
-		inline constexpr auto FirstLobbyPlayerType = offsetof(NC2MainMenuGuiManager::CGuiManager, lobbyData) + 28;
-
-		inline constexpr auto LobbyPlayerRows = offsetof(NC2MainMenuGuiManager::CGuiManager, lobbyData) + 24;
-
-		inline constexpr auto LobbySavegameId = offsetof(NC2MainMenuGuiManager::CGuiManager, lobbyData) + 20;
 
 		inline constexpr auto SelectedPlayerId = offsetof(NC2MainMenuGuiManager::CGuiManager, networkPlayers) + 1088;
 
@@ -4575,80 +4552,6 @@ namespace NC2Layout
 		inline constexpr auto ProviderRowsUnsigned = offsetof(NC2MainMenuGuiManager::CGuiManager, serviceProviders) + 4;
 
 		inline constexpr auto ProviderCount = offsetof(NC2MainMenuGuiManager::CGuiManager, serviceProviders);
-	}
-
-	namespace MenuLobbyPlayerTypeViewOffset
-	{
-		inline constexpr auto Color = 8;
-
-		inline constexpr auto OptionsHighByte = 7;
-	}
-
-	namespace MenuLobbyPlayerOffset
-	{
-		inline constexpr auto NetworkPlayerId = 0;
-
-		inline constexpr auto Color = 0x0C;
-
-		inline constexpr auto Options = 8;
-
-		inline constexpr auto Type = 4;
-	}
-
-	namespace MenuLobbyOffset
-	{
-		inline constexpr auto Difficulty = 0x15C;
-
-		inline constexpr auto FixedPlayerColors = 0x158;
-
-		inline constexpr auto Players = 0x18;
-
-		inline constexpr auto SavegameId = 0x14;
-
-		inline constexpr auto MapGuid = 4;
-
-		inline constexpr auto Mode = 0;
-	}
-
-	namespace MenuLobbyOptionsViewOffset
-	{
-		inline constexpr auto HighByteUnsigned = 3u;
-	}
-
-	namespace GameControlStartupOffset
-	{
-		inline constexpr auto MultiplayerMapGuidUnsigned = 0x18u;
-
-		inline constexpr auto SingleMapGuidUnsigned = 4u;
-
-		inline constexpr auto LocalNetworkPlayerId = 0x28;
-
-		inline constexpr auto FirstPlayerNetworkId = 0x34;
-
-		inline constexpr auto FirstPlayerColor = 0x30;
-
-		inline constexpr auto FirstPlayerType = 0x2C;
-
-		inline constexpr auto DifficultyLevel = 0x11C;
-
-		inline constexpr auto FirstPlayerNetworkIdUnsigned = 0x34u;
-
-		inline constexpr auto FirstPlayerColorUnsigned = 0x30u;
-
-		inline constexpr auto FirstPlayerTypeUnsigned = 0x2Cu;
-
-		inline constexpr auto SingleMapGuid = 4;
-
-		inline constexpr auto SavegameId = 0x14;
-
-		inline constexpr auto Mode = 0;
-	}
-
-	namespace MasterControlProgramOffset
-	{
-		inline constexpr auto StartupDifficulty = 0x148;
-
-		inline constexpr auto StartupData = 0x2C;
 	}
 
 	namespace MenuNetworkMessageOffset

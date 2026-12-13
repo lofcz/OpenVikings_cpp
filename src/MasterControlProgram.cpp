@@ -59,6 +59,7 @@ namespace NMasterControlProgram
 	// Original function: FUN_00401000
 	CMasterControlProgram::CMasterControlProgram(NXSys2DApp::SApplicationControl control)
 	{
+		static_assert(offsetof(CMasterControlProgram, mGameControlStartupData) == 0x2C);
 		static_assert(offsetof(CMasterControlProgram, mMainMenuIntroActive) == (sizeof(void*) == 8 ? 376 : 360));
 		sTheObjectPtr = this;
 

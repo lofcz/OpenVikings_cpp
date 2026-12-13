@@ -76,11 +76,11 @@ namespace NC2Logic
 	// Original function: FUN_0040743A.
 	void Game_WorkOnStartUpData()
 	{
-		const auto type = Read<std::uint32_t>(&gGameControlStartupData, NC2Layout::GameControlStartupOffset::Mode);
+		const auto type = gGameControlStartupData.mMode;
 
 		if (type == SwitchIds::GameStartupMode::SingleMap || type == SwitchIds::GameStartupMode::MultiplayerMap || type == SwitchIds::GameStartupMode::SkirmishMap)
 		{
-			const auto guid = Read<SCleanMapGuid>(&gGameControlStartupData, type == SwitchIds::GameStartupMode::SingleMap ? NC2Layout::GameControlStartupOffset::SingleMapGuidUnsigned : NC2Layout::GameControlStartupOffset::MultiplayerMapGuidUnsigned);
+			const auto guid = type == SwitchIds::GameStartupMode::SingleMap ? gGameControlStartupData.mSingleMapGuid : gGameControlStartupData.mMultiplayerMapGuid;
 			const auto* map = gCleanMapsManager->CleanMapList_GetInfoPtrByGuid(guid);
 
 			if (map == nullptr)
@@ -102,7 +102,7 @@ namespace NC2Logic
 		}
 		else if (type == SwitchIds::GameStartupMode::Savegame)
 		{
-			const auto* savegame = gSavegamesManager->GetSavegameInfoPtrByUniqueId(Read<std::uint32_t>(&gGameControlStartupData, NC2Layout::GameControlStartupOffset::SavegameId));
+			const auto* savegame = gSavegamesManager->GetSavegameInfoPtrByUniqueId(gGameControlStartupData.mSavegameId);
 
 			if (savegame != nullptr)
 				GameIO_Savegame_Load(savegame->filename, false);
@@ -113,7 +113,6 @@ namespace NC2Logic
 		}
 	}
 
-	// Unreconstructed original subconstructors. No replacement bodies are supplied.
 	extern void* __fastcall GameMap_Construct(void*, void* unusedEdx, std::int16_t, std::int16_t);
 	extern void* __fastcall MissionManager_Construct(void*, void* unusedEdx);
 	extern void* __fastcall AIManager_Construct(void*, void* unusedEdx);
@@ -186,10 +185,9 @@ namespace NC2Logic
 	{
 		if (gGameInitialized != 0)
 		{
-			std::byte savedStartupData[288];
-			std::memcpy(savedStartupData, &gGameControlStartupData, sizeof(savedStartupData));
+			const auto startup = gGameControlStartupData;
 			Game_ShutDown();
-			std::memcpy(&gGameControlStartupData, savedStartupData, sizeof(savedStartupData));
+			gGameControlStartupData = startup;
 		}
 
 		gGameRandomState.seed = NC2Runtime::RandomSeed::Game;
@@ -199,7 +197,7 @@ namespace NC2Logic
 		GameTime_Reset(false);
 		gGameStaticVars.networkGame = static_cast<std::uint8_t>(networkGame);
 
-		if (networkGame || Read<std::uint32_t>(&gGameControlStartupData, NC2Layout::GameControlStartupOffset::Mode) == SwitchIds::GameStartupMode::SkirmishMap)
+		if (networkGame || gGameControlStartupData.mMode == SwitchIds::GameStartupMode::SkirmishMap)
 			NRemaster::CivilizationBuildings::Begin();
 
 		ConstructOriginal(NC2Layout::ObjectSize::GameControl, GameControl_Construct, iniFile);

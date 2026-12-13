@@ -1,7 +1,8 @@
+#pragma once
+
 #include "C2ObjectLayout.h"
 #include "C2RuntimeConstants.h"
 #include "SwitchIdentifiers.h"
-#pragma once
 #include "C2MapPathfinderSectorSearch.h"
 #include "C2ObjectMemberConstructors.h"
 
@@ -31,12 +32,10 @@ namespace NApplicationStartup
 	};
 
 	// Original range: 004fe000 through 004fe057.
-	// One leading null entry followed by 20 application initializers.
-	// User-authorized cleanup omits the write-only global initializer at 00471615.
 	inline NXBasics::RuntimeVoidCallback gApplicationInitializers[] = {
 		nullptr,
 
-		// Original function: FUN_004058dd
+	// Original function: FUN_004058dd
 #ifdef _WIN32
 		&NNetwork::InitializeGlobalDynamicNetworkData,
 #endif
@@ -44,7 +43,7 @@ namespace NApplicationStartup
 		// Original function: FUN_00406b1e
 		+[]()
 		{
-		    std::memset(&NC2Logic::gGameControlStartupData, 0, sizeof(NC2Logic::gGameControlStartupData));
+		    NC2Logic::gGameControlStartupData.Reset();
 		},
 
 		// Original function: FUN_00406b5b

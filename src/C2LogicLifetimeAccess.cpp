@@ -723,12 +723,6 @@ namespace NC2Logic
 		gGameControl = nullptr;
 	}
 
-	// Bridge for existing raw-record callers of SGameControlStartupData::Reset.
-	void GameControlStartupData_Clear(void* data)
-	{
-		static_cast<SGameControlStartupData*>(data)->Reset();
-	}
-
 	// Original function: FUN_004071c3.
 	void Game_ShutDown()
 	{

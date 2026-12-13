@@ -1,6 +1,7 @@
 #pragma once
 
 #include "NetworkIdentity.h"
+#include "C2MapGuid.h"
 
 #include "StringInputHandler.h"
 #include "XGuiStorage.h"
@@ -18,7 +19,7 @@ namespace NXBasics
 
 namespace NC2Logic
 {
-	struct SCleanMapGuid;
+	struct SGameControlStartupData;
 }
 
 namespace NNetwork
@@ -104,13 +105,31 @@ namespace NC2MainMenuGuiManager
 	struct SMenuLobbyStorage
 	{
 		std::uint32_t mode;
-		NetworkGuid mapGuid;
+		NC2Logic::SCleanMapGuid mapGuid;
 		std::uint32_t savegameId;
 		SMenuLobbyPlayerStorage players[20];
 		std::uint8_t fixedPlayerColors;
 		std::byte padding159[3];
 		std::uint32_t difficulty;
+
+		static std::uint32_t FixedPlayerColor(std::uint32_t slot)
+		{
+
+			return slot < 10u ? slot : 9u;
+		}
+
+		NC2Logic::SGameControlStartupData BuildStartup(std::uint32_t startupMode, std::uint32_t localPlayerId) const;
 	};
+
+	// The first 352 bytes of the lobby payload are shared with the original protocol.
+	static_assert(std::is_trivially_copyable_v<SMenuLobbyStorage>);
+	static_assert(sizeof(SMenuLobbyStorage) == 352);
+	static_assert(sizeof(SMenuLobbyPlayerStorage) == 16);
+	static_assert(offsetof(SMenuLobbyStorage, mapGuid) == 0x04);
+	static_assert(offsetof(SMenuLobbyStorage, savegameId) == 0x14);
+	static_assert(offsetof(SMenuLobbyStorage, players) == 0x18);
+	static_assert(offsetof(SMenuLobbyStorage, fixedPlayerColors) == 0x158);
+	static_assert(offsetof(SMenuLobbyStorage, difficulty) == 0x15C);
 
 	struct SMenuNetworkMessageStorage
 	{
@@ -248,7 +267,7 @@ namespace NC2MainMenuGuiManager
 		std::uint32_t transferStartTick{ };                                                                                     // +0x0F08
 		std::uint8_t transferIsHost{ };                                                                                         // +0x0F0C
 		std::byte padding0F0D[3]{ };                                                                                            // +0x0F0D
-		std::byte lobbyData[352]{ };                                                                                            // +0x0F10
+		SMenuLobbyStorage lobbyData{ };                                                                                         // +0x0F10
 		std::byte chatHistoryStorage[2324]{ };                                                                                  // +0x1070; count followed by 20 records of 0x74 bytes.
 		std::uint32_t errorCount{ };                                                                                            // +0x1984
 		char errorTexts[10][202]{ };                                                                                            // +0x1988

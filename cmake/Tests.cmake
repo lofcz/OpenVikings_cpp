@@ -12,7 +12,7 @@ if(NOT TARGET ov_engine)
 endif()
 
 foreach(test IN ITEMS
-    RuntimePosix TextEncoding FileCompressor CommandLine GameMedia RemasterLog
+    RuntimePosix TextEncoding FileCompressor CommandLine GameMedia GameStartup RemasterLog
     SoftwareBitmap SoftwareTerrain BitmapExport UnicodeFont
     SDLApplication SDLKeyboard Mouse SoundEffects OfflineGame)
     ov_test(${test} ${test} ov_engine)
