@@ -1,10 +1,14 @@
 #pragma once
+#ifdef _WIN32
 #include <amstream.h>
 #include <cstddef>
 #include <cstdint>
 #include <ddraw.h>
 #include <ddstream.h>
 #include <Windows.h>
+#else
+#include "BinkVideoDecoder.h"
+#endif
 
 namespace NXSys2DApp
 {
@@ -36,6 +40,7 @@ namespace NWindowsVideo
 		inline static CVideoPlayer* sTheObjectPtr = nullptr;
 
 	  private:
+#ifdef _WIN32
 		bool l_CheckAvailability();
 		IDirectDraw* mDirectDraw;
 		IAMMultiMediaStream* mMultiMediaStream;
@@ -47,8 +52,14 @@ namespace NWindowsVideo
 		std::uint8_t mAvailable;
 		std::uint8_t mPlaying;
 		std::byte mPadding[2];
+#else
+		std::unique_ptr<CBinkVideoDecoder> mDecoder;
+		bool mPlaying = false;
+#endif
 	};
 
+#ifdef _WIN32
 	// All members are native COM pointers or fixed-width scalar/RECT fields.
 	static_assert(sizeof(CVideoPlayer) == (sizeof(void*) == 8 ? 72 : 44));
+#endif
 }

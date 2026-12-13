@@ -1,3 +1,4 @@
+#include "platform/Clock.h"
 #include "C2LanguageTools.h"
 #include "C2LifetimeAccess.h"
 #include "C2ObjectLayout.h"
@@ -245,7 +246,7 @@ namespace
 
 				Write(manager, NC2Layout::TitleScreenManagerOffset::PictureBitmap, bitmap);
 				picture.GetBitmap()->CopyIntoBitmap(bitmap, 0, 0);
-				Write<std::uint32_t>(manager, NC2Layout::TitleScreenManagerOffset::PictureStartedAtMilliseconds, timeGetTime());
+				Write<std::uint32_t>(manager, NC2Layout::TitleScreenManagerOffset::PictureStartedAtMilliseconds, NRemaster::Platform::Milliseconds());
 				return;
 			}
 
@@ -371,7 +372,7 @@ namespace
 		bool advance = Read<std::uint8_t>(manager, NC2Layout::TitleScreenManagerOffset::FmvMode) != 0 && (Read<std::uint8_t>(manager, NC2Layout::TitleScreenManagerOffset::FmvActive) == 0 || !NWindowsVideo::CVideoPlayer::sTheObjectPtr->IsPlaying());
 
 		if (!advance && (Read<std::uint8_t>(manager, NC2Layout::TitleScreenManagerOffset::PostPictureSequence) != 0 || Read<std::uint8_t>(manager, NC2Layout::TitleScreenManagerOffset::PrePictureSequence) != 0))
-			advance = timeGetTime() > Read<std::uint32_t>(manager, NC2Layout::TitleScreenManagerOffset::PictureStartedAtMilliseconds) + NC2Runtime::TitleScreenTiming::PictureDurationMillisecondsUnsigned;
+			advance = NRemaster::Platform::Milliseconds() > Read<std::uint32_t>(manager, NC2Layout::TitleScreenManagerOffset::PictureStartedAtMilliseconds) + NC2Runtime::TitleScreenTiming::PictureDurationMillisecondsUnsigned;
 
 		if (advance)
 		{

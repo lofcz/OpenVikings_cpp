@@ -1,4 +1,5 @@
 target_sources(ov_engine PRIVATE
+    src/BinkVideoDecoder.cpp
     src/C2AIAnimalDiplomacy.cpp
     src/C2AIAssistantAccess.cpp
     src/C2AIBuildingAccess.cpp
@@ -27,6 +28,7 @@ target_sources(ov_engine PRIVATE
     src/C2CallbackManager.cpp
     src/C2CampaignStaticDataManager.cpp
     src/C2ChecksumTools.cpp
+    src/C2CleanMapsManager.cpp
     src/C2ControlStartup.cpp
     src/C2DefaultInteraction.cpp
     src/C2DelayedActionManager.cpp
@@ -72,6 +74,7 @@ target_sources(ov_engine PRIVATE
     src/C2GameMapConnectivity.cpp
     src/C2GameMapContinents.cpp
     src/C2GameMapExploration.cpp
+    src/C2GameMapIO.cpp
     src/C2GameMapLoading.cpp
     src/C2GameMapSaving.cpp
     src/C2GameState.cpp
@@ -147,6 +150,7 @@ target_sources(ov_engine PRIVATE
     src/C2OverviewObjectIterators.cpp
     src/C2PlayerCenterPosition.cpp
     src/C2PlayerStatisticAccess.cpp
+    src/C2SavegameIO.cpp
     src/C2SavegameStateAccess.cpp
     src/C2SavegamesManager.cpp
     src/C2ScriptObjectAccess.cpp
@@ -174,17 +178,22 @@ target_sources(ov_engine PRIVATE
     src/CRC16.cpp
     src/CRC32.cpp
     src/CivilizationBuildings.cpp
+    src/FileCompressor.cpp
     src/GameSetupSettings.cpp
     src/GameSetupStartup.cpp
     src/GouraudShader.cpp
     src/GuiBitmapToolElementAccess.cpp
+    src/GuiClockToolElementAccess.cpp
     src/GuiListBoxElementAccess.cpp
     src/GuiTextToolElementAccess.cpp
     src/GuiToolsBase.cpp
     src/HyperLinkTextSystem.cpp
     src/HyperLinkTextSystemLifetime.cpp
     src/InGameGuiBaseAccess.cpp
+    src/InGameGuiConstructionSelectionWindow.cpp
+    src/InGameGuiDiplomacyWindow.cpp
     src/InGameGuiDynamicControls.cpp
+    src/InGameGuiGlobalGameSettingsWindow.cpp
     src/InGameGuiGroupSelectionWindows.cpp
     src/InGameGuiHelpWindow.cpp
     src/InGameGuiHouseGoodTypeElement.cpp
@@ -193,25 +202,34 @@ target_sources(ov_engine PRIVATE
     src/InGameGuiHouseWindow.cpp
     src/InGameGuiHumanActionButtons.cpp
     src/InGameGuiHumanEquipmentWindow.cpp
+    src/InGameGuiHumanJobWindows.cpp
     src/InGameGuiHumanListWindow.cpp
     src/InGameGuiInputAccess.cpp
     src/InGameGuiKeyAssignmentManager.cpp
     src/InGameGuiLandscapeSelectionWindow.cpp
+    src/InGameGuiManager.cpp
+    src/InGameGuiManager_MessageHandlers.cpp
+    src/InGameGuiManager_State.cpp
     src/InGameGuiMessageLifetime.cpp
     src/InGameGuiMessageManagerAccess.cpp
     src/InGameGuiMessageMiniButtonAccess.cpp
     src/InGameGuiMessageText.cpp
     src/InGameGuiMessageWindowAccess.cpp
     src/InGameGuiMissionInfoWindow.cpp
+    src/InGameGuiMissionOnscreenInfoWindow.cpp
     src/InGameGuiMousePointer.cpp
     src/InGameGuiObservationWindow.cpp
+    src/InGameGuiOptionsWindowAccess.cpp
     src/InGameGuiOverviewDisplayAccess.cpp
+    src/InGameGuiOverviewHandler.cpp
     src/InGameGuiOverviewWindowAccess.cpp
     src/InGameGuiSavegameIO.cpp
     src/InGameGuiSelectionAccess.cpp
     src/InGameGuiSelectionWindowAccess.cpp
     src/InGameGuiSimpleSelectionWindows.cpp
     src/InGameGuiSingleVehicleWindow.cpp
+    src/InGameGuiStatisticsWindow.cpp
+    src/InGameGuiStringOutputWindow.cpp
     src/InGameGuiSupportAccess.cpp
     src/InGameGuiTechTreeWindow.cpp
     src/InGameGuiTraderConfigWindow.cpp
@@ -225,11 +243,14 @@ target_sources(ov_engine PRIVATE
     src/MasterControlProgram_DisplayResolution.cpp
     src/MasterControlProgram_GameStartup.cpp
     src/MasterControlProgram_HardwareMouseCursor.cpp
+    src/MasterControlProgram_PS_PreIngameFmv.cpp
+    src/MasterControlProgram_PS_TitleScreen.cpp
     src/MasterPropertyManager.cpp
     src/RemasterAIEconomy.cpp
     src/RemasterChestDiagnostics.cpp
     src/RemasterLog.cpp
     src/RendererFrameProfile.cpp
+    src/SDLVideoPlayer.cpp
     src/SkirmishMenu.cpp
     src/StringInputHandler.cpp
     src/WorldDisplayElementAccess.cpp
