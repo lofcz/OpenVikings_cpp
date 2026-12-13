@@ -10,8 +10,16 @@
 #include <cstdio>
 #include <mutex>
 #include <new>
+#include "platform/Clock.h"
+#ifdef _WIN32
 #include <process.h>
 #include <Windows.h>
+#else
+#include <chrono>
+#include <condition_variable>
+#include <thread>
+#include <system_error>
+#endif
 
 namespace NDMManager
 {
@@ -245,8 +253,22 @@ namespace NDMManager
 		void* manager = nullptr;
 		char* directory = nullptr;
 		std::int32_t mode = 0;
+#ifdef _WIN32
 		HANDLE thread = nullptr;
 		HANDLE wake = nullptr;
+#else
+		std::thread thread;
+		std::condition_variable wake;
+#endif
+		void Notify()
+		{
+#ifdef _WIN32
+			SetEvent(wake);
+#else
+			wake.notify_one();
+#endif
+		}
+
 		std::mutex mutex;
 		MusicCommand commands[128]{ };
 		std::size_t first = 0;
@@ -275,9 +297,9 @@ namespace NDMManager
 
 		if (*message != '\0')
 		{
-			OutputDebugStringA("DMManager reports error: ");
-			OutputDebugStringA(message);
-			OutputDebugStringA("\r\n");
+			NRemaster::Logging::ReportError("DMManager reports error: ");
+			NRemaster::Logging::ReportError(message);
+			NRemaster::Logging::ReportError("\r\n");
 			NRemaster::Logging::Event(NRemaster::Logging::ECategory::Renderer, "music_manager_error", "%s", message);
 		}
 
@@ -308,7 +330,7 @@ namespace NDMManager
 		if (worker->count == 128)
 		{
 			if (!worker->overflowReported)
-				OutputDebugStringA("DMManager: music command queue full; request rejected.\r\n");
+				NRemaster::Logging::ReportError("DMManager: music command queue full; request rejected.\r\n");
 
 			worker->overflowReported = true;
 			return 0;
@@ -326,7 +348,7 @@ namespace NDMManager
 			worker->musicRequested = true;
 		}
 
-		SetEvent(worker->wake);
+		worker->Notify();
 
 		return 1;
 	}
@@ -336,7 +358,8 @@ namespace NDMManager
 		auto* worker = static_cast<RemasterMusicWorker*>(context);
 		void* manager = worker->manager;
 		gOnMusicThread = true;
-		const DWORD started = timeGetTime();
+		const auto started = NRemaster::Platform::Milliseconds();
+#ifdef _WIN32
 		// DirectMusic uses STA. Keep creation, playback,
 		// message dispatch and destruction in one apartment, with no COM handoff.
 		const HRESULT apartment = CoInitialize(nullptr);
@@ -344,10 +367,12 @@ namespace NDMManager
 
 		if (FAILED(apartment))
 			SetErrorMessage(manager, "DMManager: music thread COM initialization failed.");
-
+#else
+		const bool ready = Init(manager, worker->mode, worker->directory) != 0;
+#endif
 		char timing[160];
-		std::snprintf(timing, sizeof(timing), "DMManager: asynchronous initialization %s after %lu ms.\r\n", ready ? "ready" : "failed", static_cast<unsigned long>(timeGetTime() - started));
-		OutputDebugStringA(timing);
+		std::snprintf(timing, sizeof(timing), "DMManager: asynchronous initialization %s after %lu ms.\r\n", ready ? "ready" : "failed", static_cast<unsigned long>(NRemaster::Platform::Milliseconds() - started));
+		NRemaster::Logging::ReportError(timing);
 		ReportMusicError(manager);
 
 		if (ready)
@@ -355,6 +380,7 @@ namespace NDMManager
 
 		for (; ready;)
 		{
+#ifdef _WIN32
 			MSG message;
 
 			while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE))
@@ -369,7 +395,7 @@ namespace NDMManager
 				TranslateMessage(&message);
 				DispatchMessageW(&message);
 			}
-
+#endif
 			MusicCommand command;
 			bool haveCommand = false;
 			{
@@ -413,11 +439,22 @@ namespace NDMManager
 			Update(manager);
 			ReportMusicError(manager);
 
+#ifdef _WIN32
 			if (!haveCommand && MsgWaitForMultipleObjectsEx(1, &worker->wake, 20, QS_ALLINPUT, MWMO_INPUTAVAILABLE) == WAIT_FAILED)
 			{
 				SetErrorMessage(manager, "DMManager: music thread wait failed.");
 				break;
 			}
+#else
+			if (!haveCommand)
+			{
+				std::unique_lock<std::mutex> lock(worker->mutex);
+				worker->wake.wait_for(lock, std::chrono::milliseconds(20), [worker] {
+					return worker->stopping || worker->count || worker->volume.load() != State(worker->manager).volume;
+				});
+			}
+#endif
+
 		}
 
 		{
@@ -429,9 +466,10 @@ namespace NDMManager
 		Exit(manager);
 		ReportMusicError(manager);
 
+#ifdef _WIN32
 		if (SUCCEEDED(apartment))
 			CoUninitialize();
-
+#endif
 		return 0;
 	}
 
@@ -455,6 +493,7 @@ namespace NDMManager
 		worker->mode = mode;
 		worker->volume.store(State(manager).volume);
 		worker->directory = DuplicateString(directory);
+#ifdef _WIN32
 		worker->wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
 
 		if ((directory == nullptr || worker->directory != nullptr) && worker->wake != nullptr)
@@ -470,7 +509,21 @@ namespace NDMManager
 
 		if (worker->wake != nullptr)
 			CloseHandle(worker->wake);
-
+#else
+		if (!directory || worker->directory)
+		{
+			gMusicWorker = worker;
+			try
+			{
+				worker->thread = std::thread(RemasterMusicThread, worker);
+				return 1;
+			}
+			catch (const std::system_error&)
+			{
+				gMusicWorker = nullptr;
+			}
+		}
+#endif
 		NXBasics::Runtime_Free(worker->directory);
 		delete worker;
 		SetErrorMessage(manager, "DMManager: could not start the music thread.");
@@ -492,16 +545,21 @@ namespace NDMManager
 			worker->musicRequested = false;
 			worker->count = 0;
 		}
-		SetEvent(worker->wake);
+		worker->Notify();
 		// Shutdown joins before releasing driver state or its manager.
+#ifdef _WIN32
 		DWORD signaled = 0;
 
 		if (FAILED(CoWaitForMultipleHandles(0, INFINITE, 1, &worker->thread, &signaled)))
 			WaitForSingleObject(worker->thread, INFINITE);
-
+#else
+		worker->thread.join();
+#endif
 		State(manager).volume = worker->volume.load();
+#ifdef _WIN32
 		CloseHandle(worker->thread);
 		CloseHandle(worker->wake);
+#endif
 		NXBasics::Runtime_Free(worker->directory);
 		gMusicWorker = nullptr;
 		delete worker;
@@ -524,7 +582,7 @@ namespace NDMManager
 	}
 
 	// Original deleting destructor: FUN_00403561; native slot at 004F3330.
-#if defined(_WIN64)
+#if defined(_WIN64) || !defined(_WIN32)
 	static void* DeletingDestructor(void* manager, std::uint32_t flags)
 #else
 	static void* __fastcall DeletingDestructor(void* manager, void*, std::uint32_t flags)
@@ -666,7 +724,7 @@ namespace NDMManager
 			return 1;
 		}
 
-		const std::uint32_t now = timeGetTime();
+		const std::uint32_t now = NRemaster::Platform::Milliseconds();
 
 		if (State(manager).initialized == 0 || State(manager).ducking == 0 || NXBasics::Runtime_TimeSigned32(now - State(manager).recoveryTick) < 0)
 			return 1;
@@ -727,7 +785,7 @@ namespace NDMManager
 				accepting = gMusicWorker->accepting && !gMusicWorker->stopping;
 			}
 			// Volume is a latest-value mailbox, so slider changes cannot fill the queue.
-			SetEvent(gMusicWorker->wake);
+			gMusicWorker->Notify();
 			return accepting ? 1 : 0;
 		}
 
@@ -1018,7 +1076,7 @@ namespace NDMManager
 			}
 
 			const std::uint32_t delay = kVolumeRecoveryDelayMs[eventId - 22];
-			const std::uint32_t now = static_cast<std::uint32_t>(::timeGetTime());
+			const std::uint32_t now = static_cast<std::uint32_t>(NRemaster::Platform::Milliseconds());
 
 			State(manager).recoveryTick = now + delay;
 			return 1;
