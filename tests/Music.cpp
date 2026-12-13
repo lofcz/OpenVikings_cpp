@@ -25,21 +25,33 @@ int main(int argc, char** argv)
 		&& NDMManager::HasPendingOrActiveEvent(manager);
 	if (accepted)
 		SDL_Delay(2500);
+	const bool muted = accepted && NDMManager::MainVolume_Set(manager, 0);
+	if (muted)
+		SDL_Delay(750); // Drain samples already queued on the audio thread.
 	NDMManager::Destruct(manager);
 
 	// Inspect actual device output after shutdown, not the queued request.
 	std::ifstream audio(output, std::ios::binary);
 	std::remove(output);
-	if (!accepted || gDirectMusicManager)
+	if (!muted || gDirectMusicManager)
 		return 2;
 	int nonzero = 0;
+	int silentTail = 0;
 	float sample;
 	while (audio.read(reinterpret_cast<char*>(&sample), sizeof(sample)))
 	{
 		if (!std::isfinite(sample))
 			return 3;
 		if (std::abs(sample) > 0.0001f)
+			{
 			++nonzero;
+			silentTail = 0;
+		}
+		else
+			++silentTail;
 	}
-	return nonzero > 512 ? 0 : 4;
+	if (nonzero <= 512)
+		return 4;
+	// At least 100 ms of silence at 44.1 kHz stereo after muting.
+	return silentTail >= 8820 ? 0 : 5;
 }
