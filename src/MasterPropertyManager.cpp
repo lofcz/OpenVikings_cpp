@@ -8,7 +8,6 @@
 #include "MasterPropertyManager.h"
 #include "OriginalStrings.h"
 #include "X2DApplication.h"
-#include "HardwareTerrainRenderer.h"
 #include "XCrtFileAccess.h"
 #include "XFile.h"
 #include "XIniFileReader.h"
@@ -385,7 +384,9 @@ namespace NMasterPropertyManager
 		};
 
 		saveInteger("engine_lod", "engine_lod %d\r\n", NC2E2::CLevelOfDetailManager::sLevelOfDetail);
-		saveInteger("gfx_renderer", "gfx_renderer %d\r\n", NRemaster::Rendering::IsHardwareRendererSelected() ? 1 : 0);
+		// Keep the configured renderer preference when saving from a software-only build.
+		const bool preferHardware = !Property_DoesExists("gfx_renderer") || Property_GetIntegerValue("gfx_renderer") != 0;
+		saveInteger("gfx_renderer", "gfx_renderer %d\r\n", preferHardware ? 1 : 0);
 
 		writeInteger("music_mode %d\r\n", Property_GetIntegerValue("music_mode"));
 
@@ -397,7 +398,7 @@ namespace NMasterPropertyManager
 
 		writeInteger("fx_jingles_off %d\r\n", Property_GetIntegerValue("fx_jingles_off"));
 
-		if (gDirectMusicManager != nullptr)
+		if (OV_HAS_DIRECTMUSIC && gDirectMusicManager != nullptr)
 		{
 			saveInteger("dm_volume", "dm_volume %d\r\n", NDMManager::MainVolume_Get(gDirectMusicManager));
 		}

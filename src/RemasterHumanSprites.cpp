@@ -1,4 +1,5 @@
 #include "RemasterHumanSprites.h"
+#include "RemasterLog.h"
 #include "C2EngineDisplayAccess.h"
 #include "C2EngineMoveableDrawing.h"
 #include "C2E2StaticDataHumanMisc.h"
@@ -26,7 +27,12 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include "platform/NativePath.h"
+#include <SDL3/SDL_filesystem.h>
+#endif
 
 namespace NRemaster::HumanSprites
 {
@@ -320,6 +326,7 @@ namespace NRemaster::HumanSprites
 
 		try
 		{
+#ifdef _WIN32
 			std::array<wchar_t, 32768> module{ };
 			const auto length = ::GetModuleFileNameW(nullptr, module.data(), static_cast<DWORD>(module.size()));
 
@@ -327,10 +334,13 @@ namespace NRemaster::HumanSprites
 				return;
 
 			if (Load(std::filesystem::path(L"assets/remaster/remaster.lib")))
-			{
-
 				return;
-			}
+#else
+			if (const auto* base = SDL_GetBasePath(); base && Load(NXBasics::NativePath(std::string(base) + "remaster.lib")))
+				return;
+			if (Load(NXBasics::NativePath("assets/remaster/remaster.lib")))
+				return;
+#endif
 		}
 		catch (const std::exception&)
 		{
@@ -338,7 +348,7 @@ namespace NRemaster::HumanSprites
 			gEnabled = enabled;
 		}
 
-		::OutputDebugStringA("OpenVikings: optional remaster sprite pack unavailable or invalid; using original graphics.\n");
+		Logging::ReportError("OpenVikings: optional remaster sprite pack unavailable or invalid; using original graphics.\n");
 	}
 
 	void Shutdown()

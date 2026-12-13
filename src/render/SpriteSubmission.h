@@ -92,4 +92,23 @@ namespace NRemaster::Rendering
 		else
 			return nullptr;
 	}
+	class CHardwareGuiFrame
+	{
+	  public:
+		explicit CHardwareGuiFrame(NXBasics::CBitmap* bitmap);
+		~CHardwareGuiFrame();
+		CHardwareGuiFrame(const CHardwareGuiFrame&) = delete;
+		CHardwareGuiFrame& operator=(const CHardwareGuiFrame&) = delete;
+
+	  private:
+		bool mOwnsFrame = false;
+	};
+
+	[[nodiscard]] inline auto BeginGuiFrame(NXBasics::CBitmap* bitmap)
+	{
+		if constexpr (HasHardwareSprites)
+			return CHardwareGuiFrame(bitmap);
+		else
+			return nullptr;
+	}
 }

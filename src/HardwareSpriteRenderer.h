@@ -50,16 +50,4 @@ namespace NRemaster::Rendering
 		std::unique_ptr<SState> mState;
 		bool SubmitDarken(NXBasics::CBitmap* bitmap, const NXBasics::SRectangle& rectangle, std::uint8_t red, std::uint8_t green, std::uint8_t blue);
 	};
-
-	class CHardwareGuiFrame
-	{
-	  public:
-		explicit CHardwareGuiFrame(NXBasics::CBitmap* bitmap);
-		~CHardwareGuiFrame();
-		CHardwareGuiFrame(const CHardwareGuiFrame&) = delete;
-		CHardwareGuiFrame& operator=(const CHardwareGuiFrame&) = delete;
-
-	  private:
-		bool mOwnsFrame = false;
-	};
 }
