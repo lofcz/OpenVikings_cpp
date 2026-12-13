@@ -1,4 +1,5 @@
 #include "X2DApplication.h"
+#include "XCrtFileAccess.h"
 #include "XMMouseManager.h"
 #include "XSystemManager.h"
 
@@ -24,6 +25,9 @@ int main()
 	using NXSysKeyManager::CKeyManager;
 	using NXSysMouseManager::CMouseManager;
 	Check(SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER, "dummy", SDL_HINT_OVERRIDE));
+	const NXBasics::RuntimeNewHandler hostHandler = [](std::size_t) { return 0; };
+	const auto previousHandler = NXBasics::Runtime_SetNewHandler(hostHandler);
+	const auto previousMode = NXBasics::Runtime_SetNewHandlerMode(0);
 	{
 		SApplicationControl control;
 		control.fullscreenToggledCallback = []
@@ -31,6 +35,7 @@ int main()
 			++toggles;
 		};
 		CApplication app(control);
+		Check(NXBasics::Runtime_SetNewHandlerMode(1) == 1);
 		Check(app.StartUp());
 		auto* window = app.GetWindowHandle();
 		Check(!app.StartUp() && app.GetWindowHandle() == window);
@@ -100,4 +105,11 @@ int main()
 	Check(!CApplication::sTheObjectPtr && !NXBasics::CXBSystemManager::sTheObjectPtr);
 	Check(!CKeyManager::sTheObjectPtr && !CMouseManager::sTheObjectPtr);
 	Check(SDL_WasInit(SDL_INIT_VIDEO) == 0);
+	Check(NXBasics::Runtime_SetNewHandlerMode(1) == 0);
+	Check(NXBasics::Runtime_SetNewHandler(hostHandler) == hostHandler);
+	{
+		NXBasics::CXBSystemManager system;
+	}
+	Check(NXBasics::Runtime_SetNewHandlerMode(previousMode) == 1);
+	Check(NXBasics::Runtime_SetNewHandler(previousHandler) == hostHandler);
 }
