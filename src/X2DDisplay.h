@@ -163,6 +163,4 @@ namespace NXSys2DApp
 		std::int32_t mHudWidth = 0;
 		std::int32_t mHudHeight = 0;
 	};
-
-	// Only the dedicated GUI plane uses its high byte as inverse coverage.
 }

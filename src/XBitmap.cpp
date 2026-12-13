@@ -1,3 +1,4 @@
+#include "render/FrameRenderer.h"
 #include "render/SpriteSubmission.h"
 #include "XFont.h"
 #include "OriginalStrings.h"
@@ -25,6 +26,19 @@
 
 namespace NXBasics
 {
+	void CBitmap::BlitToFrame(std::uint32_t* output, int width, int height, int x, int y) const
+	{
+		NRemaster::Rendering::PrepareCpuAccess(this, __FUNCTION__);
+		const std::uint32_t* table = nullptr;
+		if (mBytesPerPixel == 1)
+			table = GetTrueColorTablePtr();
+		else if (mBytesPerPixel == 2)
+			table = NXBasics::g16BitPixelConverter->GetTrueColorConvertTablePtr();
+
+		NRemaster::Rendering::BlitBitmap(output, width, height, x, y, mRawMemory,
+			mRectangle.width, mRectangle.height, mRowPixelCount, mBytesPerPixel, table);
+	}
+
 	template <typename T>
 
 	T* BitmapPixelAddress(T* pixels, std::uint32_t index)

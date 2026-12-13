@@ -136,6 +136,9 @@ namespace NXBasics
 		void Tool_Darken(SRectangle rectangle);
 		void Tool_Darken(SRectangle rectangle, std::uint8_t redMask, std::uint8_t greenMask, std::uint8_t blueMask);
 
+		// Copy a clipped region to the display's persistent XRGB software buffer.
+		void BlitToFrame(std::uint32_t* output, int width, int height, int x, int y) const;
+
 		const SRectangle& GetRectangle() const noexcept
 		{
 

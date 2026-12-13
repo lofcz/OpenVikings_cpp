@@ -6,6 +6,7 @@ target_sources(ov_engine PRIVATE
     src/C2AIConstruction.cpp
     src/C2AIGlobalGoods.cpp
     src/C2AIGuideAccess.cpp
+    src/C2AIHighLevelAccess.cpp
     src/C2AIHumanRequests.cpp
     src/C2AIManagerAccess.cpp
     src/C2AIMilitaryAccess.cpp
@@ -18,6 +19,7 @@ target_sources(ov_engine PRIVATE
     src/C2AISinglePlayerAccess.cpp
     src/C2AISoldierAccess.cpp
     src/C2AITaskAccess.cpp
+    src/C2AIVillageAccess.cpp
     src/C2AnimalAccess.cpp
     src/C2AnimalIterator.cpp
     src/C2AnimalMilitaryTasks.cpp
@@ -56,8 +58,10 @@ target_sources(ov_engine PRIVATE
     src/C2EngineParticleDrawing.cpp
     src/C2EngineParticleSimulation.cpp
     src/C2EngineSelectionAccess.cpp
+    src/C2EngineWeatherDrawing.cpp
     src/C2GameChecksum.cpp
     src/C2GameControlStartup.cpp
+    src/C2GameEngineStartup.cpp
     src/C2GameMapAccess.cpp
     src/C2GameMapConnectivity.cpp
     src/C2GameMapContinents.cpp
@@ -128,6 +132,7 @@ target_sources(ov_engine PRIVATE
     src/C2MilitaryLandscapeTargets.cpp
     src/C2MilitarySectorTargets.cpp
     src/C2MilitaryTargetSearch.cpp
+    src/C2MissionExecution.cpp
     src/C2MissionOnscreenInfoAccess.cpp
     src/C2MissionScriptData.cpp
     src/C2MissionStartObjects.cpp
@@ -166,17 +171,24 @@ target_sources(ov_engine PRIVATE
     src/GameSetupStartup.cpp
     src/GouraudShader.cpp
     src/GuiBitmapToolElementAccess.cpp
+    src/GuiToolsBase.cpp
+    src/GuiListBoxElementAccess.cpp
     src/GuiTextToolElementAccess.cpp
+    src/HyperLinkTextSystem.cpp
     src/HyperLinkTextSystemLifetime.cpp
     src/InGameGuiBaseAccess.cpp
     src/InGameGuiDynamicControls.cpp
+    src/InGameGuiGroupSelectionWindows.cpp
     src/InGameGuiHelpWindow.cpp
     src/InGameGuiHouseGoodTypeElement.cpp
     src/InGameGuiHouseInhabitantsElement.cpp
     src/InGameGuiHouseRemoveWindow.cpp
+    src/InGameGuiHouseWindow.cpp
+    src/InGameGuiHumanActionButtons.cpp
     src/InGameGuiHumanEquipmentWindow.cpp
     src/InGameGuiHumanListWindow.cpp
     src/InGameGuiInputAccess.cpp
+    src/InGameGuiKeyAssignmentManager.cpp
     src/InGameGuiLandscapeSelectionWindow.cpp
     src/InGameGuiMessageLifetime.cpp
     src/InGameGuiMessageManagerAccess.cpp
@@ -184,20 +196,36 @@ target_sources(ov_engine PRIVATE
     src/InGameGuiMessageText.cpp
     src/InGameGuiMessageWindowAccess.cpp
     src/InGameGuiMissionInfoWindow.cpp
+    src/InGameGuiMousePointer.cpp
     src/InGameGuiObservationWindow.cpp
+    src/InGameGuiOverviewDisplayAccess.cpp
     src/InGameGuiSelectionAccess.cpp
+    src/InGameGuiSelectionWindowAccess.cpp
+    src/InGameGuiSimpleSelectionWindows.cpp
+    src/InGameGuiSingleVehicleWindow.cpp
     src/InGameGuiSupportAccess.cpp
     src/InGameGuiTechTreeWindow.cpp
+    src/InGameGuiTraderConfigWindow.cpp
     src/InGameGuiVehicleInhabitantsElements.cpp
     src/InGameGuiWallRoadWindows.cpp
     src/MainMenuGuiManager_Lists.cpp
     src/MainMenuGuiManager_WorldDisplay.cpp
+    src/MainMenuGuiMousePointer.cpp
+    src/MasterControlProgram_GameStartup.cpp
+    src/MasterControlProgram_HardwareMouseCursor.cpp
+    src/RemasterAIEconomy.cpp
     src/RemasterChestDiagnostics.cpp
+    src/RendererFrameProfile.cpp
+    src/SkirmishMenu.cpp
     src/StringInputHandler.cpp
     src/XBTokenList.cpp
     src/XBasicTypes.cpp
+    src/XBitmap.cpp
     src/XBitmapFileBMP.cpp
     src/XBobManager.cpp
+    src/XBobRendering.cpp
+    src/XBobRenderingEffects.cpp
+    src/XDiagnostics.cpp
     src/XFile.cpp
     src/XFont.cpp
     src/XFontMetrics.cpp
@@ -207,6 +235,7 @@ target_sources(ov_engine PRIVATE
     src/XGuiWindowAccess.cpp
     src/XIniFileReader.cpp
     src/XList.cpp
+    src/XMKeyManager.cpp
     src/XMemory.cpp
     src/XPack.cpp
     src/XPalette.cpp
@@ -215,16 +244,12 @@ target_sources(ov_engine PRIVATE
     src/XPixelFormatConverter.cpp
     src/XRandom.cpp
     src/XRemapTable.cpp
+    src/XRuntime.cpp
+    src/XRuntimePosix.cpp
     src/XStorable.cpp
     src/XStorableIO.cpp
     src/XStringArray.cpp
     src/XSystemManager.cpp
-    src/XRuntime.cpp
     src/XTextEncoding.cpp
-    src/XRuntimePosix.cpp
-    src/XDiagnostics.cpp
-    src/XBitmap.cpp
-    src/XBobRendering.cpp
-    src/XBobRenderingEffects.cpp
     src/render/SoftwareHud.cpp
 )

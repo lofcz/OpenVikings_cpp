@@ -1324,15 +1324,7 @@ namespace NXSys2DApp
 
 		ResolveHardwareFrame();
 		mHardwareFrame = false;
-		NRemaster::Rendering::FlushHardwareSprites(bitmap, __FUNCTION__);
-		const std::uint32_t* table = nullptr;
-		if (bitmap->mBytesPerPixel == 1)
-			table = bitmap->GetTrueColorTablePtr();
-		else if (bitmap->mBytesPerPixel == 2)
-			table = NXBasics::g16BitPixelConverter->GetTrueColorConvertTablePtr();
-
-		NRemaster::Rendering::BlitBitmap(mPixels, mWidth, mHeight, x, y, bitmap->mRawMemory,
-			bitmap->mRectangle.width, bitmap->mRectangle.height, bitmap->mRowPixelCount, bitmap->mBytesPerPixel, table);
+		bitmap->BlitToFrame(mPixels, mWidth, mHeight, x, y);
 	}
 
 	// Legacy MPEG decoding is isolated from window presentation and monitor modes.

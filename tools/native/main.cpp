@@ -1,5 +1,8 @@
 #include "platform/SDLDesktop.h"
 #include <SDL3/SDL_main.h>
+#ifdef OV_ENGINE_ASSETS
+#include "ArchiveImage.h"
+#endif
 
 #include <charconv>
 #include <cstdio>
@@ -39,6 +42,9 @@ namespace
 	int Usage(const char* executable)
 	{
 		std::fprintf(stderr, "Usage: %s <image.bmp> [--frames N]\n", executable);
+#ifdef OV_ENGINE_ASSETS
+		std::fprintf(stderr, "       %s --archive <dataNNNN.lib> [entry.bmp|entry.pcx] [--frames N]\n", executable);
+#endif
 		return 2;
 	}
 }
@@ -46,6 +52,7 @@ namespace
 int main(int argc, char** argv)
 {
 	const char* path = nullptr;
+	const char* archive = nullptr;
 	int limit = -1;
 	for (int i = 1; i < argc; ++i)
 	{
@@ -60,20 +67,38 @@ int main(int argc, char** argv)
 			if (result.ec != std::errc{} || result.ptr != end || limit <= 0)
 				return Usage(argv[0]);
 		}
+#ifdef OV_ENGINE_ASSETS
+		else if (arg == "--archive" && !archive && i + 1 < argc)
+			archive = argv[++i];
+#endif
 		else if (!path && arg.substr(0, 2) != "--")
 			path = argv[i];
 		else
 			return Usage(argv[0]);
 	}
-	if (!path)
+	if (!path && !archive)
 		return Usage(argv[0]);
 
 	using Surface = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>;
-	Surface source(SDL_LoadBMP(path), SDL_DestroySurface);
+	Surface source(nullptr, SDL_DestroySurface);
+#ifdef OV_ENGINE_ASSETS
+	ArchiveImage image;
+	if (archive)
+	{
+		if (!image.Load(archive, path))
+		{
+			std::fprintf(stderr, "Cannot load game image from %s\n", archive);
+			return 1;
+		}
+		source.reset(SDL_CreateSurfaceFrom(image.width, image.height, SDL_PIXELFORMAT_XRGB8888, image.pixels.data(), image.width * 4));
+	}
+	else
+#endif
+		source.reset(SDL_LoadBMP(path));
 	Surface bitmap(source ? SDL_ConvertSurface(source.get(), SDL_PIXELFORMAT_XRGB8888) : nullptr, SDL_DestroySurface);
 	if (!bitmap)
 	{
-		std::fprintf(stderr, "%s: %s\n", path, SDL_GetError());
+		std::fprintf(stderr, "%s: %s\n", path ? path : archive, SDL_GetError());
 		return 1;
 	}
 	source.reset();
