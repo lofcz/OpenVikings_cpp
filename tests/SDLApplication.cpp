@@ -7,6 +7,7 @@
 namespace
 {
 	int toggles = 0;
+
 	void Check(bool condition)
 	{
 		if (!condition)
@@ -25,9 +26,28 @@ int main()
 	Check(SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER, "dummy", SDL_HINT_OVERRIDE));
 	{
 		SApplicationControl control;
-		control.fullscreenToggledCallback = [] { ++toggles; };
+		control.fullscreenToggledCallback = []
+		{
+			++toggles;
+		};
 		CApplication app(control);
 		Check(app.StartUp());
+		auto* window = app.GetWindowHandle();
+		Check(!app.StartUp() && app.GetWindowHandle() == window);
+		const auto& modes = app.GetDisplayModeData();
+		Check(modes.desktopWidth && modes.desktopHeight && modes.fullscreenDisplayModeCount);
+		for (std::uint32_t i = 0; i < modes.fullscreenDisplayModeCount; ++i)
+		{
+			const auto& mode = modes.fullscreenDisplayModes[i];
+			Check(mode.depth == 32 && app.CanDisplayModeBeActivated(true, mode.width, mode.height, mode.depth));
+			if (i > 0)
+			{
+				const auto& previous = modes.fullscreenDisplayModes[i - 1];
+				const auto area = mode.width * mode.height;
+				const auto previousArea = previous.width * previous.height;
+				Check(area > previousArea || (area == previousArea && mode.width > previous.width));
+			}
+		}
 		Check(app.GetWindowHandle() && app.GetDisplay() && CKeyManager::sTheObjectPtr && CMouseManager::sTheObjectPtr);
 		Check(app.GetDisplayWidth() == 800 && app.GetDisplayHeight() == 600);
 		Check(app.SetDisplayMode(1024, 768, 32, false));
@@ -35,19 +55,19 @@ int main()
 		app.UpdateDisplay();
 		Check(app.DoMessages());
 
-		SDL_Event event{};
+		SDL_Event event{ };
 		event.type = SDL_EVENT_KEY_DOWN;
 		event.key.key = SDLK_F11;
 		Check(SDL_PushEvent(&event));
 		event.key.key = SDLK_LEFT;
 		Check(SDL_PushEvent(&event));
 		Check(app.DoMessages());
-		NXSysKeyManager::SKeyMessage message{};
+		NXSysKeyManager::SKeyMessage message{ };
 		Check(CKeyManager::sTheObjectPtr->GetKey(message) && message.keyCode == 37);
 		Check(app.IsFullscreen() && toggles == 1);
 		Check(app.ToggleFullscreen() && !app.IsFullscreen() && toggles == 2);
 
-		event = {};
+		event = { };
 		event.type = SDL_EVENT_KEY_DOWN;
 		event.key.key = SDLK_SPACE;
 		Check(SDL_PushEvent(&event));
@@ -61,7 +81,7 @@ int main()
 		Check(SDL_PushEvent(&event));
 		Check(app.DoMessages() && app.IsApplicationActive() && app.IsWindowActive());
 
-		event = {};
+		event = { };
 		event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
 		event.button.button = SDL_BUTTON_LEFT;
 		Check(SDL_PushEvent(&event));

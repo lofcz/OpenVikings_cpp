@@ -1,8 +1,7 @@
 #include "X2DApplication.h"
 #include "X2DDisplay.h"
-#include "XCrtFileAccess.h"
+#include "XDiagnostics.h"
 #include "XMKeyManager.h"
-#include "XMMessageDialogs.h"
 #include "XMMouseManager.h"
 #include "XSystemManager.h"
 
@@ -10,109 +9,47 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
-#include <cstring>
+#include <iterator>
 #include <new>
-#ifdef _WIN32
-#include <Windows.h>
-#pragma comment(lib, "Ole32.lib")
-#else
-#include "XDiagnostics.h"
-#endif
 
 namespace NXSys2DApp
 {
 	// Original function: FUN_00478f4e.
 	std::uint32_t CApplication::GetDesktopDepth() const
 	{
-
 		return mDisplayModeData.desktopDepth;
 	}
 
 	// Original function: FUN_00479052.
 	void CApplication::BitmapToScreen(NXBasics::CBitmap* bitmap, std::int32_t x, std::int32_t y)
 	{
-		if (mWindow != nullptr)
-		{
-			if (auto* display = mWindow->GetDisplay())
-				display->BitmapToScreen(bitmap, x, y);
-		}
-	}
-
-	// Original function: FUN_00479076
-	SApplicationControl::SApplicationControl()
-	{
-#ifdef _WIN32
-		static_assert(offsetof(SApplicationControl, screenWidth) == (sizeof(void*) == 8 ? 0x20 : 0x14));
-		static_assert(offsetof(SApplicationControl, fullscreenToggle) == (sizeof(void*) == 8 ? 0x44 : 0x38));
-		static_assert(offsetof(SApplicationControl, fullscreenToggledCallback) == (sizeof(void*) == 8 ? 0x48 : 0x3C));
-		static_assert(offsetof(SApplicationControl, windowMessageCallback) == (sizeof(void*) == 8 ? 0x58 : 0x44));
-#endif
-		std::memset(this, 0, sizeof(*this));
-
-		screenWidth = 800;
-		screenHeight = 600;
-		screenDepth = 32;
-
-		minimumScreenWidth = 640;
-		minimumScreenHeight = 400;
-		minimumScreenDepth = 32;
-
-		maximumScreenWidth = 1600;
-		maximumScreenHeight = 1200;
-		maximumScreenDepth = 32;
-
-		fullscreenToggle = true;
+		if (auto* display = GetDisplay())
+			display->BitmapToScreen(bitmap, x, y);
 	}
 
 	// Original function: FUN_004790cd
-	CApplication::CApplication(const SApplicationControl& applicationControl) : SApplicationControl(applicationControl),
-	                                                                            mOwnsSystemManager(false),
-	                                                                            mPadding49{ },
-	                                                                            mWindow(nullptr),
-#ifdef _WIN32
-	                                                                            mMouseWheelMessage(0),
-	                                                                            mDirectXVersion(0),
-	                                                                            mDirectXPlatform(0),
-#else
-	                                                                            mVideoInitialized(SDL_InitSubSystem(SDL_INIT_VIDEO)),
-#endif
-	                                                                            mDisplayModeData{ }
+	CApplication::CApplication(const SApplicationControl& applicationControl) : SApplicationControl(applicationControl)
 	{
-#ifdef _WIN32
-		static_assert(offsetof(CApplication, mWindow) == (sizeof(void*) == 8 ? 0x68 : 0x4C));
-		static_assert(offsetof(CApplication, mMouseWheelMessage) == (sizeof(void*) == 8 ? 0x70 : 0x50));
-		static_assert(offsetof(CApplication, mDisplayModeData) == (sizeof(void*) == 8 ? 0x7C : 0x5C));
-#endif
 		sTheObjectPtr = this;
-
-		if (NXBasics::CXBSystemManager::sTheObjectPtr == nullptr)
+		if (!NXBasics::CXBSystemManager::sTheObjectPtr)
 		{
-			new (std::nothrow) NXBasics::CXBSystemManager();
+			if (!new (std::nothrow) NXBasics::CXBSystemManager())
+				return;
 			mOwnsSystemManager = true;
 		}
 
-#ifdef _WIN32
-		NXBasics::CXBSystemManager::sFatalErrorFunctionPtr = reinterpret_cast<void*>(&NXSysMisc::XWS_AbortBox);
-		NXBasics::CXBSystemManager::sWarningErrorFunctionPtr = reinterpret_cast<void*>(&NXSysMisc::XWS_WarningBox);
-		NXBasics::CXBSystemManager::sAssertFunctionPtr = reinterpret_cast<void*>(&NXSysMisc::XWS_AssertBox);
-
-		mMouseWheelMessage = RegisterWindowMessageA("MSWHEEL_ROLLMSG");
-#else
-		if (!mVideoInitialized)
+		mPlatformReady = InitializePlatform();
+		if (!mPlatformReady)
 			return;
-#endif
 
-		l_GetDesktopDisplayMode();
+		auto desktop = QueryDesktopMode();
+		if (!desktop.width || !desktop.height)
+			desktop = { 1024, 768, 32 };
+		mDisplayModeData.desktopWidth = desktop.width;
+		mDisplayModeData.desktopHeight = desktop.height;
+		mDisplayModeData.desktopDepth = desktop.depth;
 		l_GetFullscreenDisplayModes();
 	}
-
-#ifdef _WIN32
-	HINSTANCE CApplication::GetInstance() const
-	{
-
-		return instance;
-	}
-#endif
 
 	// Original function: FUN_00478c02
 	bool CApplication::SetDisplayMode(std::int32_t width, std::int32_t height, std::uint32_t depth, bool skipDisplayModeValidation)
@@ -124,32 +61,16 @@ namespace NXSys2DApp
 			return false;
 		}
 
-		if (!skipDisplayModeValidation)
+		if (!skipDisplayModeValidation && !CanDisplayModeBeActivated(IsFullscreen(), width, height, depth))
 		{
-			const bool targetFullscreen = IsFullscreen();
-
-			if (!CanDisplayModeBeActivated(targetFullscreen, static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height), depth))
-			{
-#ifdef _WIN32
-				NXSysMisc::XWS_WarningBoxV("NXSys2DApp::CApplication::SetDisplayMode\n\n display mode not available (%d*%d-%d)", width, height, depth);
-#else
-				NXBasics::ReportWarning("Display mode unavailable (%d*%d-%u)", width, height, depth);
-#endif
-				return false;
-			}
+			NXBasics::ReportWarning("Display mode unavailable (%d*%d-%u)", width, height, depth);
+			return false;
 		}
 
 		if (!display->SetDisplayMode(width, height, static_cast<std::int32_t>(depth)))
 		{
-#ifdef _WIN32
-			NXSysMisc::XWS_WarningBoxV("NXSys2DApp::CApplication::SetDisplayMode\n\n could not set display mode (%d*%d-%d)", width, height, depth);
-			PostMessageA(mWindow->GetWindowHandle(), WM_CLOSE, 0, 0);
-#else
 			NXBasics::ReportWarning("Could not set display mode (%d*%d-%u)", width, height, depth);
-			SDL_Event quit{};
-			quit.type = SDL_EVENT_QUIT;
-			SDL_PushEvent(&quit);
-#endif
+			RequestClose();
 			return false;
 		}
 
@@ -162,75 +83,42 @@ namespace NXSys2DApp
 	// Original function: FUN_00478c98
 	bool CApplication::ToggleFullscreen()
 	{
-		if (mWindow == nullptr)
-		{
+		auto* display = GetDisplay();
+		if (!display || !CanDisplayModeBeActivated(!display->IsFullscreen(), display->GetWidth(), display->GetHeight(), display->GetDepth()))
 			return false;
-		}
 
-		const std::uint32_t depth = static_cast<std::uint32_t>(GetDisplayDepth());
-		const std::uint32_t height = static_cast<std::uint32_t>(GetDisplayHeight());
-		const std::uint32_t width = static_cast<std::uint32_t>(GetDisplayWidth());
-		const bool targetFullscreen = !IsFullscreen();
-
-		if (!CanDisplayModeBeActivated(targetFullscreen, width, height, depth))
-		{
-			return false;
-		}
-
-#ifdef _WIN32
-		mWindow->ToggleFullscreen();
-		return true;
-#else
-		return GetDisplay()->ToggleFullscreen();
-#endif
+		return display->ToggleFullscreen();
 	}
 
 	// Original function: FUN_00478ce0
-	void CApplication::FlipToGDISurface()
+	void CApplication::ReleaseCursorForDialog()
 	{
 		if (mWindow != nullptr)
 		{
-			mWindow->FlipToGDISurface();
+			mWindow->ReleaseCursorForDialog();
 		}
 	}
 
 	// Original function: FUN_00478ced
 	TWindowHandle CApplication::GetWindowHandle() const
 	{
-		if (mWindow == nullptr)
-		{
-			return nullptr;
-		}
-
-		return mWindow->GetWindowHandle();
+		return mWindow ? mWindow->GetWindowHandle() : nullptr;
 	}
 
 	// Original function: FUN_00478cfa
 	bool CApplication::IsWindowActive() const
 	{
-		if (mWindow == nullptr)
-		{
-			return false;
-		}
-
-		return mWindow->IsWindowActive();
+		return mWindow && mWindow->IsWindowActive();
 	}
 
 	// Original function: FUN_00478d08
 	bool CApplication::IsApplicationActive() const
 	{
-		if (mWindow == nullptr)
-		{
-			return false;
-		}
-
-		return mWindow->IsApplicationActive();
+		return mWindow && mWindow->IsApplicationActive();
 	}
 
-	// Remaster accessors use the backend interface rather than DirectDraw offsets.
 	CDisplay* CApplication::GetDisplay() const
 	{
-
 		return mWindow != nullptr ? mWindow->GetDisplay() : nullptr;
 	}
 
@@ -276,87 +164,37 @@ namespace NXSys2DApp
 		return display != nullptr ? display->GetWindowOffsetY() : 0;
 	}
 
-	// Original function: FUN_00478d8a
-	void CApplication::l_GetDesktopDisplayMode()
+	void CApplication::AddDisplayMode(std::uint32_t width, std::uint32_t height)
 	{
-#ifdef _WIN32
-		HDC deviceContext = GetDC(nullptr);
-
-		if (deviceContext != nullptr)
-		{
-			mDisplayModeData.desktopWidth = static_cast<std::uint32_t>(GetDeviceCaps(deviceContext, HORZRES));
-			mDisplayModeData.desktopHeight = static_cast<std::uint32_t>(GetDeviceCaps(deviceContext, VERTRES));
-			mDisplayModeData.desktopDepth = static_cast<std::uint32_t>(GetDeviceCaps(deviceContext, BITSPIXEL));
-
-			ReleaseDC(nullptr, deviceContext);
-
+		if (!CDisplay::IsSupportedMode(width, height, 32))
 			return;
-		}
-
-#else
-		if (const auto* mode = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay()))
-		{
-			mDisplayModeData.desktopWidth = mode->w;
-			mDisplayModeData.desktopHeight = mode->h;
-			mDisplayModeData.desktopDepth = 32;
+		if (width < static_cast<std::uint32_t>(minimumScreenWidth) || width > static_cast<std::uint32_t>(maximumScreenWidth) ||
+		    height < static_cast<std::uint32_t>(minimumScreenHeight) || height > static_cast<std::uint32_t>(maximumScreenHeight))
 			return;
-		}
-#endif
-		mDisplayModeData.desktopWidth = 1024;
-		mDisplayModeData.desktopHeight = 768;
-		mDisplayModeData.desktopDepth = 32;
+
+		auto& count = mDisplayModeData.fullscreenDisplayModeCount;
+		auto& modes = mDisplayModeData.fullscreenDisplayModes;
+		for (std::uint32_t index = 0; index < count; ++index)
+			if (modes[index].width == width && modes[index].height == height)
+				return;
+		if (count < std::size(modes))
+			modes[count++] = { width, height, 32 };
 	}
 
-	// Remaster: these are internal render sizes, independent of monitor modes.
 	void CApplication::l_GetFullscreenDisplayModes()
 	{
 		mDisplayModeData.fullscreenDisplayModeCount = 0;
-		const auto add = [this](std::uint32_t width, std::uint32_t height)
-		{
-			if (!CDisplay::IsSupportedMode(width, height, 32))
-				return;
+		AddDisplayMode(screenWidth, screenHeight);
+		AddDisplayMode(mDisplayModeData.desktopWidth, mDisplayModeData.desktopHeight);
 
-			if (width < static_cast<std::uint32_t>(minimumScreenWidth) || height < static_cast<std::uint32_t>(minimumScreenHeight) || width > static_cast<std::uint32_t>(maximumScreenWidth) || height > static_cast<std::uint32_t>(maximumScreenHeight))
-				return;
-
-			for (std::uint32_t index = 0; index < mDisplayModeData.fullscreenDisplayModeCount; ++index)
-			{
-				const auto& mode = mDisplayModeData.fullscreenDisplayModes[index];
-
-				if (mode.width == width && mode.height == height)
-				{
-
-					return;
-				}
-			}
-
-			if (mDisplayModeData.fullscreenDisplayModeCount < 80)
-				mDisplayModeData.fullscreenDisplayModes[mDisplayModeData.fullscreenDisplayModeCount++] = { width, height, 32 };
-		};
-		add(screenWidth, screenHeight);
-		add(mDisplayModeData.desktopWidth, mDisplayModeData.desktopHeight);
-		// Preserve usable game sizes even when a modern monitor does not advertise them.
+		// Internal render sizes remain usable even when the monitor omits them.
 
 		for (const auto& mode : { SDisplayMode{ 640, 480, 0 }, SDisplayMode{ 800, 600, 0 }, SDisplayMode{ 1024, 768, 0 }, SDisplayMode{ 1280, 720, 0 }, SDisplayMode{ 1280, 1024, 0 }, SDisplayMode{ 1600, 900, 0 }, SDisplayMode{ 1600, 1200, 0 } })
 		{
-			add(mode.width, mode.height);
+			AddDisplayMode(mode.width, mode.height);
 		}
 
-#ifdef _WIN32
-		DEVMODEW mode{ };
-		mode.dmSize = sizeof(mode);
-
-		for (DWORD index = 0; EnumDisplaySettingsW(nullptr, index, &mode); ++index)
-		{
-			add(mode.dmPelsWidth, mode.dmPelsHeight);
-		}
-#else
-		int count = 0;
-		auto** modes = SDL_GetFullscreenDisplayModes(SDL_GetPrimaryDisplay(), &count);
-		for (int index = 0; index < count; ++index)
-			add(modes[index]->w, modes[index]->h);
-		SDL_free(modes);
-#endif
+		CollectDisplayModes();
 
 		const auto bySize = [](const SDisplayMode& left, const SDisplayMode& right)
 		{
@@ -376,15 +214,14 @@ namespace NXSys2DApp
 
 	bool CApplication::CheckFullscreenDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t depth) const
 	{
-
 		return CDisplay::IsSupportedMode(width, height, depth);
 	}
 
 	bool CApplication::CanDisplayModeBeActivated(bool targetFullscreen, std::uint32_t width, std::uint32_t height, std::uint32_t depth) const
 	{
+		// Borderless fullscreen and windowed presentation accept the same render sizes.
 		(void)targetFullscreen;
-
-		return CDisplay::IsSupportedMode(width, height, depth);
+		return CheckFullscreenDisplayMode(width, height, depth);
 	}
 
 	// Original function: FUN_00479169
@@ -392,13 +229,8 @@ namespace NXSys2DApp
 	{
 		ShutDown();
 
-#ifdef _WIN32
-		NXBasics::CXBSystemManager::sWarningErrorFunctionPtr = nullptr;
-		NXBasics::CXBSystemManager::sFatalErrorFunctionPtr = nullptr;
-#else
-		if (mVideoInitialized)
-			SDL_QuitSubSystem(SDL_INIT_VIDEO);
-#endif
+		if (mPlatformReady)
+			ShutdownPlatform();
 
 		if (mOwnsSystemManager && NXBasics::CXBSystemManager::sTheObjectPtr != nullptr)
 		{
@@ -411,14 +243,11 @@ namespace NXSys2DApp
 	// Original function: FUN_004791a6
 	bool CApplication::StartUp()
 	{
-#ifdef _WIN32
-		mWindow = new (std::nothrow) CWindow(instance, showCommand, screenWidth, screenHeight, screenDepth, fullscreen);
-#else
-		if (!mVideoInitialized || mWindow || NXSysKeyManager::CKeyManager::sTheObjectPtr || NXSysMouseManager::CMouseManager::sTheObjectPtr)
+		if (!mPlatformReady || mWindow || NXSysKeyManager::CKeyManager::sTheObjectPtr || NXSysMouseManager::CMouseManager::sTheObjectPtr)
 			return false;
-		mKeyboard = {};
-		mWindow = new (std::nothrow) CWindow(screenWidth, screenHeight, screenDepth, fullscreen);
-#endif
+
+		ResetPlatformInput();
+		mWindow = new (std::nothrow) CWindow(*this);
 
 		if (mWindow == nullptr || !mWindow->IsInitialized())
 		{

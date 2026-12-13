@@ -13,6 +13,7 @@ union SDL_Event;
 namespace NXSys2DApp
 {
 	class CDisplay;
+	struct SApplicationControl;
 #ifdef _WIN32
 	using TWindowHandle = HWND;
 #else
@@ -23,13 +24,12 @@ namespace NXSys2DApp
 	{
 	  public:
 		// Original function: FUN_0047b524
+		explicit CWindow(const SApplicationControl& control);
 #ifdef _WIN32
-		CWindow(HINSTANCE instance, int showCommand, std::int32_t width, std::int32_t height, std::int32_t depth, bool fullscreen);
 
 		// Original function: FUN_0047b662
 		LRESULT HandleWindowMessage(HWND windowHandle, UINT message, WPARAM wParam, LPARAM lParam);
 #else
-		CWindow(std::int32_t width, std::int32_t height, std::int32_t depth, bool fullscreen);
 		void HandleWindowEvent(const SDL_Event& event);
 #endif
 
@@ -41,10 +41,7 @@ namespace NXSys2DApp
 		void Update();
 
 		// Original function: FUN_0047b895
-		void FlipToGDISurface();
-
-		// Original function: FUN_0047b8a2
-		void ToggleFullscreen();
+		void ReleaseCursorForDialog();
 
 		TWindowHandle GetWindowHandle() const
 		{
@@ -99,8 +96,8 @@ namespace NXSys2DApp
 		bool mMouseCaptureSuspended; // Remaster state in the former padding byte.
 		CDisplay* mDisplay;          // +0x08
 #ifdef _WIN32
-		HINSTANCE mInstance;         // +0x0C
-		int mShowCommand;            // +0x10
+		HINSTANCE mInstance; // +0x0C
+		int mShowCommand;    // +0x10
 #endif
 	};
 

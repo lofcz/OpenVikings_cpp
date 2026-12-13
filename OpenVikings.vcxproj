@@ -127,7 +127,7 @@
     <ClCompile Include="src\MasterControlProgram_GameStartup.cpp" />
     <ClCompile Include="src\WorldDisplayElementAccess.cpp" />
     <ClCompile Include="src\X2DApplication.cpp" />
-    <ClCompile Include="src\X2DApplicationMessages.cpp" />
+    <ClCompile Include="src\X2DApplicationWin32.cpp" />
     <ClCompile Include="src\X2DDisplay.cpp" />
     <ClCompile Include="src\X2DDisplayCommon.cpp" />
     <ClCompile Include="src\X2DWindow.cpp" />

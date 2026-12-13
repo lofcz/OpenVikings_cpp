@@ -34,7 +34,7 @@ namespace NC2Logic
 		{
 			if (app->IsFullscreen())
 				app->ToggleFullscreen();
-			app->FlipToGDISurface();
+			app->ReleaseCursorForDialog();
 		}
 
 		if (gGame != nullptr && gGameInitialized != 0 && gGameStaticVars.networkGame == 0)

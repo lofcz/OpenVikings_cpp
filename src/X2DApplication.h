@@ -19,44 +19,44 @@ namespace NXSys2DApp
 #ifdef _WIN32
 	using TWindowMessageCallback = int(__cdecl*)(HWND windowHandle, UINT message, WPARAM wParam, LPARAM lParam);
 #else
-	using TWindowMessageCallback = int(*)(SDL_Window*, const SDL_Event&);
+	using TWindowMessageCallback = int (*)(SDL_Window*, const SDL_Event&);
 #endif
 
 	struct SApplicationControl
 	{
 		// Original function: FUN_00479076
-		SApplicationControl();
+		SApplicationControl() = default;
 
 #ifdef _WIN32
-		HINSTANCE instance;
-		HINSTANCE previousInstance;
-		LPSTR commandLine;
-		int showCommand;
+		HINSTANCE instance = nullptr;
+		HINSTANCE previousInstance = nullptr;
+		char* commandLine = nullptr;
+		int showCommand = 0;
 #else
-		char* commandLine;
+		char* commandLine = nullptr;
 #endif
 
-		bool fullscreen;
-		std::byte padding11[3];
+		bool fullscreen = false;
+		std::byte padding11[3]{ };
 
-		std::int32_t screenWidth;
-		std::int32_t screenHeight;
-		std::int32_t screenDepth;
+		std::int32_t screenWidth = 800;
+		std::int32_t screenHeight = 600;
+		std::int32_t screenDepth = 32;
 
-		std::int32_t minimumScreenWidth;
-		std::int32_t minimumScreenHeight;
-		std::int32_t minimumScreenDepth;
+		std::int32_t minimumScreenWidth = 640;
+		std::int32_t minimumScreenHeight = 400;
+		std::int32_t minimumScreenDepth = 32;
 
-		std::int32_t maximumScreenWidth;
-		std::int32_t maximumScreenHeight;
-		std::int32_t maximumScreenDepth;
+		std::int32_t maximumScreenWidth = 1600;
+		std::int32_t maximumScreenHeight = 1200;
+		std::int32_t maximumScreenDepth = 32;
 
-		bool fullscreenToggle;  // +0x38
-		std::byte padding39[3]; // +0x39
+		bool fullscreenToggle = true;
+		std::byte padding39[3]{ };
 
-		TApplicationCallback fullscreenToggledCallback;     // +0x3C
-		TApplicationCallback applicationActivationCallback; // +0x40
-		TWindowMessageCallback windowMessageCallback;       // +0x44
+		TApplicationCallback fullscreenToggledCallback = nullptr;
+		TApplicationCallback applicationActivationCallback = nullptr;
+		TWindowMessageCallback windowMessageCallback = nullptr;
 	};
 
 #ifdef _WIN32
@@ -95,7 +95,7 @@ namespace NXSys2DApp
 		bool ToggleFullscreen();
 
 		// Original function: FUN_00478ce0
-		void FlipToGDISurface();
+		void ReleaseCursorForDialog();
 
 		// Original function: FUN_00478ced
 		TWindowHandle GetWindowHandle() const;
@@ -103,7 +103,6 @@ namespace NXSys2DApp
 
 		bool IsMouseCaptureAllowed() const
 		{
-
 			return mWindow != nullptr && mWindow->IsMouseCaptureAllowed();
 		}
 
@@ -139,7 +138,6 @@ namespace NXSys2DApp
 
 		const SDisplayModeData& GetDisplayModeData() const
 		{
-
 			return mDisplayModeData;
 		}
 
@@ -162,11 +160,14 @@ namespace NXSys2DApp
 		// Original function: FUN_00479a54
 		void UpdateDisplay();
 
-		// Original function: FUN_00479a61
 #ifdef _WIN32
+		// Original function: FUN_00479a61
 		LRESULT HandleWindowMessage(HWND windowHandle, UINT message, WPARAM wParam, LPARAM lParam);
 
-		HINSTANCE GetInstance() const;
+		HINSTANCE GetInstance() const
+		{
+			return instance;
+		}
 #endif
 
 		// Original function: FUN_004799d8
@@ -177,23 +178,30 @@ namespace NXSys2DApp
 
 	  private:
 		// Original function: FUN_00478d8a
-		void l_GetDesktopDisplayMode();
+		static SDisplayMode QueryDesktopMode();
+		void CollectDisplayModes();
+		void AddDisplayMode(std::uint32_t width, std::uint32_t height);
+
+		bool InitializePlatform();
+		void ShutdownPlatform();
+		void ResetPlatformInput();
+		void RequestClose();
 
 		// Original function: FUN_00478ddf
 		void l_GetFullscreenDisplayModes();
 
-		bool mOwnsSystemManager;           // +0x48
-		std::byte mPadding49[3];           // +0x49
-		CWindow* mWindow;                  // +0x4C
+		bool mOwnsSystemManager = false; // +0x48
+		bool mPlatformReady = false;     // +0x49
+		std::byte mPadding4A[2]{ };      // +0x4A
+		CWindow* mWindow = nullptr;      // +0x4C
 #ifdef _WIN32
-		UINT mMouseWheelMessage;           // +0x50
-		DWORD mDirectXVersion;             // +0x54
-		DWORD mDirectXPlatform;            // +0x58
+		UINT mMouseWheelMessage = 0; // +0x50
+		DWORD mDirectXVersion = 0;   // +0x54
+		DWORD mDirectXPlatform = 0;  // +0x58
 #else
-		bool mVideoInitialized;
 		NRemaster::Platform::CSDLKeyboard mKeyboard;
 #endif
-		SDisplayModeData mDisplayModeData; // +0x5C
+		SDisplayModeData mDisplayModeData{ }; // +0x5C
 	};
 
 #ifdef _WIN32

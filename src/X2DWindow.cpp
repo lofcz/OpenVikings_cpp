@@ -10,7 +10,8 @@
 namespace NXSys2DApp
 {
 	// Remaster replacement for Windows 0047B524: Unicode, DPI-aware, nonexclusive HWND.
-	CWindow::CWindow(HINSTANCE instance, int showCommand, std::int32_t width, std::int32_t height, std::int32_t depth, bool fullscreen) : mWindowHandle(nullptr), mApplicationActive(false), mWindowActive(false), mInitialized(false), mMouseCaptureSuspended(false), mDisplay(nullptr), mInstance(instance), mShowCommand(showCommand)
+	CWindow::CWindow(const SApplicationControl& control)
+		: mWindowHandle(nullptr), mApplicationActive(false), mWindowActive(false), mInitialized(false), mMouseCaptureSuspended(false), mDisplay(nullptr), mInstance(control.instance), mShowCommand(control.showCommand)
 	{
 		static_assert(offsetof(CWindow, mDisplay) == (sizeof(void*) == 8 ? 0x10 : 0x08));
 		static_assert(offsetof(CWindow, mInstance) == (sizeof(void*) == 8 ? 0x18 : 0x0C));
@@ -19,7 +20,7 @@ namespace NXSys2DApp
 		if (allocation == nullptr)
 			return;
 
-		mDisplay = ::new (allocation) CDisplay(fullscreen);
+		mDisplay = ::new (allocation) CDisplay(control.fullscreen);
 		WNDCLASSEXW windowClass{ sizeof(windowClass) };
 		windowClass.lpfnWndProc = &CWindow::WindowProcedure;
 		windowClass.hInstance = mInstance;
@@ -41,7 +42,7 @@ namespace NXSys2DApp
 		if (mWindowHandle == nullptr)
 			return;
 
-		if (!mDisplay->StartUp(mWindowHandle, width, height, depth))
+		if (!mDisplay->StartUp(mWindowHandle, control.screenWidth, control.screenHeight, control.screenDepth))
 		{
 			MessageBoxW(mWindowHandle, L"Could not initialize Direct3D 11 / DXGI presentation.", L"OpenVikings", MB_OK | MB_ICONERROR);
 
@@ -275,14 +276,8 @@ namespace NXSys2DApp
 	}
 
 	// Kept for callers that show modal dialogs; DXGI never owns the desktop.
-	void CWindow::FlipToGDISurface()
+	void CWindow::ReleaseCursorForDialog()
 	{
 		ClipCursor(nullptr);
-	}
-
-	void CWindow::ToggleFullscreen()
-	{
-		if (mDisplay != nullptr)
-			mDisplay->ToggleFullscreen();
 	}
 }

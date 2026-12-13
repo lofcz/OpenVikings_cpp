@@ -369,7 +369,7 @@
     <ClCompile Include="src\X2DApplication.cpp">
       <Filter>Platform\Window</Filter>
     </ClCompile>
-    <ClCompile Include="src\X2DApplicationMessages.cpp">
+    <ClCompile Include="src\X2DApplicationWin32.cpp">
       <Filter>Platform\Window</Filter>
     </ClCompile>
     <ClCompile Include="src\X2DWindow.cpp">

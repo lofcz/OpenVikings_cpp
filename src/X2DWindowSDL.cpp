@@ -6,15 +6,15 @@
 
 namespace NXSys2DApp
 {
-	CWindow::CWindow(std::int32_t width, std::int32_t height, std::int32_t depth, bool fullscreen)
-		: mWindowHandle(SDL_CreateWindow("OpenVikings", width, height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY)),
-		  mApplicationActive(false), mWindowActive(false), mInitialized(false), mMouseCaptureSuspended(false), mDisplay(nullptr)
+	CWindow::CWindow(const SApplicationControl& control)
+	    : mWindowHandle(SDL_CreateWindow("OpenVikings", control.screenWidth, control.screenHeight, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY)),
+	      mApplicationActive(false), mWindowActive(false), mInitialized(false), mMouseCaptureSuspended(false), mDisplay(nullptr)
 	{
 		if (!mWindowHandle || !SDL_StartTextInput(mWindowHandle))
 			return;
 
-		mDisplay = new (std::nothrow) CDisplay(fullscreen);
-		if (!mDisplay || !mDisplay->StartUp(mWindowHandle, width, height, depth))
+		mDisplay = new (std::nothrow) CDisplay(control.fullscreen);
+		if (!mDisplay || !mDisplay->StartUp(mWindowHandle, control.screenWidth, control.screenHeight, control.screenDepth))
 			return;
 
 		const auto flags = SDL_GetWindowFlags(mWindowHandle);
@@ -36,13 +36,7 @@ namespace NXSys2DApp
 			mDisplay->Update();
 	}
 
-	void CWindow::ToggleFullscreen()
-	{
-		if (mInitialized)
-			mDisplay->ToggleFullscreen();
-	}
-
-	void CWindow::FlipToGDISurface()
+	void CWindow::ReleaseCursorForDialog()
 	{
 		// Release cursor constraints before displaying a modal dialog.
 		SDL_SetWindowMouseRect(mWindowHandle, nullptr);
@@ -79,49 +73,5 @@ namespace NXSys2DApp
 				Update();
 				break;
 		}
-	}
-
-	bool CApplication::DoMessages()
-	{
-		if (!mWindow)
-			return false;
-
-		auto* mouse = NXSysMouseManager::CMouseManager::sTheObjectPtr;
-		auto* keys = NXSysKeyManager::CKeyManager::sTheObjectPtr;
-		SDL_Event event;
-		for (unsigned count = 0; count < 1024 && SDL_PollEvent(&event); ++count)
-		{
-			if (event.type == SDL_EVENT_QUIT)
-				return false;
-			if (auto* target = SDL_GetWindowFromEvent(&event); target && target != GetWindowHandle())
-				continue;
-			if (windowMessageCallback && windowMessageCallback(GetWindowHandle(), event) == 0)
-				continue;
-			if (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
-				return false;
-
-			if (fullscreenToggle && (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP) &&
-				(event.key.key == SDLK_F11 || (event.key.key == SDLK_RETURN && (event.key.mod & SDL_KMOD_ALT))))
-			{
-				if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat)
-					ToggleFullscreen();
-				continue;
-			}
-
-			if (keys)
-				mKeyboard.HandleEvent(event, *keys);
-			mWindow->HandleWindowEvent(event);
-			const bool button = event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP;
-			if (mouse && (button || event.type == SDL_EVENT_MOUSE_MOTION || event.type == SDL_EVENT_MOUSE_WHEEL))
-				mouse->HandleMouseEvent(event);
-
-			// Preserve one button transition per game update, matching the Win32 pump.
-			if (button)
-				break;
-		}
-
-		if (mouse)
-			mouse->UpdateMouseState();
-		return true;
 	}
 }

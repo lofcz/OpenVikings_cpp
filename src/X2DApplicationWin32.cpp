@@ -1,6 +1,8 @@
 #include "X2DApplication.h"
 #include "XMKeyManager.h"
 #include "XMMouseManager.h"
+#include "XMMessageDialogs.h"
+#include "XSystemManager.h"
 
 #include <Windows.h>
 
@@ -13,6 +15,65 @@ namespace NXSys2DApp
 	{
 		wchar_t pendingHighSurrogate = 0;
 		bool composingText = false;
+	}
+
+	bool CApplication::InitializePlatform()
+	{
+		static_assert(offsetof(SApplicationControl, screenWidth) == (sizeof(void*) == 8 ? 0x20 : 0x14));
+		static_assert(offsetof(SApplicationControl, fullscreenToggle) == (sizeof(void*) == 8 ? 0x44 : 0x38));
+		static_assert(offsetof(SApplicationControl, fullscreenToggledCallback) == (sizeof(void*) == 8 ? 0x48 : 0x3C));
+		static_assert(offsetof(SApplicationControl, windowMessageCallback) == (sizeof(void*) == 8 ? 0x58 : 0x44));
+		static_assert(offsetof(CApplication, mWindow) == (sizeof(void*) == 8 ? 0x68 : 0x4C));
+		static_assert(offsetof(CApplication, mMouseWheelMessage) == (sizeof(void*) == 8 ? 0x70 : 0x50));
+		static_assert(offsetof(CApplication, mDisplayModeData) == (sizeof(void*) == 8 ? 0x7C : 0x5C));
+
+		NXBasics::CXBSystemManager::sFatalErrorFunctionPtr = reinterpret_cast<void*>(&NXSysMisc::XWS_AbortBox);
+		NXBasics::CXBSystemManager::sWarningErrorFunctionPtr = reinterpret_cast<void*>(&NXSysMisc::XWS_WarningBox);
+		NXBasics::CXBSystemManager::sAssertFunctionPtr = reinterpret_cast<void*>(&NXSysMisc::XWS_AssertBox);
+
+		mMouseWheelMessage = RegisterWindowMessageA("MSWHEEL_ROLLMSG");
+		return true;
+	}
+
+	void CApplication::ShutdownPlatform()
+	{
+		NXBasics::CXBSystemManager::sWarningErrorFunctionPtr = nullptr;
+		NXBasics::CXBSystemManager::sFatalErrorFunctionPtr = nullptr;
+		NXBasics::CXBSystemManager::sAssertFunctionPtr = nullptr;
+	}
+
+	void CApplication::ResetPlatformInput()
+	{
+		pendingHighSurrogate = 0;
+		composingText = false;
+	}
+
+	void CApplication::RequestClose()
+	{
+		PostMessageA(GetWindowHandle(), WM_CLOSE, 0, 0);
+	}
+
+	SDisplayMode CApplication::QueryDesktopMode()
+	{
+		HDC context = GetDC(nullptr);
+		if (!context)
+			return { };
+
+		const SDisplayMode mode{
+			static_cast<std::uint32_t>(GetDeviceCaps(context, HORZRES)),
+			static_cast<std::uint32_t>(GetDeviceCaps(context, VERTRES)),
+			static_cast<std::uint32_t>(GetDeviceCaps(context, BITSPIXEL))
+		};
+		ReleaseDC(nullptr, context);
+		return mode;
+	}
+
+	void CApplication::CollectDisplayModes()
+	{
+		DEVMODEW mode{ };
+		mode.dmSize = sizeof(mode);
+		for (DWORD index = 0; EnumDisplaySettingsW(nullptr, index, &mode); ++index)
+			AddDisplayMode(mode.dmPelsWidth, mode.dmPelsHeight);
 	}
 
 	// Original function: FUN_004799d8
