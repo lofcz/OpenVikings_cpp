@@ -2,7 +2,10 @@
 
 #include "XNumericConstants.h"
 
+#ifdef _WIN32
 #include <Windows.h>
+#include <io.h>
+#endif
 #include <cstdarg>
 #include <cstddef>
 #include <cstdint>
@@ -11,9 +14,22 @@
 #include <type_traits>
 
 // Remaster runtime facade. The historical include name keeps existing callers stable.
-// Implementation uses the supported MSVC/UCRT services, not the reconstructed CRT.
+// Native file services accept the original engine flags and path syntax.
 namespace NXBasics
 {
+#ifdef _WIN32
+	using RuntimeFindData = _finddata32_t;
+#else
+	struct RuntimeFindData
+	{
+		std::uint32_t attrib;
+		std::int32_t time_create, time_access, time_write;
+		std::uint32_t size;
+		char name[260];
+	};
+#endif
+	static_assert(sizeof(RuntimeFindData) == 280 && offsetof(RuntimeFindData, name) == 20);
+
 	using RuntimeVoidCallback = void(__cdecl*)();
 	using RuntimeOnExitCallback = int(__cdecl*)();
 	using RuntimeNewHandler = int(__cdecl*)(std::size_t);
@@ -50,7 +66,7 @@ namespace NXBasics
 	std::uint32_t Runtime_GetFileSize(std::uint32_t descriptor);
 	std::int32_t Runtime_CompareStringsIgnoreCaseN(const char* first, const char* second, std::uint32_t count);
 	char* Runtime_GetErrorText(std::int32_t errorCode);
-	DWORD* Runtime_GetErrnoPointer();
+	int* Runtime_GetErrnoPointer();
 	std::int32_t Runtime_FormatString(char* destination, std::int32_t capacity, const char* format, va_list arguments);
 	std::int32_t Runtime_CreateDirectory(const char* path);
 	std::intptr_t Runtime_FindFirst(const char* pattern, void* result);

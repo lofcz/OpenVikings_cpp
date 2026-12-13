@@ -6,19 +6,29 @@
 #include <csignal>
 #include <cstdlib>
 #include <cstring>
+#ifdef _WIN32
 #include <direct.h>
 #include <fcntl.h>
 #include <io.h>
+#include <new.h>
+#include <share.h>
+#else
+#include <atomic>
+#include <charconv>
+#include <ctime>
+#include <cwchar>
+#include <strings.h>
+#include <vector>
+#endif
 #include <list>
 #include <mutex>
 #include <new>
-#include <new.h>
-#include <share.h>
 
 namespace NXBasics
 {
 	namespace
 	{
+#ifdef _WIN32
 		bool CopyLegacyFindData(const _finddata32i64_t& native, void* destination)
 		{
 			// Remaster: keep the 280-byte ABI without truncating large file sizes.
@@ -40,7 +50,10 @@ namespace NXBasics
 
 			return true;
 		}
-
+#else
+		std::atomic<RuntimeNewHandler> newHandler{};
+		std::atomic<int> newMode{};
+#endif
 		// Stable records retain the legacy pointer/EOF contract while FILE owns buffering.
 		// Records are reused only after close, as in the original stream table.
 		struct StreamStorage
@@ -136,8 +149,11 @@ namespace NXBasics
 
 	void* Runtime_Allocate(std::size_t requestedBytes)
 	{
-
+#ifdef _WIN32
 		return std::malloc(requestedBytes == 0 ? 1u : requestedBytes);
+#else
+		return Runtime_AllocateWithNewHandler(requestedBytes, 0);
+#endif
 	}
 
 	void Runtime_Free(void* memory)
@@ -147,14 +163,25 @@ namespace NXBasics
 
 	RuntimeNewHandler Runtime_SetNewHandler(RuntimeNewHandler handler)
 	{
-
+#ifdef _WIN32
 		return _set_new_handler(handler);
+#else
+		return newHandler.exchange(handler);
+#endif
 	}
 
 	std::int32_t Runtime_SetNewHandlerMode(std::int32_t mode)
 	{
-
+#ifdef _WIN32
 		return _set_new_mode(mode);
+#else
+		if (mode != 0 && mode != 1)
+		{
+			errno = EINVAL;
+			return -1;
+		}
+		return newMode.exchange(mode);
+#endif
 	}
 
 	// FUN_004E5DDD: placement-construction callers require null on allocation failure.
@@ -162,12 +189,20 @@ namespace NXBasics
 	{
 		for (;;)
 		{
+#ifdef _WIN32
 			void* allocation = Runtime_Allocate(requestedBytes);
 
 			if (allocation != nullptr || useNewHandler == 0 || _query_new_mode() != 0)
 				return allocation;
 
 			const auto handler = _query_new_handler();
+#else
+			void* allocation = std::malloc(requestedBytes == 0 ? 1u : requestedBytes);
+			if (allocation != nullptr || (!useNewHandler && !newMode.load()))
+				return allocation;
+
+			const auto handler = newHandler.load();
+#endif
 
 			if (handler == nullptr || handler(requestedBytes) == 0)
 			{
@@ -194,11 +229,41 @@ namespace NXBasics
 		return Runtime_AllocateWithNewHandler(count * elementSize, useNewHandler);
 	}
 
-	// UCRT owns callback storage, synchronization, reverse order and process termination.
+	// Native process exit runs registered callbacks in reverse order.
 	RuntimeOnExitCallback Runtime_RegisterOnExit(RuntimeOnExitCallback callback)
 	{
-
+#ifdef _WIN32
 		return _onexit(callback);
+#else
+		// One trampoline per registration preserves ordering with other atexit users.
+		static std::mutex mutex;
+		static std::vector<RuntimeOnExitCallback> callbacks;
+		const std::lock_guard<std::mutex> lock(mutex);
+		if (!callback)
+			return nullptr;
+		try
+		{
+			callbacks.push_back(callback);
+		}
+		catch (const std::bad_alloc&)
+		{
+			return nullptr;
+		}
+		if (std::atexit([] {
+			RuntimeOnExitCallback next;
+			{
+				const std::lock_guard<std::mutex> guard(mutex);
+				next = callbacks.back();
+				callbacks.pop_back();
+			}
+			next();
+		}) != 0)
+		{
+			callbacks.pop_back();
+			return nullptr;
+		}
+		return callback;
+#endif
 	}
 
 	int Runtime_AtExit(RuntimeOnExitCallback callback)
@@ -262,32 +327,49 @@ namespace NXBasics
 
 	char* Runtime_DuplicateString(const char* source)
 	{
-
+#ifdef _WIN32
 		return _strdup(source);
+#else
+		return ::strdup(source);
+#endif
 	}
 
 	wchar_t* Runtime_DuplicateWideString(const wchar_t* source)
 	{
-
+#ifdef _WIN32
 		return _wcsdup(source);
+#else
+		return ::wcsdup(source);
+#endif
 	}
 
 	std::int32_t Runtime_CompareStringsIgnoreCase(const char* first, const char* second)
 	{
-
+#ifdef _WIN32
 		return _stricmp(first, second);
+#else
+		return ::strcasecmp(first, second);
+#endif
 	}
 
 	std::int32_t Runtime_CompareStringsIgnoreCaseN(const char* first, const char* second, std::uint32_t count)
 	{
-
+#ifdef _WIN32
 		return _strnicmp(first, second, count);
+#else
+		return ::strncasecmp(first, second, count);
+#endif
 	}
 
 	char* Runtime_LowercaseString(char* text)
 	{
-
+#ifdef _WIN32
 		return _strlwr(text);
+#else
+		for (char* p = text; *p; ++p)
+			*p = static_cast<char>(std::tolower(static_cast<unsigned char>(*p)));
+		return text;
+#endif
 	}
 
 	std::int32_t Runtime_ToLower(std::int32_t character)
@@ -340,8 +422,20 @@ namespace NXBasics
 
 	char* Runtime_LongToString(std::int32_t value, char* destination, std::int32_t radix)
 	{
-
+#ifdef _WIN32
 		return _ltoa(value, destination, radix);
+#else
+		if (radix < 2 || radix > 36)
+		{
+			errno = EINVAL;
+			return nullptr;
+		}
+		char buffer[33];
+		auto end = radix == 10 ? std::to_chars(buffer, buffer + 32, value).ptr
+		                       : std::to_chars(buffer, buffer + 32, static_cast<std::uint32_t>(value), radix).ptr;
+		*end = '\0';
+		return std::strcpy(destination, buffer);
+#endif
 	}
 
 	std::int32_t Runtime_Rand()
@@ -364,8 +458,22 @@ namespace NXBasics
 			errno = EINVAL;
 			return -1;
 		}
-
+#ifdef _WIN32
 		return _vsnprintf(destination, static_cast<std::size_t>(capacity), format, arguments);
+#else
+		// UCRT allows the last character to occupy the terminator slot.
+		va_list copy;
+		va_copy(copy, arguments);
+		const auto length = std::vsnprintf(destination, capacity, format, arguments);
+		if (capacity > 0 && length >= capacity)
+		{
+			std::vector<char> truncated(static_cast<std::size_t>(capacity) + 1);
+			std::vsnprintf(truncated.data(), truncated.size(), format, copy);
+			std::memcpy(destination, truncated.data(), capacity);
+		}
+		va_end(copy);
+		return length > capacity ? -1 : length;
+#endif
 	}
 
 	std::int32_t Runtime_PrintString(char* destination, const char* format, ...)
@@ -387,7 +495,7 @@ namespace NXBasics
 
 		return result;
 	}
-
+#ifdef _WIN32
 	std::int32_t Runtime_Open(const char* fileName, std::uint32_t flags, std::uint32_t permissions)
 	{
 
@@ -432,12 +540,10 @@ namespace NXBasics
 
 		return static_cast<std::uint32_t>(size);
 	}
-
-	DWORD* Runtime_GetErrnoPointer()
+#endif
+	int* Runtime_GetErrnoPointer()
 	{
-		static_assert(sizeof(DWORD) == sizeof(errno));
-
-		return reinterpret_cast<DWORD*>(_errno());
+		return &errno;
 	}
 
 	char* Runtime_GetErrorText(std::int32_t errorCode)
@@ -445,7 +551,7 @@ namespace NXBasics
 
 		return std::strerror(errorCode);
 	}
-
+#ifdef _WIN32
 	std::int32_t Runtime_CreateDirectory(const char* path)
 	{
 
@@ -522,7 +628,9 @@ namespace NXBasics
 
 		return _findclose(searchHandle);
 	}
-
+#else
+	std::FILE* OpenPosixStream(const char* fileName, const char* mode);
+#endif
 	char* Runtime_GetEnvironmentVariableLocked(const char* name)
 	{
 
@@ -531,21 +639,32 @@ namespace NXBasics
 
 	char* Runtime_GetLocalTimeString(char* destination)
 	{
+#ifdef _WIN32
 		SYSTEMTIME time;
 		GetLocalTime(&time);
 		std::sprintf(destination, "%02u:%02u:%02u", static_cast<unsigned>(time.wHour), static_cast<unsigned>(time.wMinute), static_cast<unsigned>(time.wSecond));
+#else
+		const auto now = std::time(nullptr);
+		std::tm local{};
+		if (!localtime_r(&now, &local) || !std::strftime(destination, 9, "%H:%M:%S", &local))
+			return nullptr;
+#endif
 
 		return destination;
 	}
 
 	RuntimeFormatStream* Runtime_OpenStream(const char* fileName, const char* mode)
 	{
-
+#ifdef _WIN32
 		return WrapStream(std::fopen(fileName, mode));
+#else
+		return WrapStream(OpenPosixStream(fileName, mode));
+#endif
 	}
 
 	RuntimeFormatStream* Runtime_CreateTemporaryStream()
 	{
+#ifdef _WIN32
 		// UCRT tmpfile uses the drive root. Use the user's writable temp directory instead.
 		wchar_t directory[MAX_PATH];
 		wchar_t path[MAX_PATH];
@@ -583,6 +702,9 @@ namespace NXBasics
 		}
 
 		return WrapStream(file);
+#else
+		return WrapStream(std::tmpfile());
+#endif
 	}
 
 	std::int32_t Runtime_CloseStream(RuntimeFormatStream* stream)

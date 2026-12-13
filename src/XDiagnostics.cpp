@@ -1,11 +1,13 @@
 #include "XCrtFileAccess.h"
 #include "XDiagnostics.h"
 #include "XSystemManager.h"
-#include "RemasterCrashDumps.h"
 
 #include <cstdarg>
 #include <cstring>
+#ifdef _WIN32
+#include "RemasterCrashDumps.h"
 #include <Windows.h>
+#endif
 
 namespace NXBasics
 {
@@ -27,7 +29,9 @@ namespace NXBasics
 		std::memcpy(&callback, &CXBSystemManager::sFatalErrorFunctionPtr, sizeof(callback));
 
 		buffer[499] = '\0';
+#ifdef _WIN32
 		NRemaster::CrashDumps::WriteFatalError(buffer);
+#endif
 
 		if (callback != nullptr)
 		{
@@ -36,9 +40,13 @@ namespace NXBasics
 			return;
 		}
 
+#ifdef _WIN32
 		OutputDebugStringA("\n\nNXBasics: FATAL ERROR:\n\n");
 		OutputDebugStringA(buffer);
 		OutputDebugStringA("\n\n\n");
+#else
+		std::fprintf(stderr, "NXBasics: FATAL ERROR: %s\n", buffer);
+#endif
 
 		Runtime_Abort();
 	}
@@ -69,8 +77,12 @@ namespace NXBasics
 			return;
 		}
 
+#ifdef _WIN32
 		OutputDebugStringA("\n\nNXBasics: WARNING:\n\n");
 		OutputDebugStringA(buffer);
 		OutputDebugStringA("\n\n\n");
+#else
+		std::fprintf(stderr, "NXBasics: WARNING: %s\n", buffer);
+#endif
 	}
 }
