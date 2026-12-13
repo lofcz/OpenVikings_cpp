@@ -1,3 +1,4 @@
+#include "RemasterCrashDumps.h"
 #include "RemasterLog.h"
 #include "XCrtFileAccess.h"
 #include "XDiagnostics.h"
@@ -5,9 +6,6 @@
 
 #include <cstdarg>
 #include <cstdio>
-#ifdef _WIN32
-#include "RemasterCrashDumps.h"
-#endif
 
 namespace NXBasics
 {
@@ -33,9 +31,7 @@ namespace NXBasics
 
 		const auto callback = CXBSystemManager::sFatalErrorFunctionPtr;
 
-#ifdef _WIN32
 		NRemaster::CrashDumps::WriteFatalError(buffer);
-#endif
 
 		if (callback != nullptr)
 		{

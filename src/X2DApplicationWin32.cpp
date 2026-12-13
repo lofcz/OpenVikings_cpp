@@ -18,6 +18,18 @@ namespace NXSys2DApp
 	{
 		wchar_t pendingHighSurrogate = 0;
 		bool composingText = false;
+
+		NXSysKeyManager::CKeyManager* KeysForEvent()
+		{
+			auto* keys = NXSysKeyManager::CKeyManager::sTheObjectPtr;
+
+			if (keys)
+			{
+				keys->SetModifiers((::GetAsyncKeyState(VK_SHIFT) & NXBasics::BitMask::Bit15Signed) != 0, (::GetAsyncKeyState(VK_CONTROL) & NXBasics::BitMask::Bit15Signed) != 0);
+			}
+
+			return keys;
+		}
 	}
 
 	bool CApplication::IsVirtualKeyPressed(std::uint32_t key) const
@@ -210,7 +222,7 @@ namespace NXSys2DApp
 				if (composingText || wParam == VK_PROCESSKEY)
 					break;
 
-				auto* keyManager = NXSysKeyManager::CKeyManager::sTheObjectPtr;
+				auto* keyManager = KeysForEvent();
 
 				if (keyManager != nullptr)
 				{
@@ -235,14 +247,14 @@ namespace NXSys2DApp
 
 				pendingHighSurrogate = 0;
 
-				if (auto* keys = NXSysKeyManager::CKeyManager::sTheObjectPtr)
+				if (auto* keys = KeysForEvent())
 					keys->PushTextCharacter(static_cast<std::uint32_t>(wParam));
 
 				return 0;
 
 			case WM_CHAR:
 			{
-				auto* keyManager = NXSysKeyManager::CKeyManager::sTheObjectPtr;
+				auto* keyManager = KeysForEvent();
 
 				if (keyManager != nullptr)
 				{
@@ -281,7 +293,7 @@ namespace NXSys2DApp
 					break;
 				}
 
-				auto* keyManager = NXSysKeyManager::CKeyManager::sTheObjectPtr;
+				auto* keyManager = KeysForEvent();
 
 				if (keyManager != nullptr)
 				{
