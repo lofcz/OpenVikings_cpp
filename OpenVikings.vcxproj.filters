@@ -192,6 +192,9 @@
     <ClCompile Include="src\MasterControlProgram_PS_TitleScreen.cpp">
       <Filter>Application\States</Filter>
     </ClCompile>
+    <ClCompile Include="src\MoviePlayback.cpp">
+      <Filter>Application\States</Filter>
+    </ClCompile>
     <ClCompile Include="src\DSManager.cpp">
       <Filter>Audio</Filter>
     </ClCompile>

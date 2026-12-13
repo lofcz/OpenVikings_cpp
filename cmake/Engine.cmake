@@ -262,6 +262,7 @@ target_sources(ov_engine PRIVATE
     src/MasterControlProgram_PS_PreIngameFmv.cpp
     src/MasterControlProgram_PS_System.cpp
     src/MasterControlProgram_PS_TitleScreen.cpp
+    src/MoviePlayback.cpp
     src/MasterPropertyManager.cpp
     src/NetworkSynchronization.cpp
     src/RemasterAIEconomy.cpp

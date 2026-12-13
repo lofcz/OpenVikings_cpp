@@ -105,6 +105,7 @@
     <ClCompile Include="src\MasterControlProgram_PS_PreIngameFmv.cpp" />
     <ClCompile Include="src\MasterControlProgram_PS_System.cpp" />
     <ClCompile Include="src\MasterControlProgram_PS_TitleScreen.cpp" />
+    <ClCompile Include="src\MoviePlayback.cpp" />
     <ClCompile Include="src\MasterPropertyManager.cpp" />
     <ClCompile Include="src\ModernNetworkBridge.cpp" />
     <ClCompile Include="src\ModernFileTransfer.cpp" />
