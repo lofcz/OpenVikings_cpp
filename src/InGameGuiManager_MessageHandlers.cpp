@@ -630,8 +630,6 @@ namespace
 				NXBasics::CBitmapFileBMP writer;
 				writer.Open(area.width, area.height, filename);
 				writer.WriteBitmap(&bitmap);
-				writer.Close();
-				writer.Close();
 			}
 			manager->MiscWindows_StringOutputWindow_PrintStringV(StringTool_GetMiscMenuStringPtr(84));
 			return confirm();

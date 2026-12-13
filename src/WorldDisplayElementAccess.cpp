@@ -808,7 +808,7 @@ namespace NC2InGameGuiWorldElement
 	void* WorldDisplayElement_Construct(void* element, const NXBasics::SRectangle* rectangle, bool active, bool inputEnabled)
 	{
 		auto* desktopBitmap = NXBaseGui::CDesktop::sTheObjectPtr->GetDisplayBitmap();
-		const std::int32_t depth = WorldDisplayElement_ReadField<std::int32_t>(desktopBitmap, NXBasics::BitmapOffset::Depth);
+		const auto depth = desktopBitmap->GetDepth();
 		NC2InGameGuiBase::BaseBitmapToolElement_Construct(element, rectangle, 1, 0x1A7, depth);
 		auto* presentation = NXSys2DApp::CApplication::sTheObjectPtr->GetDisplay();
 

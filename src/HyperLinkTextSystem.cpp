@@ -751,7 +751,7 @@ namespace NHyperLinkTextSystem
 			}
 			else
 			{
-				auto* original = Read<CPalette*>(source, NC2Layout::BitmapStorageOffset::Palette);
+				auto* original = source->GetPalettePtr();
 				CPalette palette(*original);
 				palette.Modify(SColorModifier(false, 1.5f, 1.5f, 1.5f));
 				source->SetPalettePtr(&palette);

@@ -5563,25 +5563,6 @@ namespace NC2Layout
 		inline constexpr auto SpecialItemType = offsetof(NC2InGameGuiMiscWindows::SConstructionSelectionWindowStorage, specialItemType);
 	}
 
-	namespace BitmapStorageOffset
-	{
-		inline constexpr auto RawMemory = sizeof(void*) == 8 ? 48 : 36;
-		inline constexpr auto Palette = sizeof(void*) == 8 ? 104 : 76;
-		inline constexpr auto TrueColorMemory = sizeof(void*) == 8 ? 64 : 44;
-
-		inline constexpr auto HighColorMemory = sizeof(void*) == 8 ? 56 : 40;
-
-		inline constexpr auto RowPixelCount = sizeof(void*) == 8 ? 72 : 48;
-
-		inline constexpr auto Height = sizeof(void*) == 8 ? 24 : 20;
-
-		inline constexpr auto Width = sizeof(void*) == 8 ? 20 : 16;
-
-		inline constexpr auto Depth = sizeof(void*) == 8 ? 8 : 4;
-
-		inline constexpr auto BytesPerPixel = sizeof(void*) == 8 ? 76 : 52;
-	}
-
 	namespace ObservationWindowOffset
 	{
 		inline constexpr auto HouseRevision = offsetof(NC2InGameGuiWorldWindow::SObservationWindowStorage, houseRevision);

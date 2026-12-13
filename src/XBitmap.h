@@ -60,6 +60,12 @@ namespace NXBasics
 		// Original function: FUN_0040ee8c
 		void SetPalettePtr(CPalette* palette);
 
+		CPalette* GetPalettePtr() const noexcept
+		{
+
+			return static_cast<CPalette*>(mPalette);
+		}
+
 		void Storable_SaveData(void* file) override;
 
 		std::uint32_t Storable_GetVersion() override;
@@ -149,22 +155,26 @@ namespace NXBasics
 
 		std::uint32_t GetRowPixelCount() const noexcept
 		{
+
 			return mRowPixelCount;
 		}
 
 		std::uint32_t GetBytesPerPixel() const noexcept
 		{
+
 			return mBytesPerPixel;
 		}
 
 		std::uint32_t GetRowByteCount() const noexcept
 		{
+
 			return mRowByteCount;
 		}
 
 		// Address comparisons only. Use GetUnclippedPixelPtr to synchronize before CPU access.
 		const std::byte* GetStorageAddress() const noexcept
 		{
+
 			return reinterpret_cast<const std::byte*>(mRawMemory);
 		}
 

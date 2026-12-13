@@ -949,8 +949,7 @@ namespace NC2GuiToolsBase
 
 		auto* desktopBitmap = NXBaseGui::CDesktop::sTheObjectPtr->GetDisplayBitmap();
 
-		std::int32_t depth;
-		std::memcpy(&depth, reinterpret_cast<const std::byte*>(desktopBitmap) + NXBasics::BitmapOffset::Depth, sizeof(depth));
+		const auto depth = desktopBitmap->GetDepth();
 
 		const auto loadBitmap = [depth](const char* fileName, NXBasics::CBitmap*& destination)
 		{

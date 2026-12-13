@@ -13,7 +13,7 @@ endif()
 
 foreach(test IN ITEMS
     RuntimePosix TextEncoding FileCompressor CommandLine GameMedia RemasterLog
-    SoftwareBitmap SoftwareTerrain UnicodeFont
+    SoftwareBitmap SoftwareTerrain BitmapExport UnicodeFont
     SDLApplication SDLKeyboard Mouse SoundEffects OfflineGame)
     ov_test(${test} ${test} ov_engine)
 endforeach()

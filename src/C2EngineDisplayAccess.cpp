@@ -1304,11 +1304,11 @@ namespace NC2E2
 		rectangle.y = 0;
 
 		std::memcpy(displayBytes + NC2Layout::EngineDisplayOffset::BufferRectangle, &rectangle, sizeof(rectangle));
-		const auto depth = Display_ReadField<std::int32_t>(displayBitmap, NXBasics::BitmapOffset::Depth);
+		const auto depth = displayBitmap->GetDepth();
 		const auto matches = [&](const std::unique_ptr<NXBasics::CBitmap>& bitmap)
 		{
 
-			return bitmap != nullptr && bitmap->GetRectangle() == rectangle && Display_ReadField<std::int32_t>(bitmap.get(), NXBasics::BitmapOffset::Depth) == depth;
+			return bitmap && bitmap->GetRectangle() == rectangle && bitmap->GetDepth() == depth;
 		};
 		const bool drawingReused = zoom < 0 && matches(bitmaps.drawing);
 		const bool terrainReused = matches(bitmaps.terrain);
@@ -1327,7 +1327,7 @@ namespace NC2E2
 		// Reload the assigned display bitmap at the original access point.
 		displayBitmap = Display_ReadField<NXBasics::CBitmap*>(display, NC2Layout::EngineDisplayOffset::DestinationBitmap);
 
-		const auto auxiliaryDepth = Display_ReadField<std::int32_t>(displayBitmap, NXBasics::BitmapOffset::Depth);
+		const auto auxiliaryDepth = displayBitmap->GetDepth();
 		auto* auxiliaryBitmap = terrainReused && auxiliaryDepth == depth ? bitmaps.terrain.release() : new (std::nothrow) NXBasics::CBitmap(rectangle, auxiliaryDepth);
 
 		Display_WriteField<NXBasics::CBitmap*>(display, NC2Layout::EngineDisplayOffset::StaticBitmap, auxiliaryBitmap);
