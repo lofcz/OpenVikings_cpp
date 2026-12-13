@@ -7,7 +7,7 @@
 #include "C2MapGeometry.h"
 #include "C2ObjectLayout.h"
 #include "GouraudShader.h"
-#include "HardwareTerrainRenderer.h"
+#include "render/TerrainSubmission.h"
 #include "RendererFrameProfile.h"
 #include "XBitmap.h"
 #include "XNumericConstants.h"
@@ -404,7 +404,7 @@ namespace NC2E2
 	{
 		const NRemaster::Rendering::CFramePhaseScope profile(NRemaster::Rendering::EFramePhase::Terrain);
 		// Submit terrain in order before the following landscape draws.
-		const NRemaster::Rendering::CTerrainPass terrainPass(bitmap);
+		[[maybe_unused]] const auto terrainPass = NRemaster::Rendering::BeginTerrainPass(bitmap);
 		std::int16_t point[2]{ };
 
 		for (I row = 0; row < rectangle[3]; ++row)

@@ -1,4 +1,4 @@
-#include "HardwareSpriteRenderer.h"
+#include "render/SpriteSubmission.h"
 #include "C2EngineDisplayAccess.h"
 #include "C2EngineLifetimeAccess.h"
 #include "C2EngineWeatherDrawing.h"
@@ -11,7 +11,11 @@
 #include "XRandom.h"
 
 #include <algorithm>
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include <chrono>
+#endif
 
 namespace NC2E2
 {
@@ -19,6 +23,16 @@ namespace NC2E2
 
 	namespace
 	{
+		std::uint32_t WeatherMilliseconds()
+		{
+#ifdef _WIN32
+			return timeGetTime();
+#else
+			using namespace std::chrono;
+			return static_cast<std::uint32_t>(duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
+#endif
+		}
+
 		struct SWeatherSpeed
 		{
 			std::int32_t vertical;
@@ -105,7 +119,7 @@ namespace NC2E2
 			return;
 
 		NXBasics::CRandom random(2);
-		const auto time = Signed(timeGetTime() * 2u);
+		const auto time = Signed(WeatherMilliseconds() * 2u);
 		const auto originY = Weather_GetOrigin(display, NC2Layout::EngineDisplayOffset::WorldPixelY, NC2Layout::EngineDisplayOffset::BufferHeight, 10);
 		const auto originX = Weather_GetOrigin(display, NC2Layout::EngineDisplayOffset::WorldPixelX, NC2Layout::EngineDisplayOffset::BufferWidth, 10);
 
@@ -115,7 +129,7 @@ namespace NC2E2
 			return;
 		}
 
-		NRemaster::Rendering::FlushHardwareSprites(static_cast<const NXBasics::CBitmap*>(bitmap), __FUNCTION__);
+		NRemaster::Rendering::PrepareCpuAccess(static_cast<const NXBasics::CBitmap*>(bitmap), __FUNCTION__);
 
 		auto* pixels = Read<std::uint32_t*>(bitmap, NC2Layout::BitmapStorageOffset::TrueColorMemory);
 
@@ -159,7 +173,7 @@ namespace NC2E2
 			return;
 
 		NXBasics::CRandom random(1);
-		const auto time = Signed(timeGetTime());
+		const auto time = Signed(WeatherMilliseconds());
 		const auto originY = Weather_GetOrigin(display, NC2Layout::EngineDisplayOffset::WorldPixelY, NC2Layout::EngineDisplayOffset::BufferHeight, 9);
 		const auto originX = Weather_GetOrigin(display, NC2Layout::EngineDisplayOffset::WorldPixelX, NC2Layout::EngineDisplayOffset::BufferWidth, 9);
 
@@ -169,7 +183,7 @@ namespace NC2E2
 			return;
 		}
 
-		NRemaster::Rendering::FlushHardwareSprites(static_cast<const NXBasics::CBitmap*>(bitmap), __FUNCTION__);
+		NRemaster::Rendering::PrepareCpuAccess(static_cast<const NXBasics::CBitmap*>(bitmap), __FUNCTION__);
 
 		auto* pixels = Read<std::uint32_t*>(bitmap, NC2Layout::BitmapStorageOffset::TrueColorMemory);
 
@@ -220,7 +234,7 @@ namespace NC2E2
 			return;
 
 		NXBasics::CRandom random(1);
-		const auto time = Signed(timeGetTime());
+		const auto time = Signed(WeatherMilliseconds());
 		const auto originY = Weather_GetOrigin(display, NC2Layout::EngineDisplayOffset::WorldPixelY, NC2Layout::EngineDisplayOffset::BufferHeight, 9);
 		const auto originX = Weather_GetOrigin(display, NC2Layout::EngineDisplayOffset::WorldPixelX, NC2Layout::EngineDisplayOffset::BufferWidth, 9);
 
@@ -230,7 +244,7 @@ namespace NC2E2
 			return;
 		}
 
-		NRemaster::Rendering::FlushHardwareSprites(static_cast<const NXBasics::CBitmap*>(bitmap), __FUNCTION__);
+		NRemaster::Rendering::PrepareCpuAccess(static_cast<const NXBasics::CBitmap*>(bitmap), __FUNCTION__);
 
 		auto* pixels = Read<std::uint32_t*>(bitmap, NC2Layout::BitmapStorageOffset::TrueColorMemory);
 

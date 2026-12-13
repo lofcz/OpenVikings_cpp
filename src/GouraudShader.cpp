@@ -1,8 +1,8 @@
-#include "HardwareSpriteRenderer.h"
+#include "render/SpriteSubmission.h"
 #include "C2LifetimeAccess.h"
 #include "C2ObjectLayout.h"
 #include "GouraudShader.h"
-#include "HardwareTerrainRenderer.h"
+#include "render/TerrainSubmission.h"
 #include "XBitmap.h"
 #include "XPalette.h"
 #include "XPixelFormatConverter.h"
@@ -139,10 +139,10 @@ namespace NToolGouraudShader
 		template <bool vertexColor, bool alpha, bool simd>
 		void Shade(CGouraudShader& shader, const SScanline* rows = gScanlines, bool allowHardware = true)
 		{
-			if (allowHardware && NRemaster::Rendering::SubmitHardwareTerrain(shader, rows, (vertexColor ? 1u : 0u) | (alpha ? 2u : 0u) | (simd ? 4u : 0u)))
+			if constexpr (NRemaster::Rendering::HasHardwareTerrain)
 			{
-
-				return;
+				if (allowHardware && NRemaster::Rendering::SubmitHardwareTerrain(shader, rows, (vertexColor ? 1u : 0u) | (alpha ? 2u : 0u) | (simd ? 4u : 0u)))
+					return;
 			}
 
 			const void* converter = NXBasics::g32BitPixelConverter;
@@ -157,7 +157,7 @@ namespace NToolGouraudShader
 					leftShifts[i] = i == 0 ? 0 : Read<U>(converter, NC2Layout::TrueColorConverterOffset::RedLeftShift + channel * NC2Layout::RecordSize::PixelChannelValue32);
 				}
 
-			NRemaster::Rendering::FlushHardwareSprites(shader.bitmap, __FUNCTION__);
+			NRemaster::Rendering::PrepareCpuAccess(shader.bitmap, __FUNCTION__);
 
 			auto* storage = Read<std::byte*>(shader.bitmap, NC2Layout::BitmapStorageOffset::TrueColorMemory);
 			const I pitch = Read<I>(shader.bitmap, NC2Layout::BitmapStorageOffset::RowPixelCount);
