@@ -211,19 +211,21 @@ namespace NXSys2DApp
 
 	void CDisplay::CopyCompositedFrame(NXBasics::CBitmap* bitmap) const
 	{
-		if (bitmap == nullptr || bitmap->mDepth != 2 || bitmap->mRectangle.width != mWidth || bitmap->mRectangle.height != mHeight)
-		{
-
+		if (!mPixels || bitmap == nullptr || bitmap->mDepth != 2 || bitmap->mRectangle.width != mWidth || bitmap->mRectangle.height != mHeight)
 			return;
-		}
 
 #ifdef _WIN32
 		ResolveHardwareFrame();
 #endif
 		NRemaster::Rendering::PrepareCpuAccess(bitmap, __FUNCTION__);
-		NRemaster::Rendering::PrepareCpuAccess(mHudBitmap, __FUNCTION__);
 
-		const bool pointFilter = mHudBitmap != nullptr && mWidth % mHudWidth == 0 && mHeight % mHudHeight == 0 && mWidth / mHudWidth == mHeight / mHudHeight;
+		const auto hud = CurrentFrame().hud;
+		const bool showHud = hud.Valid();
+		if (showHud)
+			NRemaster::Rendering::PrepareCpuAccess(mHudBitmap, __FUNCTION__);
+
+		const NRemaster::Rendering::SViewport target{ 0, 0, mWidth, mHeight };
+		const bool pointFilter = target.IntegerScale(hud.width, hud.height);
 
 		for (int y = 0; y < mHeight; ++y)
 		{
@@ -232,15 +234,15 @@ namespace NXSys2DApp
 				const auto background = mPixels[static_cast<std::size_t>(y) * mWidth + x];
 				auto result = background & 0x00FFFFFF;
 
-				if (mHudBitmap != nullptr)
+				if (showHud)
 				{
-					const double u = (x + 0.5) * mHudWidth / mWidth - 0.5;
-					const double v = (y + 0.5) * mHudHeight / mHeight - 0.5;
+					const double u = (x + 0.5) * hud.width / mWidth - 0.5;
+					const double v = (y + 0.5) * hud.height / mHeight - 0.5;
 					const int ix = u < 0 ? -1 : static_cast<int>(u), iy = v < 0 ? -1 : static_cast<int>(v);
-					const auto sample = [this](int sx, int sy)
+					const auto sample = [&hud](int sx, int sy)
 					{
-
-						return mHudBitmap->mTrueColorMemory[static_cast<std::size_t>((std::clamp)(sy, 0, mHudHeight - 1)) * mHudBitmap->mRowPixelCount + (std::clamp)(sx, 0, mHudWidth - 1)];
+						const auto row = static_cast<std::size_t>((std::clamp)(sy, 0, hud.height - 1));
+						return hud.pixels[row * hud.pitch + (std::clamp)(sx, 0, hud.width - 1)];
 					};
 					const auto p00 = sample(ix, iy), p10 = sample(ix + 1, iy), p01 = sample(ix, iy + 1), p11 = sample(ix + 1, iy + 1);
 					const auto channel = [&](int shift)
@@ -295,7 +297,7 @@ namespace NXSys2DApp
 		bitmap->BlitToFrame(mPixels, mWidth, mHeight, x, y);
 	}
 
-	// Legacy MPEG decoding is isolated from window presentation and monitor modes.
+	// Both Bink and DirectShow supply packed RGB frames at the movie resolution.
 	bool CDisplay::VideoFrameToScreen(const void* pixels, std::int32_t pitch, std::int32_t width, std::int32_t height, std::uint32_t bits, std::uint32_t redMask, std::uint32_t greenMask, std::uint32_t blueMask)
 	{
 		if (mPixels == nullptr || pixels == nullptr || !IsSupportedMode(width, height, 32) || (bits != 16 && bits != 24 && bits != 32) || redMask == 0 || greenMask == 0 || blueMask == 0)

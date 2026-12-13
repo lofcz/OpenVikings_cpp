@@ -46,6 +46,30 @@ int main()
 	if (pixel != 0x80806050u)
 		return 4;
 
+	// A registered HUD root alone must not affect a loading screen capture.
+	CBitmap capture(display->GetWidth(), display->GetHeight(), 2);
+	world.Fill(0x00123456u);
+	display->BitmapToScreen(&world, 0, 0);
+	display->CopyCompositedFrame(&capture);
+	if (capture.Draw_GetPixel_Long(0, 0) != 0x00123456u)
+		return 9;
+
+	int width = display->GetWidth(), height = display->GetHeight();
+	if (!display->ConfigureHud(width, height))
+		return 10;
+	CBitmap overlay(width, height, 2);
+	overlay.Fill(0x00654321u);
+	display->SetHudBitmap(&overlay);
+	display->GetWorldComposition()->Fill(0u);
+	display->BitmapToScreen(display->GetWorldComposition(), 0, 0);
+	display->CopyCompositedFrame(&capture);
+	if (capture.Draw_GetPixel_Long(0, 0) != 0x00654321u)
+		return 11;
+	display->BitmapToScreen(&world, 0, 0);
+	display->CopyCompositedFrame(&capture);
+	if (capture.Draw_GetPixel_Long(0, 0) != 0x00123456u)
+		return 12;
+
 	display->DisableHud();
 
 	// The palette lookup ignores alpha and leaves pixels outside the virtual view intact.
