@@ -1,5 +1,7 @@
 #pragma once
 
+#include "render/FrameRenderer.h"
+#include "render/Hud.h"
 #include <Windows.h>
 #include <cstdint>
 
@@ -19,11 +21,11 @@ namespace NXBasics
 namespace NXSys2DApp
 {
 	// Remaster presentation backend; no native object-layout contract.
-	class CDisplay
+	class CDisplay : private NRemaster::Rendering::IFrameRenderer
 	{
 	  public:
 		explicit CDisplay(bool fullscreen);
-		~CDisplay();
+		~CDisplay() override;
 		bool StartUp(HWND windowHandle, std::int32_t width, std::int32_t height, std::int32_t depth);
 		void ShutDown();
 		bool SetDisplayMode(std::int32_t width, std::int32_t height, std::int32_t depth);
@@ -136,7 +138,8 @@ namespace NXSys2DApp
 		bool CaptureHardwareFrame(NXBasics::CBitmap* bitmap);
 		ID3D11ShaderResourceView* ConvertHardwareBitmap(NXBasics::CBitmap* bitmap, bool hud);
 		bool ResizeTarget();
-		bool DrawHud(ID3D11ShaderResourceView* image);
+		bool Draw(const NRemaster::Rendering::SFrame& frame, const NRemaster::Rendering::SViewport& area) override;
+		bool DrawHud(ID3D11ShaderResourceView* image, const NRemaster::Rendering::SPlane& hud, const NRemaster::Rendering::SViewport& area);
 		void DrawRenderInfo(const RECT& area, bool hardwareWorld, bool showHud, bool hardwareHud);
 		HWND mWindowHandle = nullptr;
 		std::int32_t mWidth = 0;
@@ -162,6 +165,4 @@ namespace NXSys2DApp
 	};
 
 	// Only the dedicated GUI plane uses its high byte as inverse coverage.
-	bool IsRemasterHudBitmap(const NXBasics::CBitmap* bitmap);
-	void CompositeHudPixel(std::uint32_t& background, std::uint32_t foreground);
 }
