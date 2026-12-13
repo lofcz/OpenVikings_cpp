@@ -25,7 +25,27 @@ int main()
 		const auto w = area.right - area.left, h = area.bottom - area.top;
 		if (w <= 0 || h <= 0 || w * 200 != h * 320)
 			return 4;
-		std::printf("D3D11 viewport %ld x %ld, bitmap round trip OK\n", w, h);
+		int width = display.GetWidth(), height = display.GetHeight();
+		if (!display.ConfigureHud(width, height))
+			return 5;
+		NXBasics::CBitmap hud(width, height, 2);
+		hud.Fill(0x00654321u);
+		display.SetHudBitmap(&hud);
+		display.GetWorldComposition()->Fill(0u);
+		display.BitmapToScreen(display.GetWorldComposition(), 0, 0);
+		display.Update();
+		display.CopyCompositedFrame(&capture);
+		if (capture.Draw_GetPixel_Long(0, 0) != 0x00654321u)
+			return 6;
+
+		// During loading, a full-screen bitmap replaces the world and its HUD.
+		display.BitmapToScreen(&source, 0, 0);
+		display.Update();
+		display.CopyCompositedFrame(&capture);
+		if (capture.Draw_GetPixel_Long(0, 0) != 0x00123456u)
+			return 7;
+		display.DisableHud();
+		std::printf("D3D11 viewport %ld x %ld, bitmap and HUD capture OK\n", w, h);
 	}
 	DestroyWindow(window);
 }
