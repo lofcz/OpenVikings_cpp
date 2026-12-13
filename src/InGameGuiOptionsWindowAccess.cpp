@@ -4,7 +4,7 @@
 #include "C2E2AmbientSoundManagerAccess.h"
 #include "C2E2LevelOfDetailManager.h"
 #include "C2EngineDisplayManager.h"
-#include "HardwareTerrainRenderer.h"
+#include "render/TerrainSubmission.h"
 #include "C2EngineDisplayAccess.h"
 #include "C2EngineLifetimeAccess.h"
 #include "C2GameControlNetwork.h"
@@ -18,7 +18,9 @@
 #include "C2SavegameIO.h"
 #include "C2SavegamesManager.h"
 #include "C2UserNetworkCommandAccess.h"
+#ifdef _WIN32
 #include "CDAudioManager.h"
+#endif
 #include "DMManager.h"
 #include "DSManager.h"
 #include "GameProfile.h"
@@ -32,7 +34,7 @@
 #include "InGameGuiOptionsWindowAccess.h"
 #include "MasterControlProgram.h"
 #include "MasterPropertyManager.h"
-#include "NetworkShutdown.h"
+#include "NetworkSessionAccess.h"
 #include "SwitchIdentifiers.h"
 #include "X2DApplication.h"
 #include "XCrtFileAccess.h"
@@ -307,6 +309,8 @@ namespace NC2InGameGuiMiscWindows
 				const bool softwareMouse = Read<std::uint8_t>(manager, NC2Layout::InGameGuiManagerOffset::SoftwareMouse) != 0;
 				button({ 4, 348, 244, 18 }, 0x3E, SwitchIds::OptionsWindowCommand::SoftwareMouse, true, softwareMouse);
 				button({ 250, 348, 244, 18 }, 0x3F, SwitchIds::OptionsWindowCommand::HardwareMouse, true, !softwareMouse);
+				if constexpr (!NRemaster::Rendering::HasHardwareTerrain)
+					break;
 				text({ 4, 372, 458, 14 }, 0, "Renderer");
 				const bool hardwareRenderer = NRemaster::Rendering::IsHardwareRendererSelected();
 				button({ 4, 388, 228, 18 }, 0, SwitchIds::OptionsWindowCommand::HardwareRenderer, true, hardwareRenderer, "Hardware");
@@ -355,7 +359,7 @@ namespace NC2InGameGuiMiscWindows
 				NXBaseGui::BaseWindow_Element_Add(window, element);
 				element = makeButton({ 332, y, 162, 18 }, 0x4B, SwitchIds::OptionsWindowCommand::CdMusic, true, musicMode == 3);
 
-				if (NCDAudioManager::CCDAudioManager::sTheObjectPtr == nullptr || !NC2E2::Tool_Sound_IsCDAUsable())
+				if (!NC2E2::Tool_Sound_IsCDAUsable())
 					Write<std::uint8_t>(element, NC2Layout::GuiTextButtonOffset::DisabledFlag, 1);
 
 				NXBaseGui::BaseWindow_Element_Add(window, element);
@@ -372,6 +376,7 @@ namespace NC2InGameGuiMiscWindows
 					y += 34;
 				}
 
+#ifdef _WIN32
 				auto* cd = NCDAudioManager::CCDAudioManager::sTheObjectPtr;
 
 				if (cd != nullptr && musicMode == 3)
@@ -407,6 +412,7 @@ namespace NC2InGameGuiMiscWindows
 					text({ 298, y, 96, 18 }, 0, caption);
 					button({ 396, y, 96, 18 }, 0x51, SwitchIds::OptionsWindowCommand::CdVolumeUp, false, false, "+", NC2GuiToolsBase::StringTool_GetGameGuiMainStringPtr(0x51));
 				}
+#endif
 
 				break;
 			}
@@ -570,13 +576,17 @@ namespace NC2InGameGuiMiscWindows
 		auto* manager = NInGameGuiManager::CInGameGuiManager::sTheObjectPtr;
 		auto* properties = NMasterPropertyManager::CPropertyManager::sTheObjectPtr;
 		auto* sound = NDSManager::CManager::sTheObjectPtr;
+#ifdef _WIN32
 		auto* cd = NCDAudioManager::CCDAudioManager::sTheObjectPtr;
+#endif
 		bool update = true;
 
 		switch (command)
 		{
 			case SwitchIds::OptionsWindowCommand::HardwareRenderer:
 			case SwitchIds::OptionsWindowCommand::SoftwareRenderer:
+				if constexpr (!NRemaster::Rendering::HasHardwareTerrain)
+					break;
 				properties->Property_Add("gfx_renderer", true, command == SwitchIds::OptionsWindowCommand::HardwareRenderer ? 1 : 0, nullptr);
 				properties->Options_Save_InGame();
 
@@ -646,7 +656,9 @@ namespace NC2InGameGuiMiscWindows
 				break;
 			case SwitchIds::OptionsWindowCommand::MusicOff:
 			case SwitchIds::OptionsWindowCommand::DirectMusic:
+#ifdef _WIN32
 			case SwitchIds::OptionsWindowCommand::CdMusic:
+#endif
 				properties->Property_Add("music_mode", true, static_cast<std::int32_t>(command - 0x2971), nullptr);
 				properties->Options_Save_InGame();
 				NC2E2::WorldMusic_Update(NC2Logic::gGameTime.tick);
@@ -674,6 +686,7 @@ namespace NC2InGameGuiMiscWindows
 				}
 
 				break;
+#ifdef _WIN32
 			case SwitchIds::OptionsWindowCommand::StartCdTrack:
 				if (cd == nullptr)
 				{
@@ -716,6 +729,7 @@ namespace NC2InGameGuiMiscWindows
 				}
 
 				break;
+#endif
 			case SwitchIds::OptionsWindowCommand::SortSavegamesByDate:
 				NC2Logic::gSavegamesManager->SortType_Set(2);
 				break;
