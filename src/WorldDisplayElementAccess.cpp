@@ -1,4 +1,4 @@
-#include "HardwareSpriteRenderer.h"
+#include "render/SpriteSubmission.h"
 #include "XPalette.h"
 #include "C2DefaultInteraction.h"
 #include "C2E2AmbientSoundManagerAccess.h"
@@ -1050,13 +1050,13 @@ namespace NC2InGameGuiWorldElement
 			void* palette = WorldDisplayElement_ReadField<void*>(element, NC2Layout::WorldGuiElementOffset::DarkenPalette);
 			const std::uint32_t* table = NXBasics::Palette_GetTrueColorTablePtr(palette);
 
-			if (NRemaster::Rendering::SubmitHardwareRemap(bitmap, table))
+			if constexpr (NRemaster::Rendering::HasHardwareSprites)
 			{
+				if (NRemaster::Rendering::SubmitHardwareRemap(bitmap, table))
+					return;
 
-				return;
+				NRemaster::Rendering::FlushHardwareSprites(bitmap, __FUNCTION__);
 			}
-
-			NRemaster::Rendering::FlushHardwareSprites(bitmap, __FUNCTION__);
 
 			for (std::uint32_t y = 0; y < height; ++y)
 			{
