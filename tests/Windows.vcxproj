@@ -62,13 +62,24 @@
     <Check Include="BinkPlayback.cpp;BitmapExport.cpp;CommandLine.cpp;FileCompressor.cpp;GameMedia.cpp;GameStartup.cpp" />
     <Check Include="MusicLifecycle.cpp;RemasterLog.cpp;SoftwareTerrain.cpp;SoundEffects.cpp" />
     <Check Include="TextEncoding.cpp;UnicodeFont.cpp;WindowsDisplay.cpp" />
+    <Check Include="NativeMenu.cpp" Condition="'$(OV_CULTURES2_DIR)'!=''" />
   </ItemGroup>
   <Target Name="Test">
     <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="RunTest"
              Properties="Configuration=$(Configuration);Platform=$(Platform);TestName=%(Check.Filename)" />
   </Target>
   <Target Name="RunTest" DependsOnTargets="Build">
+    <PropertyGroup>
+      <TestDirectory>$(OutDir)</TestDirectory>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(TestName)'=='NativeMenu'">
+      <TestDirectory>$(OV_CULTURES2_DIR)</TestDirectory>
+      <OV_GAME_LANGUAGE Condition="'$(OV_GAME_LANGUAGE)'==''">1</OV_GAME_LANGUAGE>
+      <TestArguments>&quot;$(OV_GAME_LANGUAGE)&quot;</TestArguments>
+    </PropertyGroup>
+    <Error Condition="'$(TestName)'=='NativeMenu' and !Exists('$(TestDirectory)\DataX\Libs\data0001.lib')"
+           Text="Set OV_CULTURES2_DIR to the Cultures 2 directory containing DataX." />
     <Message Text="Running $(TestName) ($(Platform) $(Configuration))" Importance="high" />
-    <Exec Command="&quot;$(TargetPath)&quot;" WorkingDirectory="$(OutDir)" />
+    <Exec Command="&quot;$(TargetPath)&quot; $(TestArguments)" WorkingDirectory="$(TestDirectory)" Timeout="90000" />
   </Target>
 </Project>

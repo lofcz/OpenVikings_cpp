@@ -10,9 +10,23 @@
 #include "X2DDisplay.h"
 #include "XBitmap.h"
 
+#ifdef _WIN32
+#include <Windows.h>
+#else
 #include <SDL3/SDL.h>
+#endif
 #include <cstdio>
 #include <string>
+
+static bool HasGameTitle(NXSys2DApp::TWindowHandle window)
+{
+#ifdef _WIN32
+	wchar_t title[128]{};
+	return GetWindowTextW(window, title, 128) && std::wstring(title) == L"OpenVikings - Cultures 2";
+#else
+	return std::string(SDL_GetWindowTitle(window)) == "OpenVikings - Cultures 2";
+#endif
+}
 
 int main(int argc, char** argv)
 {
@@ -23,13 +37,17 @@ int main(int argc, char** argv)
 	std::string options = "intro_skip game_pre_stuff_skip set_language:";
 	options += argv[1];
 	NXSys2DApp::SApplicationControl control;
+#ifdef _WIN32
+	control.instance = GetModuleHandleW(nullptr);
+	control.showCommand = SW_SHOW;
+#endif
 	control.commandLine = options.data();
 	NMasterControlProgram::CMasterControlProgram game(control);
 	if (!game.IsReady() || !game.System_ProgramState_StartUpSystem())
 		return 2;
 
 	auto* app = NXSys2DApp::CApplication::sTheObjectPtr;
-	if (std::string(SDL_GetWindowTitle(app->GetWindowHandle())) != "OpenVikings - Cultures 2")
+	if (!HasGameTitle(app->GetWindowHandle()))
 		return 5;
 	int menuFrames = 0;
 	while (menuFrames < 3)
@@ -86,7 +104,8 @@ int main(int argc, char** argv)
 	}
 	if (!map)
 		return 7;
-	std::printf("Starting campaign %u, map %u\n", map->campaignId, map->campaignMapId);
+	const auto campaign = static_cast<unsigned>(map->campaignId);
+	const auto mission = static_cast<unsigned>(map->campaignMapId);
 	const auto selected = map->guid;
 	auto* menu = NC2MainMenuGuiManager::CGuiManager::sTheObjectPtr;
 	menu->HandleCommand(SwitchIds::MainMenuCommand::StartSelectedCampaignMap, reinterpret_cast<std::uintptr_t>(&selected));
@@ -112,5 +131,7 @@ int main(int argc, char** argv)
 		return 12;
 
 	game.System_ProgramState_EndCurrent();
+	std::printf("Campaign %u, map %u loaded, resized and returned to the menu.\n", campaign, mission);
+	std::fflush(stdout);
 	return 0;
 }

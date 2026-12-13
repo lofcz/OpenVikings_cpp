@@ -119,6 +119,8 @@ msbuild tests\Windows.vcxproj /t:Test /p:Platform=Win32 /p:Configuration=Release
 
 To run one test, replace `/t:Test` with `/t:RunTest /p:TestName=WindowsDisplay` and use the desired test's filename without the `.cpp` extension.
 
+To include the campaign test, add `/p:OV_CULTURES2_DIR="C:\Games\Cultures2" /p:OV_GAME_LANGUAGE=4` for Czech, or use the language ID for your copy. The test runs in the selected directory, opens a campaign map, resizes the window and returns to the main menu.
+
 ### Debug crash dumps
 
 Start the Debug executable directly to record crashes without Visual Studio. A hidden diagnostic instance of the same executable monitors it and writes a full-memory `.dmp` plus a `.txt` error report into the game's startup working directory. Dumps cover unhandled exceptions, explicit fatal game errors, CRT assertions, `abort()`/`terminate()` and unhandled fail-fast exceptions. The diagnostic instance exits when the game ends; starting under Visual Studio keeps the existing debugger in control.
