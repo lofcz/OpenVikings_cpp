@@ -14,6 +14,8 @@
 #include <algorithm>
 #include <filesystem>
 #include <new>
+#include <string>
+#include <system_error>
 
 namespace NGameMusic
 {
@@ -42,9 +44,20 @@ namespace NGameMusic
 		class CScore final : public IScoreBackend
 		{
 		  public:
-			void Update() override { NDMManager::Update(gDirectMusicManager); }
-			void Stop() override { NDMManager::ProcessEvent(gDirectMusicManager, 0, 0, 1); }
-			void StopWorker() override { NDMManager::Exit(gDirectMusicManager); }
+			void Update() override
+			{
+				NDMManager::Update(gDirectMusicManager);
+			}
+
+			void Stop() override
+			{
+				NDMManager::ProcessEvent(gDirectMusicManager, 0, 0, 1);
+			}
+
+			void StopWorker() override
+			{
+				NDMManager::Exit(gDirectMusicManager);
+			}
 
 			void ShutDown() override
 			{
@@ -79,15 +92,29 @@ namespace NGameMusic
 			if (properties.Property_DoesExists("dm_off"))
 				return;
 
-			const auto directory = std::filesystem::absolute(NRemaster::GetRelativeMusicDirectory()).make_preferred().string();
+			std::string directory;
+			try
+			{
+				directory = std::filesystem::absolute(NRemaster::GetRelativeMusicDirectory()).make_preferred().string();
+			}
+			catch (const std::system_error&)
+			{
+				return;
+			}
+
 			auto* memory = NXBasics::Runtime_AllocateWithNewHandler(NDMManager::ManagerSize, 1);
 			if (!memory)
 				return;
 
 			NDMManager::Construct(memory);
 			static CScore backend;
+			if (!NDMManager::Init(gDirectMusicManager, 0, directory.c_str()))
+			{
+				backend.ShutDown();
+				return;
+			}
+
 			score = &backend;
-			NDMManager::Init(gDirectMusicManager, 0, directory.c_str());
 			if (properties.Property_DoesExists("dm_volume"))
 				score->SetVolume(properties.Property_GetIntegerValue("dm_volume"));
 		}
@@ -99,7 +126,10 @@ namespace NGameMusic
 		class CCompactDisc final : public IDiscBackend
 		{
 		  public:
-			void Update() override { CdManager::sTheObjectPtr->CheckLoopTrack(); }
+			void Update() override
+			{
+				CdManager::sTheObjectPtr->CheckLoopTrack();
+			}
 
 			void StopIfPlaying() override
 			{
@@ -121,9 +151,20 @@ namespace NGameMusic
 				return drive && cd->Init(drive) ? cd->NumberOfTracks() : 0;
 			}
 
-			std::uint32_t CurrentTrack() override { return CdManager::sTheObjectPtr->GetCurrentTrack(); }
-			void Start(std::uint32_t track) override { CdManager::sTheObjectPtr->StartTrack(track); }
-			void Stop() override { CdManager::sTheObjectPtr->StopTrack(); }
+			std::uint32_t CurrentTrack() override
+			{
+				return CdManager::sTheObjectPtr->GetCurrentTrack();
+			}
+
+			void Start(std::uint32_t track) override
+			{
+				CdManager::sTheObjectPtr->StartTrack(track);
+			}
+
+			void Stop() override
+			{
+				CdManager::sTheObjectPtr->StopTrack();
+			}
 
 			int Volume() override
 			{
@@ -138,8 +179,15 @@ namespace NGameMusic
 #endif
 	}
 
-	IScore* Score() { return score; }
-	ICompactDisc* Disc() { return disc; }
+	IScore* Score()
+	{
+		return score;
+	}
+
+	ICompactDisc* Disc()
+	{
+		return disc;
+	}
 
 	Mode SelectedMode()
 	{

@@ -6,6 +6,7 @@
 #include <objbase.h>
 #include <process.h>
 #else
+#include <SDL3/SDL_thread.h>
 #include <chrono>
 #include <condition_variable>
 #include <system_error>
@@ -39,6 +40,13 @@ namespace NRemaster::Platform
 #else
 		std::thread thread;
 		std::condition_variable wake;
+
+		static void Run(Entry run, void* data)
+		{
+			run(data, nullptr);
+			// A std::thread must release its SDL thread-local storage before exiting.
+			SDL_CleanupTLS();
+		}
 #endif
 
 	  public:
@@ -64,7 +72,7 @@ namespace NRemaster::Platform
 #else
 			try
 			{
-				thread = std::thread(run, data, nullptr);
+				thread = std::thread(Run, run, data);
 				return true;
 			}
 			catch (const std::system_error&)
