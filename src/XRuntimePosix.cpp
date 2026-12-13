@@ -1,6 +1,7 @@
 #include "XCrtFileAccess.h"
 
 #ifndef _WIN32
+#include "platform/NativePath.h"
 #include <algorithm>
 #include <cerrno>
 #include <cstring>
@@ -13,40 +14,40 @@
 
 namespace NXBasics
 {
-	namespace
+	namespace fs = std::filesystem;
+
+	// Keep DOS spelling in archive keys. Resolve loose files at the OS boundary only.
+	fs::path NativePath(std::string name)
 	{
-		namespace fs = std::filesystem;
+		std::replace(name.begin(), name.end(), '\\', '/');
+		const fs::path path(name);
+		std::error_code error;
+		if (fs::exists(path, error))
+			return path;
 
-		// Keep DOS spelling in archive keys. Resolve loose files at the OS boundary only.
-		fs::path NativePath(std::string name)
+		fs::path resolved = path.root_path();
+		for (const auto& part : path.relative_path())
 		{
-			std::replace(name.begin(), name.end(), '\\', '/');
-			const fs::path path(name);
-			std::error_code error;
-			if (fs::exists(path, error))
-				return path;
-
-			fs::path resolved = path.root_path();
-			for (const auto& part : path.relative_path())
+			auto next = resolved / part;
+			if (!part.empty() && !fs::exists(next, error))
 			{
-				auto next = resolved / part;
-				if (!part.empty() && !fs::exists(next, error))
+				fs::directory_iterator entry(resolved.empty() ? "." : resolved, error);
+				for (; entry != fs::directory_iterator(); entry.increment(error))
 				{
-					fs::directory_iterator entry(resolved.empty() ? "." : resolved, error);
-					for (; entry != fs::directory_iterator(); entry.increment(error))
+					if (Runtime_CompareStringsIgnoreCase(entry->path().filename().c_str(), part.c_str()) == 0)
 					{
-						if (Runtime_CompareStringsIgnoreCase(entry->path().filename().c_str(), part.c_str()) == 0)
-						{
-							next = entry->path();
-							break;
-						}
+						next = entry->path();
+						break;
 					}
 				}
-				resolved = next;
 			}
-			return resolved;
+			resolved = next;
 		}
+		return resolved;
+	}
 
+	namespace
+	{
 		struct Search
 		{
 			fs::directory_iterator entry;
