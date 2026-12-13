@@ -13,9 +13,12 @@
 #include <initializer_list>
 #include <cstring>
 #include <new>
+#ifdef _WIN32
 #include <Windows.h>
-
 #pragma comment(lib, "Ole32.lib")
+#else
+#include "XDiagnostics.h"
+#endif
 
 namespace NXSys2DApp
 {
@@ -39,10 +42,12 @@ namespace NXSys2DApp
 	// Original function: FUN_00479076
 	SApplicationControl::SApplicationControl()
 	{
+#ifdef _WIN32
 		static_assert(offsetof(SApplicationControl, screenWidth) == (sizeof(void*) == 8 ? 0x20 : 0x14));
 		static_assert(offsetof(SApplicationControl, fullscreenToggle) == (sizeof(void*) == 8 ? 0x44 : 0x38));
 		static_assert(offsetof(SApplicationControl, fullscreenToggledCallback) == (sizeof(void*) == 8 ? 0x48 : 0x3C));
 		static_assert(offsetof(SApplicationControl, windowMessageCallback) == (sizeof(void*) == 8 ? 0x58 : 0x44));
+#endif
 		std::memset(this, 0, sizeof(*this));
 
 		screenWidth = 800;
@@ -65,14 +70,20 @@ namespace NXSys2DApp
 	                                                                            mOwnsSystemManager(false),
 	                                                                            mPadding49{ },
 	                                                                            mWindow(nullptr),
+#ifdef _WIN32
 	                                                                            mMouseWheelMessage(0),
 	                                                                            mDirectXVersion(0),
 	                                                                            mDirectXPlatform(0),
+#else
+	                                                                            mVideoInitialized(SDL_InitSubSystem(SDL_INIT_VIDEO)),
+#endif
 	                                                                            mDisplayModeData{ }
 	{
+#ifdef _WIN32
 		static_assert(offsetof(CApplication, mWindow) == (sizeof(void*) == 8 ? 0x68 : 0x4C));
 		static_assert(offsetof(CApplication, mMouseWheelMessage) == (sizeof(void*) == 8 ? 0x70 : 0x50));
 		static_assert(offsetof(CApplication, mDisplayModeData) == (sizeof(void*) == 8 ? 0x7C : 0x5C));
+#endif
 		sTheObjectPtr = this;
 
 		if (NXBasics::CXBSystemManager::sTheObjectPtr == nullptr)
@@ -81,21 +92,28 @@ namespace NXSys2DApp
 			mOwnsSystemManager = true;
 		}
 
+#ifdef _WIN32
 		NXBasics::CXBSystemManager::sFatalErrorFunctionPtr = reinterpret_cast<void*>(&NXSysMisc::XWS_AbortBox);
 		NXBasics::CXBSystemManager::sWarningErrorFunctionPtr = reinterpret_cast<void*>(&NXSysMisc::XWS_WarningBox);
 		NXBasics::CXBSystemManager::sAssertFunctionPtr = reinterpret_cast<void*>(&NXSysMisc::XWS_AssertBox);
 
 		mMouseWheelMessage = RegisterWindowMessageA("MSWHEEL_ROLLMSG");
+#else
+		if (!mVideoInitialized)
+			return;
+#endif
 
 		l_GetDesktopDisplayMode();
 		l_GetFullscreenDisplayModes();
 	}
 
+#ifdef _WIN32
 	HINSTANCE CApplication::GetInstance() const
 	{
 
 		return instance;
 	}
+#endif
 
 	// Original function: FUN_00478c02
 	bool CApplication::SetDisplayMode(std::int32_t width, std::int32_t height, std::uint32_t depth, bool skipDisplayModeValidation)
@@ -113,15 +131,26 @@ namespace NXSys2DApp
 
 			if (!CanDisplayModeBeActivated(targetFullscreen, static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height), depth))
 			{
+#ifdef _WIN32
 				NXSysMisc::XWS_WarningBoxV("NXSys2DApp::CApplication::SetDisplayMode\n\n display mode not available (%d*%d-%d)", width, height, depth);
+#else
+				NXBasics::ReportWarning("Display mode unavailable (%d*%d-%u)", width, height, depth);
+#endif
 				return false;
 			}
 		}
 
 		if (!display->SetDisplayMode(width, height, static_cast<std::int32_t>(depth)))
 		{
+#ifdef _WIN32
 			NXSysMisc::XWS_WarningBoxV("NXSys2DApp::CApplication::SetDisplayMode\n\n could not set display mode (%d*%d-%d)", width, height, depth);
 			PostMessageA(mWindow->GetWindowHandle(), WM_CLOSE, 0, 0);
+#else
+			NXBasics::ReportWarning("Could not set display mode (%d*%d-%u)", width, height, depth);
+			SDL_Event quit{};
+			quit.type = SDL_EVENT_QUIT;
+			SDL_PushEvent(&quit);
+#endif
 			return false;
 		}
 
@@ -149,9 +178,12 @@ namespace NXSys2DApp
 			return false;
 		}
 
+#ifdef _WIN32
 		mWindow->ToggleFullscreen();
-
 		return true;
+#else
+		return GetDisplay()->ToggleFullscreen();
+#endif
 	}
 
 	// Original function: FUN_00478ce0
@@ -164,7 +196,7 @@ namespace NXSys2DApp
 	}
 
 	// Original function: FUN_00478ced
-	HWND CApplication::GetWindowHandle() const
+	TWindowHandle CApplication::GetWindowHandle() const
 	{
 		if (mWindow == nullptr)
 		{
@@ -248,6 +280,7 @@ namespace NXSys2DApp
 	// Original function: FUN_00478d8a
 	void CApplication::l_GetDesktopDisplayMode()
 	{
+#ifdef _WIN32
 		HDC deviceContext = GetDC(nullptr);
 
 		if (deviceContext != nullptr)
@@ -261,6 +294,15 @@ namespace NXSys2DApp
 			return;
 		}
 
+#else
+		if (const auto* mode = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay()))
+		{
+			mDisplayModeData.desktopWidth = mode->w;
+			mDisplayModeData.desktopHeight = mode->h;
+			mDisplayModeData.desktopDepth = 32;
+			return;
+		}
+#endif
 		mDisplayModeData.desktopWidth = 1024;
 		mDisplayModeData.desktopHeight = 768;
 		mDisplayModeData.desktopDepth = 32;
@@ -301,6 +343,7 @@ namespace NXSys2DApp
 			add(mode.width, mode.height);
 		}
 
+#ifdef _WIN32
 		DEVMODEW mode{ };
 		mode.dmSize = sizeof(mode);
 
@@ -308,6 +351,13 @@ namespace NXSys2DApp
 		{
 			add(mode.dmPelsWidth, mode.dmPelsHeight);
 		}
+#else
+		int count = 0;
+		auto** modes = SDL_GetFullscreenDisplayModes(SDL_GetPrimaryDisplay(), &count);
+		for (int index = 0; index < count; ++index)
+			add(modes[index]->w, modes[index]->h);
+		SDL_free(modes);
+#endif
 
 		const auto bySize = [](const SDisplayMode& left, const SDisplayMode& right)
 		{
@@ -343,8 +393,13 @@ namespace NXSys2DApp
 	{
 		ShutDown();
 
+#ifdef _WIN32
 		NXBasics::CXBSystemManager::sWarningErrorFunctionPtr = nullptr;
 		NXBasics::CXBSystemManager::sFatalErrorFunctionPtr = nullptr;
+#else
+		if (mVideoInitialized)
+			SDL_QuitSubSystem(SDL_INIT_VIDEO);
+#endif
 
 		if (mOwnsSystemManager && NXBasics::CXBSystemManager::sTheObjectPtr != nullptr)
 		{
@@ -357,7 +412,14 @@ namespace NXSys2DApp
 	// Original function: FUN_004791a6
 	bool CApplication::StartUp()
 	{
+#ifdef _WIN32
 		mWindow = new (std::nothrow) CWindow(instance, showCommand, screenWidth, screenHeight, screenDepth, fullscreen);
+#else
+		if (!mVideoInitialized || mWindow || NXSysKeyManager::CKeyManager::sTheObjectPtr || NXSysMouseManager::CMouseManager::sTheObjectPtr)
+			return false;
+		mKeyboard = {};
+		mWindow = new (std::nothrow) CWindow(screenWidth, screenHeight, screenDepth, fullscreen);
+#endif
 
 		if (mWindow == nullptr || !mWindow->IsInitialized())
 		{
@@ -366,8 +428,11 @@ namespace NXSys2DApp
 			return false;
 		}
 
-		new (std::nothrow) NXSysKeyManager::CKeyManager();
-		new (std::nothrow) NXSysMouseManager::CMouseManager();
+		if (!new (std::nothrow) NXSysKeyManager::CKeyManager() || !new (std::nothrow) NXSysMouseManager::CMouseManager())
+		{
+			ShutDown();
+			return false;
+		}
 
 		return true;
 	}
@@ -375,7 +440,9 @@ namespace NXSys2DApp
 	// Original function: FUN_0047929c
 	void CApplication::ShutDown()
 	{
-		// Unregister foreground input before destroying its target HWND.
+		if (!mWindow)
+			return;
+		// Unregister foreground input before destroying its target window.
 		delete NXSysMouseManager::CMouseManager::sTheObjectPtr;
 		delete NXSysKeyManager::CKeyManager::sTheObjectPtr;
 		delete mWindow;
@@ -391,6 +458,7 @@ namespace NXSys2DApp
 		}
 	}
 
+#ifdef _WIN32
 	// Original function: FUN_00479c09; Windows-only tool name inferred from its callers.
 	char FindCDDrive(const char* volumeName, const char* markerFileName)
 	{
@@ -435,4 +503,5 @@ namespace NXSys2DApp
 
 		return 0;
 	}
+#endif
 }

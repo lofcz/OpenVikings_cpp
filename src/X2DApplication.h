@@ -1,6 +1,8 @@
 #pragma once
 
-#include <Windows.h>
+#ifndef _WIN32
+#include "platform/SDLKeyboard.h"
+#endif
 
 #include "X2DWindow.h"
 #include <cstddef>
@@ -13,20 +15,27 @@ namespace NXBasics
 
 namespace NXSys2DApp
 {
-	char FindCDDrive(const char* volumeName, const char* markerFileName);
-
 	using TApplicationCallback = void(__cdecl*)();
+#ifdef _WIN32
+	char FindCDDrive(const char* volumeName, const char* markerFileName);
 	using TWindowMessageCallback = int(__cdecl*)(HWND windowHandle, UINT message, WPARAM wParam, LPARAM lParam);
+#else
+	using TWindowMessageCallback = int(*)(SDL_Window*, const SDL_Event&);
+#endif
 
 	struct SApplicationControl
 	{
 		// Original function: FUN_00479076
 		SApplicationControl();
 
+#ifdef _WIN32
 		HINSTANCE instance;
 		HINSTANCE previousInstance;
 		LPSTR commandLine;
 		int showCommand;
+#else
+		char* commandLine;
+#endif
 
 		bool fullscreen;
 		std::byte padding11[3];
@@ -51,7 +60,9 @@ namespace NXSys2DApp
 		TWindowMessageCallback windowMessageCallback;       // +0x44
 	};
 
+#ifdef _WIN32
 	static_assert(sizeof(SApplicationControl) == (sizeof(void*) == 8 ? 96 : 72), "Unexpected native application control layout");
+#endif
 
 	struct SDisplayMode
 	{
@@ -88,7 +99,7 @@ namespace NXSys2DApp
 		void FlipToGDISurface();
 
 		// Original function: FUN_00478ced
-		HWND GetWindowHandle() const;
+		TWindowHandle GetWindowHandle() const;
 		CDisplay* GetDisplay() const;
 
 		bool IsMouseCaptureAllowed() const
@@ -153,9 +164,11 @@ namespace NXSys2DApp
 		void UpdateDisplay();
 
 		// Original function: FUN_00479a61
+#ifdef _WIN32
 		LRESULT HandleWindowMessage(HWND windowHandle, UINT message, WPARAM wParam, LPARAM lParam);
 
 		HINSTANCE GetInstance() const;
+#endif
 
 		// Original function: FUN_004799d8
 		bool DoMessages();
@@ -173,11 +186,18 @@ namespace NXSys2DApp
 		bool mOwnsSystemManager;           // +0x48
 		std::byte mPadding49[3];           // +0x49
 		CWindow* mWindow;                  // +0x4C
+#ifdef _WIN32
 		UINT mMouseWheelMessage;           // +0x50
 		DWORD mDirectXVersion;             // +0x54
 		DWORD mDirectXPlatform;            // +0x58
+#else
+		bool mVideoInitialized;
+		NRemaster::Platform::CSDLKeyboard mKeyboard;
+#endif
 		SDisplayModeData mDisplayModeData; // +0x5C
 	};
 
+#ifdef _WIN32
 	static_assert(sizeof(CApplication) == (sizeof(void*) == 8 ? 1104 : 1068), "Unexpected native application layout");
+#endif
 }

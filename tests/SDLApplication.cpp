@@ -1,0 +1,83 @@
+#include "X2DApplication.h"
+#include "XMMouseManager.h"
+#include "XSystemManager.h"
+
+#include <cstdlib>
+
+namespace
+{
+	int toggles = 0;
+	void Check(bool condition)
+	{
+		if (!condition)
+		{
+			SDL_Log("Application check failed. SDL error: %s", SDL_GetError());
+			std::abort();
+		}
+	}
+}
+
+int main()
+{
+	using namespace NXSys2DApp;
+	using NXSysKeyManager::CKeyManager;
+	using NXSysMouseManager::CMouseManager;
+	Check(SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER, "dummy", SDL_HINT_OVERRIDE));
+	{
+		SApplicationControl control;
+		control.fullscreenToggledCallback = [] { ++toggles; };
+		CApplication app(control);
+		Check(app.StartUp());
+		Check(app.GetWindowHandle() && app.GetDisplay() && CKeyManager::sTheObjectPtr && CMouseManager::sTheObjectPtr);
+		Check(app.GetDisplayWidth() == 800 && app.GetDisplayHeight() == 600);
+		Check(app.SetDisplayMode(1024, 768, 32, false));
+		Check(app.GetDisplayWidth() == 1024 && app.GetDisplayHeight() == 768);
+		app.UpdateDisplay();
+		Check(app.DoMessages());
+
+		SDL_Event event{};
+		event.type = SDL_EVENT_KEY_DOWN;
+		event.key.key = SDLK_F11;
+		Check(SDL_PushEvent(&event));
+		event.key.key = SDLK_LEFT;
+		Check(SDL_PushEvent(&event));
+		Check(app.DoMessages());
+		NXSysKeyManager::SKeyMessage message{};
+		Check(CKeyManager::sTheObjectPtr->GetKey(message) && message.keyCode == 37);
+		Check(app.IsFullscreen() && toggles == 1);
+		Check(app.ToggleFullscreen() && !app.IsFullscreen() && toggles == 2);
+
+		event = {};
+		event.type = SDL_EVENT_KEY_DOWN;
+		event.key.key = SDLK_SPACE;
+		Check(SDL_PushEvent(&event));
+		event.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+		event.window.windowID = SDL_GetWindowID(app.GetWindowHandle());
+		Check(SDL_PushEvent(&event));
+		Check(app.DoMessages());
+		Check(!app.IsApplicationActive() && !app.IsWindowActive());
+		Check(CKeyManager::sTheObjectPtr->GetKeyboardMessage(message) == 0);
+		event.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+		Check(SDL_PushEvent(&event));
+		Check(app.DoMessages() && app.IsApplicationActive() && app.IsWindowActive());
+
+		event = {};
+		event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+		event.button.button = SDL_BUTTON_LEFT;
+		Check(SDL_PushEvent(&event));
+		event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+		Check(SDL_PushEvent(&event));
+		event.type = SDL_EVENT_QUIT;
+		Check(SDL_PushEvent(&event));
+		Check(app.DoMessages());
+		Check(app.DoMessages());
+		Check(!app.DoMessages());
+
+		app.ShutDown();
+		Check(!app.GetWindowHandle() && !app.GetDisplay() && !CKeyManager::sTheObjectPtr && !CMouseManager::sTheObjectPtr);
+		Check(app.StartUp());
+	}
+	Check(!CApplication::sTheObjectPtr && !NXBasics::CXBSystemManager::sTheObjectPtr);
+	Check(!CKeyManager::sTheObjectPtr && !CMouseManager::sTheObjectPtr);
+	Check(SDL_WasInit(SDL_INIT_VIDEO) == 0);
+}
