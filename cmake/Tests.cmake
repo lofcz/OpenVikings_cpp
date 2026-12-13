@@ -26,7 +26,7 @@ set_tests_properties(GameLifecycle MusicLifecycle PROPERTIES TIMEOUT 20
     WORKING_DIRECTORY "${empty_dir}"
     ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
 
-set(OV_CULTURES2_DIR "" CACHE PATH "Cultures 2 directory for the main menu smoke test")
+set(OV_CULTURES2_DIR "" CACHE PATH "Cultures 2 installation for the main menu and campaign smoke test")
 set(OV_GAME_LANGUAGE 1 CACHE STRING "Language ID for the main menu test")
 set(OV_GAME_ARCHIVE "" CACHE FILEPATH "Game library containing a localized title screen and sounds")
 set(OV_GAME_VIDEO "" CACHE FILEPATH "Cultures 2 Bink movie")

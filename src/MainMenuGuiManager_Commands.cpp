@@ -494,43 +494,40 @@ namespace NC2MainMenuGuiManager
 // Original function: FUN_004d6bbb; CGuiManagerDefaultMessageHandlerElement::XGui_BE_Message_Handle.
 bool __fastcall MainMenuGuiManagerDefaultMessageHandlerElement_XGui_BE_Message_Handle(void* /*element*/, void* /*unusedEdx*/, std::uint32_t message, std::uint32_t command, std::uintptr_t /*sender*/, std::uintptr_t data, std::uintptr_t /*extra*/)
 {
-	using namespace NC2Lifetime;
-	using namespace NC2MainMenuGuiManager;
+	if (message == 0x800)
+		NC2MainMenuGuiManager::CGuiManager::sTheObjectPtr->HandleCommand(command, data);
+
+	return true;
+}
+
+void NC2MainMenuGuiManager::CGuiManager::HandleCommand(std::uint32_t command, std::uintptr_t data)
+{
 	using NMasterControlProgram::CMasterControlProgram;
 	using NMasterControlProgram::TProgramState;
 
-	if (message != 0x800)
-		return true;
-
-	auto* gui = CGuiManager::sTheObjectPtr;
 	auto* master = CMasterControlProgram::sTheObjectPtr;
-	auto changeScreen = [gui](std::int32_t screen, bool shutdown = false)
-	{
-		gui->Screen_ChangeTo(screen, shutdown);
-	};
-
 	const auto numericData = static_cast<std::uint32_t>(data);
 
-	if (NRemaster::GameSetup::Skirmish::HandleCommand(*gui, command, numericData))
-		return true;
+	if (NRemaster::GameSetup::Skirmish::HandleCommand(*this, command, numericData))
+		return;
 
-	if (NRemaster::GameSetup::Menu::HandleCommand(*gui, command, numericData))
-		return true;
+	if (NRemaster::GameSetup::Menu::HandleCommand(*this, command, numericData))
+		return;
 
 	switch (command)
 	{
 		case SwitchIds::MainMenuCommand::ShowExitConfirmation:
-			changeScreen(SwitchIds::MainMenuScreen::ExitConfirmation);
+			Screen_ChangeTo(SwitchIds::MainMenuScreen::ExitConfirmation, false);
 			break;
 		case SwitchIds::MainMenuCommand::ExitGame:
 			NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_Add("game_start_post_picture_sequence", false, 0, nullptr);
 			master->System_ProgramState_ChangeNextTimePossible(TProgramState::TitleScreen, false);
 			break;
 		case SwitchIds::MainMenuCommand::ShowMainMenu:
-			changeScreen(SwitchIds::MainMenuScreen::MainMenu);
+			Screen_ChangeTo(SwitchIds::MainMenuScreen::MainMenu, false);
 			break;
 		case SwitchIds::MainMenuCommand::ShowSinglePlayerMenu:
-			changeScreen(SwitchIds::MainMenuScreen::SinglePlayerMenu);
+			Screen_ChangeTo(SwitchIds::MainMenuScreen::SinglePlayerMenu, false);
 			break;
 
 		case SwitchIds::MainMenuCommand::PlayIntro:
@@ -539,47 +536,53 @@ bool __fastcall MainMenuGuiManagerDefaultMessageHandlerElement_XGui_BE_Message_H
 		case SwitchIds::MainMenuCommand::InternetLobby:
 			break;
 		case SwitchIds::MainMenuCommand::ShowCredits:
-			changeScreen(SwitchIds::MainMenuScreen::Credits);
+			Screen_ChangeTo(SwitchIds::MainMenuScreen::Credits, false);
 			break;
 		case SwitchIds::MainMenuCommand::MainMenuAfterCdCheck:
 			if (NRemaster::GameMedia::IsPresent())
-				changeScreen(SwitchIds::MainMenuScreen::MainMenu);
+				Screen_ChangeTo(SwitchIds::MainMenuScreen::MainMenu, false);
 
 			break;
 		case SwitchIds::MainMenuCommand::DisableSinglePlayer:
 			CGuiManager::mStaticVars.singlePlayerDisabled = 1;
-			changeScreen(SwitchIds::MainMenuScreen::MainMenu);
+			Screen_ChangeTo(SwitchIds::MainMenuScreen::MainMenu, false);
 			break;
 		case SwitchIds::MainMenuCommand::ShowMapList:
-			changeScreen(SwitchIds::MainMenuScreen::MapList);
+			Screen_ChangeTo(SwitchIds::MainMenuScreen::MapList, false);
 			break;
 		case SwitchIds::MainMenuCommand::ShowCampaignMap:
-			changeScreen(SwitchIds::MainMenuScreen::CampaignMap);
+			Screen_ChangeTo(SwitchIds::MainMenuScreen::CampaignMap, false);
 			break;
 		case SwitchIds::MainMenuCommand::ShowCampaignMap2:
-			changeScreen(SwitchIds::MainMenuScreen::CampaignMapSecond);
+			Screen_ChangeTo(SwitchIds::MainMenuScreen::CampaignMapSecond, false);
 			break;
 		case SwitchIds::MainMenuCommand::ShowCampaignMap3:
-			changeScreen(SwitchIds::MainMenuScreen::CampaignMapThird);
+			Screen_ChangeTo(SwitchIds::MainMenuScreen::CampaignMapThird, false);
 			break;
 		case SwitchIds::MainMenuCommand::ShowUserCampaignMenu:
-			changeScreen(SwitchIds::MainMenuScreen::UserCampaignMenu);
+			Screen_ChangeTo(SwitchIds::MainMenuScreen::UserCampaignMenu, false);
 			break;
 		case SwitchIds::MainMenuCommand::ShowUserCampaign00:
-			changeScreen(SwitchIds::MainMenuScreen::UserCampaignList00);
+			Screen_ChangeTo(SwitchIds::MainMenuScreen::UserCampaignList00, false);
 			break;
 		case SwitchIds::MainMenuCommand::ShowUserCampaign01:
-			changeScreen(SwitchIds::MainMenuScreen::UserCampaignList01);
+			Screen_ChangeTo(SwitchIds::MainMenuScreen::UserCampaignList01, false);
 			break;
 		case SwitchIds::MainMenuCommand::ShowTutorialMapList:
-			changeScreen(SwitchIds::MainMenuScreen::TutorialMapList);
+			Screen_ChangeTo(SwitchIds::MainMenuScreen::TutorialMapList, false);
 			break;
 		case SwitchIds::MainMenuCommand::ShowLoadGame:
-			changeScreen(SwitchIds::MainMenuScreen::LoadGame);
+			Screen_ChangeTo(SwitchIds::MainMenuScreen::LoadGame, false);
 			break;
 		case SwitchIds::MainMenuCommand::StartSelectedMap:
 		case SwitchIds::MainMenuCommand::StartSelectedCampaignMap:
 		{
+			if (!data)
+			{
+
+				return;
+			}
+
 			auto& startup = master->PendingGame();
 			startup.Reset();
 			startup.mMode = SwitchIds::GameStartupMode::SingleMap;
@@ -587,7 +590,7 @@ bool __fastcall MainMenuGuiManagerDefaultMessageHandlerElement_XGui_BE_Message_H
 
 			if (command == SwitchIds::MainMenuCommand::StartSelectedCampaignMap && NRemaster::HasDifficultySelection())
 			{
-				changeScreen(SwitchIds::MainMenuScreen::DifficultyOptions);
+				Screen_ChangeTo(SwitchIds::MainMenuScreen::DifficultyOptions, false);
 			}
 			else
 			{
@@ -607,40 +610,38 @@ bool __fastcall MainMenuGuiManagerDefaultMessageHandlerElement_XGui_BE_Message_H
 		}
 		case SwitchIds::MainMenuCommand::SortSavegamesByDate:
 			NC2Logic::gSavegamesManager->SortType_Set(2);
-			gui->Screen_UpdateGui();
+			Screen_UpdateGui();
 			break;
 		case SwitchIds::MainMenuCommand::SortSavegamesByMapName:
 			NC2Logic::gSavegamesManager->SortType_Set(1);
-			gui->Screen_UpdateGui();
+			Screen_UpdateGui();
 			break;
 		case SwitchIds::MainMenuCommand::SortSavegamesBySlot:
 			NC2Logic::gSavegamesManager->SortType_Set(3);
-			gui->Screen_UpdateGui();
+			Screen_UpdateGui();
 			break;
 		case SwitchIds::MainMenuCommand::DifficultyNormal:
 			master->PendingGame().mDifficultyLevel = 0;
-			gui->Screen_UpdateGui();
+			Screen_UpdateGui();
 			break;
 		case SwitchIds::MainMenuCommand::DifficultyEasy:
 			master->PendingGame().mDifficultyLevel = 1;
-			gui->Screen_UpdateGui();
+			Screen_UpdateGui();
 			break;
 		case SwitchIds::MainMenuCommand::DifficultyEasiest:
 			master->PendingGame().mDifficultyLevel = 2;
-			gui->Screen_UpdateGui();
+			Screen_UpdateGui();
 			break;
 		case SwitchIds::MainMenuCommand::StartPreGameVideo:
 			master->System_ProgramState_ChangeNextTimePossible(TProgramState::PreIngameFmv, false);
 			break;
 		case SwitchIds::MainMenuCommand::ReturnMainMenuAndShutDownNetwork:
-			changeScreen(SwitchIds::MainMenuScreen::MainMenu, true);
+			Screen_ChangeTo(SwitchIds::MainMenuScreen::MainMenu, true);
 			break;
 		default:
 			if constexpr (NNetwork::HasTransport)
-				gui->Network_HandleCommand(command, data);
+				Network_HandleCommand(command, data);
 
 			break;
 	}
-
-	return true;
 }

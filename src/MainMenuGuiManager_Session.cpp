@@ -370,19 +370,11 @@ namespace NC2MainMenuGuiManager
 
 	void CGuiManager::l_Network_CommitInput()
 	{
-		if (currentScreen == 9 || currentScreen == 12)
+		if (currentScreen == SwitchIds::MainMenuScreen::EnterCallsign || currentScreen == SwitchIds::MainMenuScreen::EnterSessionName)
 		{
-			using MessageHandler = NXBaseGui::TGuiMessage;
-
-			const std::byte* vtable;
-			std::memcpy(&vtable, defaultMessageHandlerStorage, sizeof(vtable));
-
-			MessageHandler handleMessage;
-			std::memcpy(&handleMessage, vtable + NC2Layout::GuiVirtualTableOffset::MessageHandle, sizeof(handleMessage));
-
-			handleMessage(defaultMessageHandlerStorage, 0x800u, currentScreen == 9 ? 0x13A1u : 0x13A5u, 0, 0, 0);
+			HandleCommand(currentScreen == SwitchIds::MainMenuScreen::EnterCallsign ? SwitchIds::MainMenuCommand::ConfirmCallsign : SwitchIds::MainMenuCommand::SearchSessions);
 		}
-		else if (currentScreen == 14 || currentScreen == 16 || currentScreen == 17)
+		else if (currentScreen == SwitchIds::MainMenuScreen::Lobby || currentScreen == SwitchIds::MainMenuScreen::FileUpload || currentScreen == SwitchIds::MainMenuScreen::FileDownload)
 		{
 			if (std::strlen(textInput.GetString()) != 0)
 			{

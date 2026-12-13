@@ -1,4 +1,9 @@
+#include "C2CleanMapsManager.h"
+#include "C2GameState.h"
+#include "C2LogicLifetimeGlobals.h"
 #include "GameApplication.h"
+#include "MainMenuGuiManager.h"
+#include "SwitchIdentifiers.h"
 #include "MasterControlProgram.h"
 #include "MasterPropertyManager.h"
 #include "X2DApplication.h"
@@ -6,6 +11,7 @@
 #include "XBitmap.h"
 
 #include <SDL3/SDL.h>
+#include <cstdio>
 #include <string>
 
 int main(int argc, char** argv)
@@ -53,10 +59,58 @@ int main(int argc, char** argv)
 		app->GetDisplay()->CopyCompositedFrame(&frame);
 		const auto first = frame.Draw_GetPixel_Long(0, 0);
 		for (int y = 0; y < app->GetDisplayHeight() && !varied; y += 16)
+		{
 			for (int x = 0; x < app->GetDisplayWidth(); x += 16)
+			{
 				if (frame.Draw_GetPixel_Long(x, y) != first)
+				{
 					varied = true;
+					break;
+				}
+			}
+		}
 	}
+	if (!varied)
+		return 4;
+
+	// Use a real campaign selection and let the next update perform the transition.
+	const NC2Logic::SCleanMapInfoData* map = nullptr;
+	NXBasics::CListBase::Iterator maps(NC2Logic::gCleanMapsManager->mMaps);
+	for (auto* candidate = static_cast<NC2Logic::SCleanMapInfoData*>(maps.First()); candidate; candidate = static_cast<NC2Logic::SCleanMapInfoData*>(maps.Next()))
+	{
+		if ((candidate->mapTypes & 2u) && !candidate->userMap && !candidate->multiplayerOnly)
+		{
+			map = candidate;
+			break;
+		}
+	}
+	if (!map)
+		return 7;
+	std::printf("Starting campaign %u, map %u\n", map->campaignId, map->campaignMapId);
+	const auto selected = map->guid;
+	auto* menu = NC2MainMenuGuiManager::CGuiManager::sTheObjectPtr;
+	menu->HandleCommand(SwitchIds::MainMenuCommand::StartSelectedCampaignMap, reinterpret_cast<std::uintptr_t>(&selected));
+	if (game.PendingGame().mMode != SwitchIds::GameStartupMode::SingleMap ||
+	    !game.PendingGame().mSingleMapGuid.IsEqualTo(selected))
+		return 8;
+	for (int frame = 0; frame < 3; ++frame)
+	{
+		if (!app->DoMessages() || game.System_Update())
+			return 9;
+	}
+	if (game.Remaster_IsMainMenuActive() || game.PendingGame().mMode != SwitchIds::GameStartupMode::None ||
+	    !NC2Logic::gGameStaticVars.mapGuid.IsEqualTo(selected))
+		return 10;
+
+	game.DisplayResolution_SetDirectly(1024, 768, 32, false, false, false);
+	if (!app->DoMessages() || game.System_Update() || app->GetDisplayWidth() != 1024 ||
+	    app->GetDisplayHeight() != 768 || !NC2Logic::gGameStaticVars.mapGuid.IsEqualTo(selected))
+		return 11;
+
+	game.System_ProgramState_ChangeNextTimePossible(NMasterControlProgram::TProgramState::MainMenu, false);
+	if (!app->DoMessages() || game.System_Update() || !game.Remaster_IsMainMenuActive())
+		return 12;
+
 	game.System_ProgramState_EndCurrent();
-	return varied ? 0 : 4;
+	return 0;
 }

@@ -180,6 +180,7 @@ namespace NC2MainMenuGuiManager
 		void EngineWorldDisplayGuiElement_CenterDisplay() const;
 		bool StringInput_HandleKeys(std::uint32_t key, std::uint32_t character);
 		void Debug_ErrorString_Add(const char* text);
+		void HandleCommand(std::uint32_t command, std::uintptr_t data = 0);
 		void Screen_ChangeTo(std::int32_t screen, bool shutDownNetwork);
 		void l_ScreenData_Exit(bool shutDownNetwork);
 		void l_ScreenData_Init(std::int32_t screen);
