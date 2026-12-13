@@ -11,7 +11,7 @@
 #include "C2OverviewObjectIterators.h"
 #include "C2StaticTrianglePatternTypeData.h"
 #include "GuiBitmapToolElementAccess.h"
-#include "HardwareSpriteRenderer.h"
+#include "render/SpriteSubmission.h"
 #include "InGameGuiInputAccess.h"
 #include "InGameGuiManager.h"
 #include "InGameGuiOverviewDisplayAccess.h"
@@ -441,10 +441,10 @@ namespace NC2InGameGuiOverviewDisplay
 		const auto* map = OverviewDisplay_Read<NXBasics::CBitmap*>(element, offsetof(SOverviewElementStorage, bitmap));
 		const auto x = OverviewDisplay_Subtract(0, rectangle->x), y = OverviewDisplay_Subtract(0, rectangle->y);
 
-		if (NRemaster::Rendering::TryDrawHardwareBitmapImage(map, bitmap, x, y, NRemaster::Rendering::EBitmapImageMode::MinimapCopy))
+		if constexpr (NRemaster::Rendering::HasHardwareSprites)
 		{
-
-			return;
+			if (NRemaster::Rendering::TryDrawHardwareBitmapImage(map, bitmap, x, y, NRemaster::Rendering::EBitmapImageMode::MinimapCopy))
+				return;
 		}
 
 		NC2InGameGuiBase::BaseBitmapToolElement_Draw(element, bitmap, rectangle);
