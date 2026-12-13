@@ -1,18 +1,12 @@
 #include "GameApplication.h"
 #include "X2DApplication.h"
+#include "platform/PosixCommandLine.h"
 
 #include <cstdio>
-#include <string>
 
 int main(int argc, char** argv)
 {
-	std::string commandLine;
-	for (int i = 1; i < argc; ++i)
-	{
-		if (i > 1)
-			commandLine += ' ';
-		commandLine += argv[i];
-	}
+	auto commandLine = NRemaster::Platform::GameCommandLine(argc, argv);
 
 	NRemaster::InitializeGame(NRemaster::EGameVariant::Cultures2);
 	NXSys2DApp::SApplicationControl control;

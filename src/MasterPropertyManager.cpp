@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <cstring>
 #include <new>
+#include <string>
 
 namespace NMasterPropertyManager
 {
@@ -80,104 +81,58 @@ namespace NMasterPropertyManager
 		}
 
 		sTheObjectPtr = nullptr;
-
-		// mProperties is destroyed automatically after the destructor body.
 	}
 
 	// Original function: FUN_004e1463
 	void CPropertyManager::Property_WorkOnCommandLine(const char* commandLine)
 	{
-		if (commandLine == nullptr)
-		{
+		if (!commandLine)
 			return;
-		}
 
+		// Downstream game code expects property names and text to fit 200-byte fields.
+		constexpr std::size_t maxLength = 199;
 		const char* cursor = commandLine;
-		char propertyName[200];
-		char stringValue[200];
-
-		const auto isNameCharacter = [](char character) -> bool
+		while (*cursor)
 		{
-
-			return NXBasics::Runtime_IsPropertyNameCharacter(character);
-		};
-
-		for (;;)
-		{
-			while (*cursor != '\0' && !isNameCharacter(*cursor))
-			{
+			while (*cursor && !NXBasics::Runtime_IsPropertyNameCharacter(*cursor))
 				++cursor;
-			}
+			if (!*cursor)
+				break;
 
-			if (*cursor == '\0')
-			{
-
-				return;
-			}
-
-			char* nameOutput = propertyName;
-
-			do
-			{
-				if (!isNameCharacter(*cursor))
-				{
-					break;
-				}
-
-				*nameOutput++ = *cursor++;
-			} while (*cursor != '\0');
-
-			*nameOutput = '\0';
-
+			const char* start = cursor;
+			while (NXBasics::Runtime_IsPropertyNameCharacter(*cursor))
+				++cursor;
+			const std::string name(start, cursor);
 			bool isInteger = false;
-			std::int32_t integerValue = 0;
-			const char* textValue = nullptr;
+			std::int32_t number = 0;
+			std::string value;
+			const char* text = nullptr;
 
-			if (*cursor == ':')
+			if (*cursor == ':' && cursor[1])
 			{
 				++cursor;
-
-				if (*cursor != '\0')
+				if (*cursor == '"')
 				{
-					if (*cursor == '"')
-					{
+					start = ++cursor;
+					while (*cursor && *cursor != '"')
 						++cursor;
-						char* textOutput = stringValue;
-
-						while (*cursor != '\0' && *cursor != '"')
-						{
-							*textOutput++ = *cursor++;
-						}
-
-						*textOutput = '\0';
-						textValue = stringValue;
-
-						if (*cursor == '"')
-						{
-							++cursor;
-						}
-					}
-					else
-					{
-						isInteger = true;
-						integerValue = NXBasics::Runtime_StringToInteger(cursor);
-
-						// Only a literal space terminates this input segment.
-						const char* separator = std::strchr(cursor, ' ');
-
-						if (separator != nullptr)
-						{
-							cursor = separator;
-						}
-						else
-						{
-							cursor += std::strlen(cursor);
-						}
-					}
+					value.assign(start, cursor);
+					text = value.c_str();
+					if (*cursor)
+						++cursor;
+				}
+				else
+				{
+					isInteger = true;
+					number = NXBasics::Runtime_StringToInteger(cursor);
+					// The original integer parser uses a literal space as the separator.
+					while (*cursor && *cursor != ' ')
+						++cursor;
 				}
 			}
 
-			Property_Add(propertyName, isInteger, integerValue, textValue);
+			if (name.size() <= maxLength && value.size() <= maxLength)
+				Property_Add(name.c_str(), isInteger, number, text);
 		}
 	}
 
