@@ -36,7 +36,7 @@
 
 #include <array>
 #include <cstring>
-#include <Windows.h>
+#include "platform/Clock.h"
 
 namespace
 {
@@ -598,9 +598,9 @@ namespace
 
 		if (key == 'S')
 		{
-			const auto start = timeGetTime();
+			const auto start = NRemaster::Platform::Milliseconds();
 			GameIO_Savegame_Save("user_quicksave", nullptr, 0);
-			const auto duration = timeGetTime() - start;
+			const auto duration = NRemaster::Platform::Milliseconds() - start;
 			manager->MiscWindows_StringOutputWindow_PrintStringV(StringTool_GetMiscMenuStringPtr(81), static_cast<double>(duration) * static_cast<double>(0.001f));
 			return confirm();
 		}

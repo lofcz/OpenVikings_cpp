@@ -7,7 +7,7 @@
 #include "XCrtFileAccess.h"
 #include "XFontMetrics.h"
 #include "XGuiElementAccess.h"
-#include <Windows.h>
+#include <ctime>
 #include <cmath>
 
 namespace NC2InGameGuiBase
@@ -199,10 +199,16 @@ namespace NC2InGameGuiBase
 	{
 		const auto offsetX = NXBasics::Runtime_TimeSigned32(0u - static_cast<std::uint32_t>(rectangle->x));
 		const auto offsetY = NXBasics::Runtime_TimeSigned32(0u - static_cast<std::uint32_t>(rectangle->y));
-		SYSTEMTIME time;
-		::GetLocalTime(&time);
+		const auto now = std::time(nullptr);
+		std::tm time{};
+#ifdef _WIN32
+		if (localtime_s(&time, &now) != 0)
+#else
+		if (!localtime_r(&now, &time))
+#endif
+			return;
 		char* text = static_cast<char*>(element) + NC2Layout::ClockElementOffset::TimeText;
-		NXBasics::Runtime_PrintString(text, "%d:%2.2d:%2.2d", time.wHour, time.wMinute, time.wSecond);
+		NXBasics::Runtime_PrintString(text, "%d:%2.2d:%2.2d", time.tm_hour, time.tm_min, time.tm_sec);
 
 		if (Read<std::uint8_t>(element, NC2Layout::ClockElementOffset::AnalogMode) != 0)
 		{
@@ -216,9 +222,9 @@ namespace NC2InGameGuiBase
 			} while (angle < fullTurn);
 			constexpr float sixtieth = 0.0166666675359010696f;
 			constexpr float twelfth = 0.083333335816860199f;
-			const float seconds = static_cast<float>(static_cast<double>(time.wSecond) * sixtieth * fullTurn);
-			const float minutes = static_cast<float>(static_cast<double>(time.wMinute) * sixtieth * fullTurn + static_cast<double>(seconds) * sixtieth);
-			const float hours = static_cast<float>(static_cast<double>(time.wHour % 12) * twelfth * fullTurn + static_cast<double>(minutes) * twelfth);
+			const float seconds = static_cast<float>(static_cast<double>(time.tm_sec) * sixtieth * fullTurn);
+			const float minutes = static_cast<float>(static_cast<double>(time.tm_min) * sixtieth * fullTurn + static_cast<double>(seconds) * sixtieth);
+			const float hours = static_cast<float>(static_cast<double>(time.tm_hour % 12) * twelfth * fullTurn + static_cast<double>(minutes) * twelfth);
 			ToolClockElement_DrawPointer(element, bitmap, seconds, &gClockColours.colour150, 0.0f, 1.0f, offsetX, offsetY);
 			ToolClockElement_DrawPointer(element, bitmap, minutes, &gClockColours.colour200, 0.0f, 1.0f, offsetX, offsetY);
 			ToolClockElement_DrawPointer(element, bitmap, hours, &gClockColours.colour255, 0.0f, 0.75f, offsetX, offsetY);

@@ -18,7 +18,8 @@
 #include "InGameGuiHumanJobWindows.h"
 #include "InGameGuiInputAccess.h"
 #include "InGameGuiManager.h"
-#include "NetworkShutdown.h"
+#include "NetworkSessionAccess.h"
+#include "platform/Clock.h"
 #include "StringInputHandler.h"
 #include "SwitchIdentifiers.h"
 #include "XBitmap.h"
@@ -278,7 +279,7 @@ namespace NC2InGameGuiSelectedAction
 			}
 
 			AddList(window, list, SRectangle(276, 22, 20, 276));
-			Write(window, NC2Layout::SelectedHumanActionWindowOffset::LastRefreshTime, static_cast<std::uint32_t>(timeGetTime()));
+			Write(window, NC2Layout::SelectedHumanActionWindowOffset::LastRefreshTime, NRemaster::Platform::Milliseconds());
 		}
 
 		// Original function: FUN_004c767a.
@@ -319,7 +320,7 @@ namespace NC2InGameGuiSelectedAction
 
 			if (command == SwitchIds::HumanJobWindowCommand::FrameUpdate)
 			{
-				if (static_cast<std::uint32_t>(timeGetTime()) > Read<std::uint32_t>(window, NC2Layout::SelectedHumanActionWindowOffset::LastRefreshTime) + NC2Runtime::HumanJobWindowTiming::RefreshMillisecondsUnsigned)
+				if (NRemaster::Platform::Milliseconds() > Read<std::uint32_t>(window, NC2Layout::SelectedHumanActionWindowOffset::LastRefreshTime) + NC2Runtime::HumanJobWindowTiming::RefreshMillisecondsUnsigned)
 					SelectedSingleHumanChangeJobWindow_l_GuiButtons_Update(window);
 			}
 			else if (command == SwitchIds::HumanJobWindowCommand::SelectRow)
@@ -489,7 +490,7 @@ namespace NC2InGameGuiSelectedAction
 			NC2E2::DrawAtom_MapMoveable_DoDraw(Read<std::uint32_t>(Human(SelectedId()), NC2Layout::HumanOffset::MapMoveableId), bitmap, 290, 80, nullptr, true, -1);
 			auto* font = NC2GuiToolsBase::CGuiBaseDataManager::mStaticVars.resources.font08;
 			bitmap->Text_Print(font, White(), 10, 30, TextInput(window)->GetString());
-			const std::uint8_t channel = ((timeGetTime() / NC2Runtime::HumanJobWindowTiming::CursorBlinkMillisecondsUnsigned) & 1u) != 0 ? 255 : 100;
+			const std::uint8_t channel = ((NRemaster::Platform::Milliseconds() / NC2Runtime::HumanJobWindowTiming::CursorBlinkMillisecondsUnsigned) & 1u) != 0 ? 255 : 100;
 			const NXBasics::SColorRGB color(channel, channel, channel);
 			bitmap->Draw_VerticalLine(TextInput(window)->GetCursorPixelPosition(font) + 10, 32, 12, color);
 		}

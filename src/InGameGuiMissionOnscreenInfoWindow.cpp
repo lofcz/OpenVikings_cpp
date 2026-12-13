@@ -20,7 +20,7 @@
 
 #include <array>
 #include <cstring>
-#include <Windows.h>
+#include "platform/Clock.h"
 
 namespace NC2InGameGuiMiscWindows
 {
@@ -114,7 +114,7 @@ namespace NC2InGameGuiMiscWindows
 	// Original function: FUN_004b86c8; Windows stores 25 text rows of 400 bytes plus one font flag each.
 	static void __fastcall MissionOnscreenInfoStaticGuiWindow_Draw(void* window, void*, NXBasics::CBitmap* bitmap, const NXBasics::SRectangle*)
 	{
-		const auto now = timeGetTime();
+		const auto now = NRemaster::Platform::Milliseconds();
 		const auto previous = Read<std::uint32_t>(window, NC2Layout::MissionOnscreenWindowOffset::LastRefreshTime);
 
 		if (previous == 0 || now > previous + 2000u)
