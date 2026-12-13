@@ -1,19 +1,24 @@
 #include "X2DDisplay.h"
 #include "X2DApplication.h"
 #include "XBitmap.h"
-#include "XCrtFileAccess.h"
 #include "XMMouseManager.h"
 #include "XPixelFormatConverter.h"
 #include "render/SDLFrameRenderer.h"
+
+#include <memory>
+#include <new>
+#include <utility>
 
 namespace NXSys2DApp
 {
 	struct CDisplay::SGraphics
 	{
-		std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer;
+		using Renderer = std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)>;
+		// Textures in frames must be destroyed before the renderer.
+		Renderer renderer;
 		NRemaster::Rendering::CSDLFrameRenderer frames;
 
-		explicit SGraphics(SDL_Renderer* device) : renderer(device, SDL_DestroyRenderer), frames(*device) {}
+		explicit SGraphics(Renderer device) : renderer(std::move(device)), frames(*renderer) {}
 	};
 
 	bool CDisplay::StartUp(SDL_Window* window, int width, int height, int depth)
@@ -30,14 +35,15 @@ namespace NXSys2DApp
 			return false;
 		}
 
-		auto* device = SDL_CreateRenderer(window, nullptr);
-		if (!device)
+		SGraphics::Renderer device(SDL_CreateRenderer(window, nullptr), SDL_DestroyRenderer);
+		if (device)
+			mGraphics = new (std::nothrow) SGraphics(std::move(device));
+		if (!mGraphics)
 		{
 			ShutDown();
 			return false;
 		}
-		mGraphics = new SGraphics(device);
-		SDL_SetRenderVSync(device, 1);
+		SDL_SetRenderVSync(mGraphics->renderer.get(), 1);
 		return true;
 	}
 
@@ -46,11 +52,7 @@ namespace NXSys2DApp
 		delete mGraphics;
 		mGraphics = nullptr;
 		mWindowHandle = nullptr;
-		delete mVideoFrame;
-		mVideoFrame = nullptr;
-		mVideoActive = mPresentHud = false;
-		NXBasics::Runtime_Free(mPixels);
-		mPixels = nullptr;
+		ReleaseFrameBuffer();
 	}
 
 	bool CDisplay::SetDisplayMode(int width, int height, int depth)
@@ -58,20 +60,8 @@ namespace NXSys2DApp
 		if (!IsSupportedMode(width, height, depth))
 			return false;
 
-		if (!mPixels || mWidth != width || mHeight != height)
-		{
-			const auto bytes = static_cast<std::size_t>(width) * height * sizeof(*mPixels);
-			auto* buffer = static_cast<std::uint32_t*>(NXBasics::Runtime_Allocate(bytes));
-			if (!buffer)
-				return false;
-
-			std::memset(buffer, 0, bytes);
-			NXBasics::Runtime_Free(mPixels);
-			mPixels = buffer;
-			mWidth = width;
-			mHeight = height;
-			mDepth = depth;
-		}
+		if ((!mPixels || mWidth != width || mHeight != height) && !ResizeFrameBuffer(width, height, depth))
+			return false;
 		mVideoActive = false;
 		return true;
 	}

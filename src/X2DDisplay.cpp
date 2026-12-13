@@ -526,11 +526,7 @@ namespace NXSys2DApp
 		delete mHardwareFrameBitmap;
 		mHardwareFrameBitmap = nullptr;
 		mHardwareFrame = false;
-		delete mVideoFrame;
-		mVideoFrame = nullptr;
-		mVideoActive = mPresentHud = false;
-		NXBasics::Runtime_Free(mPixels);
-		mPixels = nullptr;
+		ReleaseFrameBuffer();
 	}
 
 	bool CDisplay::CreateFrameTexture()
@@ -607,20 +603,9 @@ namespace NXSys2DApp
 		if (mPixels != nullptr && mWidth == width && mHeight == height && mDepth == depth)
 			return true;
 
-		const std::size_t bytes = static_cast<std::size_t>(width) * height * sizeof(std::uint32_t);
-		auto* pixels = static_cast<std::uint32_t*>(NXBasics::Runtime_Allocate(bytes));
-
-		if (pixels == nullptr)
+		if (!ResizeFrameBuffer(width, height, depth))
 			return false;
-
-		std::memset(pixels, 0, bytes);
 		NRemaster::Rendering::ResetFrameProfile();
-		NXBasics::Runtime_Free(mPixels);
-		mPixels = pixels;
-		mWidth = width;
-		mHeight = height;
-		mDepth = depth;
-		// Keep the HWND and swapchain intact across image/video/loading/menu changes.
 
 		return mGraphics == nullptr || CreateFrameTexture();
 	}

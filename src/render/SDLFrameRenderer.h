@@ -6,7 +6,7 @@
 
 namespace NRemaster::Rendering
 {
-	// The application owns the window and SDL renderer. Release our textures first.
+	// The renderer is borrowed and must outlive the textures held here.
 	class CSDLFrameRenderer final : public IFrameRenderer
 	{
 	  public:

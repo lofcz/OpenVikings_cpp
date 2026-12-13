@@ -10,6 +10,7 @@ struct SDL_Window;
 #endif
 #include <cstdint>
 
+#ifdef _WIN32
 struct ID3D11ShaderResourceView;
 
 namespace NRemaster::Rendering
@@ -17,6 +18,7 @@ namespace NRemaster::Rendering
 	class CTerrainRenderer;
 	class CSpriteRenderer;
 }
+#endif
 
 namespace NXBasics
 {
@@ -137,11 +139,13 @@ namespace NXSys2DApp
 
 		bool IsMainWorldBitmap(const NXBasics::CBitmap* bitmap) const;
 
+#ifdef _WIN32
 		bool IsHardwareFrameBitmap(const NXBasics::CBitmap* bitmap) const
 		{
 
 			return bitmap != nullptr && bitmap == mHardwareFrameBitmap;
 		}
+#endif
 
 		NXBasics::CBitmap* GetHudBitmap() const
 		{
@@ -154,6 +158,8 @@ namespace NXSys2DApp
 
 	  private:
 		struct SGraphics;
+		bool ResizeFrameBuffer(std::int32_t width, std::int32_t height, std::int32_t depth);
+		void ReleaseFrameBuffer();
 		NRemaster::Rendering::SFrame CurrentFrame() const;
 #ifdef _WIN32
 		bool CreateGraphics();
@@ -178,13 +184,15 @@ namespace NXSys2DApp
 		bool mFullscreen;
 		std::uint32_t* mPixels = nullptr;
 		SGraphics* mGraphics = nullptr;
-		// Both HUD roots are borrowed from the GUI. Virtual views share their root’s coverage format.
+		// Both HUD roots are borrowed from the GUI. Virtual views share their root's coverage format.
 		NXBasics::CBitmap* mHudBitmap = nullptr;
 		NXBasics::CBitmap* mHudScratchBitmap = nullptr;
 		NXBasics::CBitmap* mWorldComposition = nullptr;
 		NXBasics::CBitmap* mMainWorldBitmap = nullptr;
+#ifdef _WIN32
 		NXBasics::CBitmap* mHardwareFrameBitmap = nullptr;
 		bool mHardwareFrame = false;
+#endif
 		NXBasics::CBitmap* mVideoFrame = nullptr;
 		bool mVideoActive = false;
 		bool mPresentHud = false;

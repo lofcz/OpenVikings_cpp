@@ -56,6 +56,33 @@ namespace NXSys2DApp
 		ShutDown();
 	}
 
+	// The display owns the persistent XRGB frame. Keep the existing frame if a
+	// resize fails, and leave the platform window and presentation device intact.
+	bool CDisplay::ResizeFrameBuffer(std::int32_t width, std::int32_t height, std::int32_t depth)
+	{
+		const auto bytes = static_cast<std::size_t>(width) * height * sizeof(*mPixels);
+		auto* pixels = static_cast<std::uint32_t*>(NXBasics::Runtime_Allocate(bytes));
+		if (!pixels)
+			return false;
+
+		std::memset(pixels, 0, bytes);
+		NXBasics::Runtime_Free(mPixels);
+		mPixels = pixels;
+		mWidth = width;
+		mHeight = height;
+		mDepth = depth;
+		return true;
+	}
+
+	void CDisplay::ReleaseFrameBuffer()
+	{
+		delete mVideoFrame;
+		mVideoFrame = nullptr;
+		mVideoActive = mPresentHud = false;
+		NXBasics::Runtime_Free(mPixels);
+		mPixels = nullptr;
+	}
+
 	bool CDisplay::ConfigureHud(std::int32_t& width, std::int32_t& height)
 	{
 		DisableHud();
@@ -263,8 +290,8 @@ namespace NXSys2DApp
 			return;
 
 		ResolveHardwareFrame();
-#endif
 		mHardwareFrame = false;
+#endif
 		bitmap->BlitToFrame(mPixels, mWidth, mHeight, x, y);
 	}
 
@@ -276,8 +303,8 @@ namespace NXSys2DApp
 
 #ifdef _WIN32
 		ResolveHardwareFrame();
-#endif
 		mHardwareFrame = false;
+#endif
 
 		if (mVideoFrame == nullptr || mVideoFrame->GetRectangle().width != width || mVideoFrame->GetRectangle().height != height)
 		{
@@ -290,8 +317,7 @@ namespace NXSys2DApp
 			delete mVideoFrame;
 			mVideoFrame = frame;
 		}
-		// Keep decoded pixels at their source size; the GPU performs one filtered
-		// enlargement instead of baking a nearest-neighbor copy into the game frame.
+		// The presentation backend scales the decoded frame once at its source resolution.
 
 		for (int row = 0; row < height; ++row)
 		{
