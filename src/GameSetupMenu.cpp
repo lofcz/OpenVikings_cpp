@@ -1,3 +1,4 @@
+#include "NetworkSessionAccess.h"
 #include "InGameGuiStorage.h"
 #include "GameSetupMenu.h"
 #include "GameSetupSettings.h"
@@ -12,10 +13,12 @@
 #include "GuiListBoxElementAccess.h"
 #include "GuiTextToolElementAccess.h"
 #include "GuiToolsBase.h"
-#include "HardwareSpriteRenderer.h"
+#include "render/SpriteSubmission.h"
 #include "MainMenuGuiManager.h"
 #include "MainMenuGuiManager_Access.h"
+#if OV_HAS_NETWORK
 #include "NetworkShutdown.h"
+#endif
 #include "SwitchIdentifiers.h"
 #include "XBasicTypes.h"
 #include "XBitmap.h"
@@ -111,7 +114,7 @@ namespace NRemaster::GameSetup::Menu
 			separator.green /= 3;
 			separator.blue /= 3;
 
-			const NRemaster::Rendering::CSpritePass details(bitmap, false, true);
+			[[maybe_unused]] const auto details = NRemaster::Rendering::BeginSpritePass(bitmap, false, true);
 
 			for (std::int32_t y = 3; y < height - 3; ++y)
 			{
@@ -243,10 +246,12 @@ namespace NRemaster::GameSetup::Menu
 			{
 				Skirmish::SetControl(gui, slot, kind);
 			}
+#if OV_HAS_NETWORK
 			else
 			{
 				NNetwork::Lobby::SetControl(gui, slot, kind);
 			}
+#endif
 		}
 	}
 
@@ -497,7 +502,9 @@ namespace NRemaster::GameSetup::Menu
 				SetSelectedTribe(slot, tribe);
 				dropdownSlot = UINT32_MAX;
 				gui.Screen_UpdateGui();
+#if OV_HAS_NETWORK
 				gui.Network_SendLobbyData();
+#endif
 			}
 
 			return true;
@@ -647,6 +654,7 @@ namespace NRemaster::GameSetup::Menu
 			std::snprintf(number, sizeof(number), "%u", slot + 1);
 			Label(gui, { area.x, area.y + 2, local ? 26 : 42, 18 }, number);
 
+#if OV_HAS_NETWORK
 			if (!local)
 			{
 				const auto* name = id == 0 ? nullptr : gui.Network_GetPlayerName(id);
@@ -654,6 +662,7 @@ namespace NRemaster::GameSetup::Menu
 				                                                          : MenuText("Open slot", "Freier Platz");
 				Button(gui, { area.x + personX, area.y, personWidth, rowHeight }, occupant, MenuText("Assign the player selected on the left.", "Den links ausgewählten Spieler zuweisen."), 0x13B3, slot, owner, host && (flags & 2) != 0);
 			}
+#endif
 
 			const NXBasics::SRectangle control(area.x + controlX, area.y, controlWidth, rowHeight);
 			const bool controlOpen = dropdownSlot == slot && dropdownKind == EDropdown::Control;

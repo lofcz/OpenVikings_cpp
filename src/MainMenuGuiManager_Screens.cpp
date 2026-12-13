@@ -1,3 +1,4 @@
+#include "NetworkSessionAccess.h"
 #include "InGameGuiStorage.h"
 #include "SkirmishMenu.h"
 #include "GameSetupMenu.h"
@@ -19,7 +20,9 @@
 #include "MainMenuGuiManager.h"
 #include "MainMenuGuiManager_Access.h"
 #include "MasterControlProgram.h"
+#if OV_HAS_NETWORK
 #include "NetworkShutdown.h"
+#endif
 #include "SwitchIdentifiers.h"
 #include "XBasicTypes.h"
 #include "XNumericConstants.h"
@@ -192,7 +195,9 @@ namespace NC2MainMenuGuiManager
 				Write<std::uint8_t>(element, NC2Layout::GuiTextButtonOffset::DisabledFlag, mStaticVars.singlePlayerDisabled);
 				add(element);
 				AdvanceRow(rectangle, 20);
-				button(rectangle, 2, 3, 0x138C);
+				element = CreateButton(rectangle, 2, 3, 0x138C, owner, StringTool_GetMainMenuStringPtr);
+				Write<std::uint8_t>(element, NC2Layout::GuiTextButtonOffset::DisabledFlag, !OV_HAS_NETWORK);
+				add(element);
 				AdvanceRow(rectangle, 30);
 				button(rectangle, 6, 7, 0x138D);
 				AdvanceRow(rectangle, 10);
@@ -523,6 +528,7 @@ namespace NC2MainMenuGuiManager
 				returnToMain();
 				break;
 			}
+#if OV_HAS_NETWORK
 			case SwitchIds::MainMenuScreen::EnterCallsign:
 			case SwitchIds::MainMenuScreen::EnterSessionName:
 			{
@@ -621,6 +627,7 @@ namespace NC2MainMenuGuiManager
 				networkBack();
 				break;
 			}
+#endif
 			case SwitchIds::MainMenuScreen::Skirmish:
 			case SwitchIds::MainMenuScreen::Lobby:
 			{
@@ -801,6 +808,7 @@ namespace NC2MainMenuGuiManager
 				if (lobbyValue != 0)
 					break;
 
+#if OV_HAS_NETWORK
 				heading(upperTitle, 0x64);
 				auto players = upperContent;
 				const auto firstRowY = players.y;
@@ -888,8 +896,10 @@ namespace NC2MainMenuGuiManager
 				}
 
 				networkBack();
+#endif
 				break;
 			}
+#if OV_HAS_NETWORK
 			case SwitchIds::MainMenuScreen::PlayerConfiguration:
 			{
 				heading(title, 0x82);
@@ -929,6 +939,7 @@ namespace NC2MainMenuGuiManager
 				heading(title, 0x8D);
 				networkBack();
 				break;
+#endif
 			case SwitchIds::MainMenuScreen::Credits:
 			{
 				SRectangle rectangle{ AddCoordinate(AddCoordinate(mStaticVars.displayWidth, -800) / 2, 168), AddCoordinate(AddCoordinate(mStaticVars.displayHeight, -600) / 2, 115), 444, 357 };

@@ -1,3 +1,4 @@
+#include "NetworkSessionAccess.h"
 #include "XPalette.h"
 #include "NetworkLobbySettings.h"
 #include "SkirmishMenu.h"
@@ -18,15 +19,21 @@
 #include "C2ObjectLayout.h"
 #include "C2RuntimeConstants.h"
 #include "C2SavegamesManager.h"
+#ifdef _WIN32
 #include "CDAudioManager.h"
+#endif
 #include "FileCompressor.h"
+#if OV_HAS_NETWORK
 #include "FileTransferManager.h"
+#endif
 #include "GuiToolsBase.h"
 #include "MainMenuGuiManager.h"
 #include "MainMenuGuiManager_Access.h"
 #include "MasterControlProgram.h"
 #include "MasterPropertyManager.h"
+#if OV_HAS_NETWORK
 #include "NetworkShutdown.h"
+#endif
 #include "OriginalStrings.h"
 #include "StringInputHandler.h"
 #include "SwitchIdentifiers.h"
@@ -53,11 +60,12 @@
 #include <cstring>
 #include <new>
 #include <string>
-#include <windows.h>
+#include "platform/Clock.h"
 
 // Original constant: 004f5254; bytes 00 00 40 41 in Game.exe.
 static constexpr float cMenuGameSpeed = 12.0f;
 
+#if OV_HAS_NETWORK
 // Original constant: 004f7e48; matches CLSID_DP8SP_TCPIP.
 static constexpr GUID cTcpIpServiceProviderGuid = { 0xEBFE7BA0u, 0x628Du, 0x11D2u, { 0xAE, 0x0F, 0, 0x60, 0x97, 0xB0, 0x14, 0x11 } };
 
@@ -66,6 +74,7 @@ std::uint32_t gLastPlayerListUpdateTick = 0;
 
 // Original data: DAT_005694e4.
 std::uint32_t gLastHostMessage6Tick = 0;
+#endif
 
 namespace
 {
@@ -151,7 +160,7 @@ namespace NC2MainMenuGuiManager
 		l_ScreenGuiElement_FrameCall_Do();
 
 		if (readWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastInputActivityTick)) == 0)
-			writeWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastInputActivityTick), timeGetTime());
+			writeWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastInputActivityTick), NRemaster::Platform::Milliseconds());
 
 		const std::uint32_t mouseActivity = readWord(NXSysMouseManager::CMouseManager::sTheObjectPtr, 0x24);
 		const std::uint32_t keyboardActivity = readWord(NXSysKeyManager::CKeyManager::sTheObjectPtr, 4);
@@ -161,18 +170,18 @@ namespace NC2MainMenuGuiManager
 		writeWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastInputActivityTick), previousActivity > latestInput ? previousActivity : latestInput);
 
 		// Preserve the original time-query sequence.
-		timeGetTime();
+		NRemaster::Platform::Milliseconds();
 
 		if (readWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastFollowTargetUpdateTick)) == 0)
-			writeWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastFollowTargetUpdateTick), timeGetTime());
+			writeWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastFollowTargetUpdateTick), NRemaster::Platform::Milliseconds());
 
-		const std::uint32_t elapsedSeconds = (timeGetTime() - readWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastFollowTargetUpdateTick))) / 1000u;
+		const std::uint32_t elapsedSeconds = (NRemaster::Platform::Milliseconds() - readWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastFollowTargetUpdateTick))) / 1000u;
 		const std::uint32_t intervalSeconds = readWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, followTargetUpdateCount)) != 0 ? 30u : 0u;
 
 		if (elapsedSeconds > intervalSeconds)
 		{
-			writeWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastFollowTargetUpdateTick), timeGetTime());
-			timeGetTime();
+			writeWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, lastFollowTargetUpdateTick), NRemaster::Platform::Milliseconds());
+			NRemaster::Platform::Milliseconds();
 
 			// Storage covering the original CHumanIterator stack object.
 			NC2Logic::CHumanIterator iterator;
@@ -198,7 +207,7 @@ namespace NC2MainMenuGuiManager
 
 			if (candidateCount != 0)
 			{
-				const std::int32_t selectedHuman = candidates[timeGetTime() % candidateCount];
+				const std::int32_t selectedHuman = candidates[NRemaster::Platform::Milliseconds() % candidateCount];
 
 				if (selectedHuman != -1)
 					NC2MainMenuGuiWorldElement::WorldDisplayElement_FollowHuman(readPointer(this, offsetof(NC2MainMenuGuiManager::CGuiManager, worldDisplayElement)), selectedHuman);
@@ -207,11 +216,12 @@ namespace NC2MainMenuGuiManager
 			writeWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, followTargetUpdateCount), readWord(this, offsetof(NC2MainMenuGuiManager::CGuiManager, followTargetUpdateCount)) + 1u);
 		}
 
+#if OV_HAS_NETWORK
 		l_Network_Update();
 
 		if (readPointer(this, offsetof(NC2MainMenuGuiManager::CGuiManager, playerButtons)) != nullptr && !Network_PlayerListHasChanged())
 		{
-			const std::uint32_t currentTime = timeGetTime();
+			const std::uint32_t currentTime = NRemaster::Platform::Milliseconds();
 
 			// Preserve the original unsigned comparison and addition.
 
@@ -236,7 +246,7 @@ namespace NC2MainMenuGuiManager
 
 		if (NNetwork::Network_IsHost() && currentScreen == 14)
 		{
-			const std::uint32_t currentTime = timeGetTime();
+			const std::uint32_t currentTime = NRemaster::Platform::Milliseconds();
 
 			if (currentTime >= gLastHostMessage6Tick + 1000u)
 			{
@@ -248,12 +258,15 @@ namespace NC2MainMenuGuiManager
 				NNetwork::SendDynamicNetworkMessage(&gDynamicNetworkData, 0, message, sizeof(message));
 			}
 		}
+#endif
 
 		// Complete desktop input, close-list and drawing before network overlays.
 		NXBaseGui::CDesktop::sTheObjectPtr->Desktop_DoWork(false, mStaticVars.desktopUpdateFlag != 0);
 		mStaticVars.desktopUpdateFlag = 0;
 
+#if OV_HAS_NETWORK
 		l_Network_Draw();
+#endif
 
 		const auto* objectBytes = reinterpret_cast<const std::byte*>(this);
 
@@ -455,6 +468,7 @@ namespace NC2MainMenuGuiManager
 		if (textInput.WorkOnKey(key, character) != 3)
 			return true;
 
+#if OV_HAS_NETWORK
 		if (currentScreen == 9 || currentScreen == 12)
 		{
 			using MessageHandler = NXBaseGui::TGuiMessage;
@@ -486,6 +500,7 @@ namespace NC2MainMenuGuiManager
 
 			textInput.SetString("");
 		}
+#endif
 
 		return true;
 	}
@@ -496,7 +511,9 @@ namespace NC2MainMenuGuiManager
 		char message[300];
 
 		NXBasics::Runtime_PrintString(message, "PROBLEM: <%s>!", text);
+#if OV_HAS_NETWORK
 		WriteNetworkLog(GetNetworkLog(), message, 0);
+#endif
 
 		if (errorCount != 0)
 		{
@@ -533,6 +550,7 @@ namespace NC2MainMenuGuiManager
 	{
 		NC2Logic::GameTime_SetSpeed(0.0f);
 
+#if OV_HAS_NETWORK
 		switch (currentScreen)
 		{
 			case SwitchIds::MainMenuScreen::EnterCallsign:
@@ -590,6 +608,7 @@ namespace NC2MainMenuGuiManager
 			default:
 				break;
 		}
+#endif
 
 		currentScreen = 0;
 	}
@@ -608,6 +627,7 @@ namespace NC2MainMenuGuiManager
 				textInput.Exit();
 				NRemaster::GameSetup::Skirmish::Init(*this);
 				break;
+#if OV_HAS_NETWORK
 			case SwitchIds::MainMenuScreen::EnterCallsign:
 				if (!StartNetworkForMenu(this))
 				{
@@ -807,7 +827,7 @@ namespace NC2MainMenuGuiManager
 					fileTransferManager->StartTransfer(requestedFileName, &transferId);
 				}
 
-				transferStartTick = timeGetTime();
+				transferStartTick = NRemaster::Platform::Milliseconds();
 				transferIsHost = static_cast<std::uint8_t>(NNetwork::Network_IsHost());
 
 				NC2Logic::GameTime_SetSpeed(0.0f);
@@ -846,6 +866,7 @@ namespace NC2MainMenuGuiManager
 
 				break;
 			}
+#endif
 
 			default:
 				break;
@@ -861,6 +882,7 @@ namespace NC2MainMenuGuiManager
 		return currentScreen >= 9 && currentScreen <= 20;
 	}
 
+#if OV_HAS_NETWORK
 	// Original function: FUN_004d7092
 	bool StartNetworkForMenu(void* guiManager)
 	{
@@ -1172,7 +1194,9 @@ namespace NC2MainMenuGuiManager
 		if (assignmentsChanged)
 		{
 			Screen_UpdateGui();
-			Network_SendLobbyData();
+	#if OV_HAS_NETWORK
+		Network_SendLobbyData();
+#endif
 		}
 
 		if (rosterChanged && currentScreen == SwitchIds::MainMenuScreen::Lobby)
@@ -1724,7 +1748,7 @@ namespace NC2MainMenuGuiManager
 
 		const auto drawCursor = [&](auto* font, std::uint32_t x, std::uint32_t y, std::int32_t length, NXBasics::CBitmap* bitmap)
 		{
-			const std::uint8_t intensity = ((::timeGetTime() / 200u) & 1u) != 0 ? 255 : 100;
+			const std::uint8_t intensity = ((::NRemaster::Platform::Milliseconds() / 200u) & 1u) != 0 ? 255 : 100;
 			const NXBasics::SColorRGB colour(intensity, intensity, intensity);
 			const std::uint32_t cursorX = x + textInput.GetCursorPixelPosition(font);
 
@@ -1800,7 +1824,7 @@ namespace NC2MainMenuGuiManager
 					std::uint32_t count = 20;
 					fileTransferManager->GetTransferList(transfers, &count);
 
-					const std::uint32_t now = ::timeGetTime();
+					const std::uint32_t now = ::NRemaster::Platform::Milliseconds();
 
 					for (std::uint32_t index = 0; index < count; ++index)
 					{
@@ -1879,7 +1903,7 @@ namespace NC2MainMenuGuiManager
 						else
 						{
 							const std::uint32_t percent = static_cast<std::uint32_t>((std::min)(std::uint64_t(100), std::uint64_t(info->transferredBytes) * 100 / info->fileSize));
-							const std::uint32_t elapsed = (::timeGetTime() - transferStartTick) / 1000u;
+							const std::uint32_t elapsed = (::NRemaster::Platform::Milliseconds() - transferStartTick) / 1000u;
 							std::uint32_t estimatedTotal = percent != 0 ? (elapsed * 100u) / percent : 3600u;
 
 							if (estimatedTotal >= 3600u)
@@ -2091,4 +2115,5 @@ namespace NC2MainMenuGuiManager
 			}
 		}
 	}
+#endif
 }

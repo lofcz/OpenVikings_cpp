@@ -1,3 +1,4 @@
+#include "NetworkSessionAccess.h"
 #include "SkirmishMenu.h"
 #include "GameSetupMenu.h"
 #include "GameSetupSettings.h"
@@ -14,7 +15,9 @@
 #include "MainMenuGuiManager.h"
 #include "MasterControlProgram.h"
 #include "MasterPropertyManager.h"
+#if OV_HAS_NETWORK
 #include "NetworkShutdown.h"
+#endif
 #include "SwitchIdentifiers.h"
 #include "XBTokenList.h"
 #include "XCrtFileAccess.h"
@@ -26,6 +29,9 @@
 #include "XTextEncoding.h"
 
 #include <cstring>
+#ifndef _WIN32
+#include <SDL3/SDL.h>
+#endif
 
 namespace
 {
@@ -51,7 +57,11 @@ namespace
 	bool MainMenu_HasGameCD()
 	{
 
+#ifdef _WIN32
 		return NMasterControlProgram::FindGameCDDrive() != 0;
+#else
+		return NXBasics::CFile::mStaticVars.fileLibraries[0] != nullptr;
+#endif
 	}
 
 	// Original function: FUN_004d8454; empty token-list exit callback.
@@ -68,6 +78,7 @@ namespace
 		return slot < 10 ? slot : 9;
 	}
 
+#if OV_HAS_NETWORK
 	void SendKickToPlayer(std::uint32_t player)
 	{
 		std::byte message[NC2Layout::RecordSize::MenuNetworkMessage]{ };
@@ -75,6 +86,7 @@ namespace
 		NNetwork::SendDynamicNetworkMessage(&gDynamicNetworkData, player, message, sizeof(message));
 		GetNetworkInstance()->KickPlayer(player);
 	}
+#endif
 }
 
 namespace
@@ -82,6 +94,7 @@ namespace
 	// Original function: FUN_004db3a5; remaster reads Unicode clipboard text.
 	bool CopyClipboardText(char* destination, std::int32_t capacity)
 	{
+#ifdef _WIN32
 		if (destination == nullptr || capacity <= 1 || !::OpenClipboard(nullptr))
 			return false;
 
@@ -111,6 +124,16 @@ namespace
 		::CloseClipboard();
 
 		return copied;
+#else
+		if (!destination || capacity <= 1)
+			return false;
+		auto* text = SDL_GetClipboardText();
+		if (!text)
+			return false;
+		const auto copied = SDL_utf8strlcpy(destination, text, capacity);
+		SDL_free(text);
+		return copied != 0;
+#endif
 	}
 }
 
@@ -190,6 +213,7 @@ namespace NC2MainMenuGuiManager
 {
 	using namespace NC2Lifetime;
 
+#if OV_HAS_NETWORK
 	// These network-only method names describe Windows behavior; no matching Mac symbol exists.
 	// Original function: FUN_004d71ba.
 	bool CGuiManager::Network_SelectServiceProvider(std::uint32_t index)
@@ -273,6 +297,7 @@ namespace NC2MainMenuGuiManager
 			Screen_UpdateGui();
 		}
 	}
+#endif
 
 	// Original function: FUN_004d7e5d; slot bounds remain unchecked.
 	void CGuiManager::Network_AssignSelectedPlayer(std::uint32_t slot)
@@ -316,7 +341,9 @@ namespace NC2MainMenuGuiManager
 		Write(this, offset, Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::SelectedPlayerId));
 		Write<std::uint32_t>(this, offset + NC2Layout::MenuLobbyPlayerOffset::Type, 1);
 		Screen_UpdateGui();
+#if OV_HAS_NETWORK
 		Network_SendLobbyData();
+#endif
 	}
 
 	// Original function: FUN_004d7f7e.
@@ -371,7 +398,9 @@ namespace NC2MainMenuGuiManager
 		}
 
 		Screen_UpdateGui();
+#if OV_HAS_NETWORK
 		Network_SendLobbyData();
+#endif
 	}
 
 	// Original function: FUN_004d804f.
@@ -386,7 +415,9 @@ namespace NC2MainMenuGuiManager
 		const auto color = Read<std::uint8_t>(this, NC2Layout::MainMenuManagerOffset::FixedPlayerColors) != 0 ? FixedPlayerColor(slot) : Network_FindNextPlayerColor(Read<std::uint32_t>(this, NC2Layout::MainMenuManagerOffset::FirstLobbyPlayerColor + slot * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned));
 		Write(this, NC2Layout::MainMenuManagerOffset::FirstLobbyPlayerColor + slot * NC2Layout::RecordSize::MenuLobbyPlayerRowUnsigned, color);
 		Screen_UpdateGui();
+#if OV_HAS_NETWORK
 		Network_SendLobbyData();
+#endif
 	}
 
 	// Original function: FUN_004d80a7; a full cycle returns color zero.
@@ -444,7 +475,9 @@ namespace NC2MainMenuGuiManager
 			std::memset(lobbyData, 0, sizeof(lobbyData));
 
 		Screen_UpdateGui();
+#if OV_HAS_NETWORK
 		Network_SendLobbyData();
+#endif
 	}
 
 	// Original function: FUN_004d814c.
@@ -452,7 +485,9 @@ namespace NC2MainMenuGuiManager
 	{
 		Write(this, NC2Layout::MainMenuManagerOffset::LobbyDifficulty, difficulty);
 		Screen_UpdateGui();
+#if OV_HAS_NETWORK
 		Network_SendLobbyData();
+#endif
 	}
 
 	// Original function: FUN_004d81c7.
@@ -563,7 +598,9 @@ namespace NC2MainMenuGuiManager
 
 		Write(this, NC2Layout::MainMenuManagerOffset::LobbyDifficulty, difficulty);
 		NRemaster::GameSetup::AutoAssignPlayers(*this);
+#if OV_HAS_NETWORK
 		Network_SendLobbyData();
+#endif
 	}
 
 	// Original function: FUN_004d8455.
@@ -617,7 +654,9 @@ namespace NC2MainMenuGuiManager
 		}
 
 		Screen_UpdateGui();
+#if OV_HAS_NETWORK
 		Network_SendLobbyData();
+#endif
 	}
 }
 
@@ -643,11 +682,13 @@ bool __fastcall MainMenuGuiManagerDefaultMessageHandlerElement_XGui_BE_Message_H
 
 		return reinterpret_cast<NC2Logic::SGameControlStartupData*>(reinterpret_cast<std::byte*>(master) + NC2Layout::MasterControlProgramOffset::StartupData);
 	};
+#if OV_HAS_NETWORK
 	auto failNetwork = [gui, &changeScreen](const char* error)
 	{
 		changeScreen(SwitchIds::MainMenuScreen::NetworkError, true);
 		gui->Debug_ErrorString_Add(error);
 	};
+#endif
 
 	const auto numericData = static_cast<std::uint32_t>(data);
 
@@ -672,9 +713,11 @@ bool __fastcall MainMenuGuiManagerDefaultMessageHandlerElement_XGui_BE_Message_H
 		case SwitchIds::MainMenuCommand::ShowSinglePlayerMenu:
 			changeScreen(SwitchIds::MainMenuScreen::SinglePlayerMenu);
 			break;
+#if OV_HAS_NETWORK
 		case SwitchIds::MainMenuCommand::ShowMultiplayerCallsign:
 			changeScreen(SwitchIds::MainMenuScreen::EnterCallsign);
 			break;
+#endif
 		case SwitchIds::MainMenuCommand::PlayIntro:
 			master->Remaster_PlayMainMenuIntro();
 			break;
@@ -772,6 +815,7 @@ bool __fastcall MainMenuGuiManagerDefaultMessageHandlerElement_XGui_BE_Message_H
 		case SwitchIds::MainMenuCommand::ReturnMainMenuAndShutDownNetwork:
 			changeScreen(SwitchIds::MainMenuScreen::MainMenu, true);
 			break;
+#if OV_HAS_NETWORK
 		case SwitchIds::MainMenuCommand::ConfirmCallsign:
 			if (std::strlen(NNetwork::Network_GetCallsign()) == 0)
 			{
@@ -915,6 +959,7 @@ bool __fastcall MainMenuGuiManagerDefaultMessageHandlerElement_XGui_BE_Message_H
 				gui->Network_ChangePlayerColor(numericData);
 
 			break;
+#endif
 	}
 
 	return true;
