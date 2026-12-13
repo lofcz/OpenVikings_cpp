@@ -1,6 +1,7 @@
 #include "RemasterLog.h"
 #include "XCrtFileAccess.h"
 #include "platform/LocalTime.h"
+#include "platform/NativeFiles.h"
 
 #include <array>
 #include <atomic>
@@ -13,33 +14,9 @@
 #include <string>
 #include <thread>
 #include <utility>
-#ifdef _WIN32
-#include <io.h>
-#include <Windows.h>
-#else
-#include <unistd.h>
-#endif
 
 namespace NRemaster::Logging
 {
-	unsigned long ProcessId() noexcept
-	{
-#ifdef _WIN32
-		return GetCurrentProcessId();
-#else
-		return static_cast<unsigned long>(getpid());
-#endif
-	}
-
-	void ReportError(const char* message) noexcept
-	{
-#ifdef _WIN32
-		OutputDebugStringA(message);
-#else
-		std::fputs(message, stderr);
-#endif
-	}
-
 	namespace
 	{
 		constexpr std::size_t CategoryCount = static_cast<std::size_t>(ECategory::Count);
@@ -54,24 +31,6 @@ namespace NRemaster::Logging
 
 		using NRemaster::Platform::LocalTimestamp;
 		using NRemaster::Platform::STimestamp;
-
-		std::FILE* OpenLog(const std::filesystem::path& path)
-		{
-#ifdef _WIN32
-			return _wfopen(path.c_str(), L"ab");
-#else
-			return std::fopen(path.c_str(), "ab");
-#endif
-		}
-
-		bool SyncFile(std::FILE* file)
-		{
-#ifdef _WIN32
-			return _commit(_fileno(file)) == 0;
-#else
-			return fsync(fileno(file)) == 0;
-#endif
-		}
 
 		struct SRecord
 		{
@@ -216,7 +175,11 @@ namespace NRemaster::Logging
 					std::deque<SRecord> batch;
 					{
 						std::unique_lock<std::mutex> lock(log.mutex);
-						log.ready.wait(lock, [&] { return !log.accepting || !log.queue.empty(); });
+						log.ready.wait(lock, [&]
+						               {
+
+							               return !log.accepting || !log.queue.empty();
+						               });
 
 						if (log.queue.empty() && !log.accepting)
 							break;
@@ -230,7 +193,7 @@ namespace NRemaster::Logging
 
 						if (files[index] == nullptr)
 						{
-							files[index] = OpenLog(CreateLogPath(log, index));
+							files[index] = NXBasics::OpenAppendFile(CreateLogPath(log, index));
 
 							if (files[index] == nullptr)
 								throw 0;
@@ -274,7 +237,7 @@ namespace NRemaster::Logging
 				if (file == nullptr)
 					continue;
 
-				if (std::fflush(file) != 0 || !SyncFile(file))
+				if (std::fflush(file) != 0 || !NXBasics::SyncFile(file))
 					ReportError("OpenVikings: final log flush failed.\n");
 
 				if (std::fclose(file) != 0)
@@ -295,7 +258,10 @@ namespace NRemaster::Logging
 			auto& log = Log();
 
 			if (log.writer.joinable())
+			{
+
 				return;
+			}
 
 			log.directory = std::filesystem::current_path() / "logs";
 			log.started = LocalTimestamp();
@@ -330,6 +296,7 @@ namespace NRemaster::Logging
 
 	bool Enabled(ECategory category) noexcept
 	{
+
 		return (Log().categories.load() & Bit(category)) != 0;
 	}
 
@@ -374,7 +341,10 @@ namespace NRemaster::Logging
 			va_end(args);
 
 			if (count < 0)
+			{
+
 				return;
+			}
 
 			std::string text(static_cast<std::size_t>(count) + 1, '\0');
 			va_start(args, format);

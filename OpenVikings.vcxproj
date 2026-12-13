@@ -235,6 +235,7 @@
     <ClInclude Include="src\platform\Clock.h" />
     <ClInclude Include="src\platform\Guid.h" />
     <ClInclude Include="src\platform\LocalTime.h" />
+    <ClInclude Include="src\platform\NativeFiles.h" />
     <ClInclude Include="src\platform\MusicThread.h" />
     <ClInclude Include="src\platform\VideoAudioWin32.h" />
     <ClInclude Include="src\render\FrameRenderer.h" />

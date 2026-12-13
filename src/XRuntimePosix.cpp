@@ -1,7 +1,9 @@
 #include "XRuntimePlatform.h"
 
 #ifndef _WIN32
-#include "platform/NativePath.h"
+#include "RemasterLog.h"
+#include "platform/NativeFiles.h"
+#include <SDL3/SDL_filesystem.h>
 #include <algorithm>
 #include <atomic>
 #include <cctype>
@@ -21,6 +23,20 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
+
+namespace NRemaster::Logging
+{
+	unsigned long ProcessId() noexcept
+	{
+
+		return static_cast<unsigned long>(::getpid());
+	}
+
+	void ReportError(const char* message) noexcept
+	{
+		std::fputs(message, stderr);
+	}
+}
 
 namespace NXBasics
 {
@@ -60,6 +76,31 @@ namespace NXBasics
 		}
 
 		return resolved;
+	}
+
+	fs::path ExecutableFile(const char* name)
+	{
+		const auto* base = SDL_GetBasePath();
+
+		return base ? NativePath(std::string(base) + name) : fs::path{ };
+	}
+
+	std::FILE* OpenAppendFile(const fs::path& path)
+	{
+
+		return std::fopen(path.c_str(), "ab");
+	}
+
+	bool SyncFile(std::FILE* file)
+	{
+
+		return ::fsync(::fileno(file)) == 0;
+	}
+
+	std::uint32_t FileLength(std::FILE* file)
+	{
+
+		return Runtime_GetFileSize(static_cast<std::uint32_t>(::fileno(file)));
 	}
 
 	namespace

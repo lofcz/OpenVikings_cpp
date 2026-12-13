@@ -1,11 +1,11 @@
 #include "C2CleanMapsManager.h"
 #include "FileCompressor.h"
 
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
-#include <unistd.h>
 
 namespace fs = std::filesystem;
 
@@ -66,7 +66,7 @@ static int Check()
 int main()
 {
 	const auto previous = fs::current_path();
-	const auto root = fs::temp_directory_path() / ("ov-compressor-test-" + std::to_string(getpid()));
+	const auto root = fs::temp_directory_path() / ("ov-compressor-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
 	if (!fs::create_directory(root))
 		return 8;
 	fs::current_path(root);

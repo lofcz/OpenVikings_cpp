@@ -2,10 +2,7 @@
 #include "FileCompressor.h"
 #include "XCrtFileAccess.h"
 #include "platform/Guid.h"
-#ifndef _WIN32
-#include "platform/NativePath.h"
-#include <unistd.h>
-#endif
+#include "platform/NativeFiles.h"
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -36,6 +33,9 @@ namespace NNetwork
 			{
 			}
 
+			Stream(const Stream&) = delete;
+			Stream& operator=(const Stream&) = delete;
+
 			~Stream()
 			{
 				Close();
@@ -58,8 +58,12 @@ namespace NNetwork
 			explicit Temporary(const std::string& destination)
 			{
 				std::uint8_t bytes[16];
+
 				if (!NRemaster::Platform::GenerateGuid(bytes))
+				{
+
 					return;
+				}
 
 				path = destination + ".ov-";
 				constexpr char hex[] = "0123456789abcdef";
@@ -71,45 +75,28 @@ namespace NNetwork
 				}
 
 				path += ".tmp";
-#ifndef _WIN32
-				// Keep the exact path for non-throwing cleanup after an exclusive create.
+				// Resolve the name now so cleanup never needs to allocate.
 				path = NXBasics::NativePath(path).string();
-#endif
 			}
+
+			Temporary(const Temporary&) = delete;
+			Temporary& operator=(const Temporary&) = delete;
 
 			~Temporary()
 			{
-				if (!owned)
-					return;
-#ifdef _WIN32
-				DeleteFileA(path.c_str());
-#else
-				::unlink(path.c_str());
-#endif
+				if (owned)
+					std::remove(path.c_str());
 			}
 		};
 
-		bool Length(Stream& stream, std::uint32_t& size)
+		bool Length(const Stream& stream, std::uint32_t& size)
 		{
 			if (stream.value == nullptr)
 				return false;
 
-			auto* file = stream.value->nativeFile;
-#ifdef _WIN32
-			if (_fseeki64(file, 0, SEEK_END) != 0)
-				return false;
-			const auto length = _ftelli64(file);
-#else
-			if (fseeko(file, 0, SEEK_END) != 0)
-				return false;
-			const auto length = ftello(file);
-#endif
-			if (length < 0 || length > MaximumSize + sizeof(SCompressedFileHeader) || std::fseek(file, 0, SEEK_SET) != 0)
-				return false;
+			size = NXBasics::FileLength(stream.value->nativeFile);
 
-			size = static_cast<std::uint32_t>(length);
-
-			return true;
+			return size <= MaximumSize + sizeof(SCompressedFileHeader);
 		}
 
 		bool Write(Stream& output, const void* data, std::size_t size)
@@ -120,12 +107,9 @@ namespace NNetwork
 
 		bool Commit(Stream& output, Temporary& temporary, const std::string& destination)
 		{
-			if (NXBasics::Runtime_FlushStream(output.value) != 0)
+			if (NXBasics::Runtime_FlushStream(output.value) != 0 || !NXBasics::SyncFile(output.value->nativeFile))
 				return false;
-#ifndef _WIN32
-			if (::fsync(::fileno(output.value->nativeFile)) != 0)
-				return false;
-#endif
+
 			if (output.Close() != 0 || !NXBasics::Runtime_ReplaceFile(temporary.path.c_str(), destination.c_str()))
 				return false;
 

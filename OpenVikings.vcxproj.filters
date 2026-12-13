@@ -958,6 +958,9 @@
     <ClInclude Include="src\platform\LocalTime.h">
       <Filter>Platform\System</Filter>
     </ClInclude>
+    <ClInclude Include="src\platform\NativeFiles.h">
+      <Filter>Platform\System</Filter>
+    </ClInclude>
     <ClInclude Include="src\platform\MusicThread.h">
       <Filter>Audio</Filter>
     </ClInclude>

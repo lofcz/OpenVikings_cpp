@@ -16,6 +16,7 @@
 #include "XBobManager.h"
 #include "XPalette.h"
 #include "XPaletteAccess.h"
+#include "platform/NativeFiles.h"
 
 #include <algorithm>
 #include <array>
@@ -27,12 +28,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-#ifdef _WIN32
-#include <windows.h>
-#else
-#include "platform/NativePath.h"
-#include <SDL3/SDL_filesystem.h>
-#endif
 
 namespace NRemaster::HumanSprites
 {
@@ -317,30 +312,21 @@ namespace NRemaster::HumanSprites
 		gEnabled = enabled;
 		gExperimental = experimental;
 
-		if (!enabled)
-			return;
-		// The draft generated figures were rejected in-game. Native faction animation is the default.
-
-		if (!experimental)
+		if (!enabled || !experimental)
 			return;
 
 		try
 		{
-#ifdef _WIN32
-			std::array<wchar_t, 32768> module{ };
-			const auto length = ::GetModuleFileNameW(nullptr, module.data(), static_cast<DWORD>(module.size()));
+			const auto pack = NXBasics::ExecutableFile("remaster.lib");
 
-			if (length != 0 && length < module.size() && Load(std::filesystem::path(module.data()).parent_path() / L"remaster.lib"))
+			if (!pack.empty() && Load(pack))
 				return;
 
-			if (Load(std::filesystem::path(L"assets/remaster/remaster.lib")))
-				return;
-#else
-			if (const auto* base = SDL_GetBasePath(); base && Load(NXBasics::NativePath(std::string(base) + "remaster.lib")))
-				return;
 			if (Load(NXBasics::NativePath("assets/remaster/remaster.lib")))
+			{
+
 				return;
-#endif
+			}
 		}
 		catch (const std::exception&)
 		{

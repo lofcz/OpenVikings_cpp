@@ -1,5 +1,5 @@
 #include "DirectMusicDriver.h"
-#include "platform/NativePath.h"
+#include "platform/NativeFiles.h"
 
 #include <SDL3/SDL.h>
 #include <dmusic.h>

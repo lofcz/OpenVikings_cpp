@@ -1,9 +1,10 @@
 #include "BinkVideoDecoder.h"
+#include "RemasterLog.h"
 #include "X2DDisplay.h"
+#include "platform/NativeFiles.h"
 #ifdef _WIN32
 #include "platform/VideoAudioWin32.h"
 #else
-#include "platform/NativePath.h"
 #include "platform/VideoAudioSDL.h"
 #endif
 #include <chrono>
@@ -32,15 +33,6 @@ extern "C"
 
 namespace NVideo
 {
-	static void PlaybackWarning(const char* message)
-	{
-#ifdef _WIN32
-		OutputDebugStringA(message);
-#else
-		SDL_LogWarn(SDL_LOG_CATEGORY_AUDIO, "%s", message);
-#endif
-	}
-
 	struct CBinkVideoDecoder::SPlayback
 	{
 		struct SFrameDeleter
@@ -143,31 +135,11 @@ namespace NVideo
 
 		bool Open(const char* fileName, bool enableAudio)
 		{
-#ifdef _WIN32
-			// The file resolver returns ACP paths; libavformat expects UTF-8 on Windows.
-			const int count = MultiByteToWideChar(CP_ACP, 0, fileName, -1, nullptr, 0);
+			const auto utf8 = NXBasics::NativePath(fileName).u8string();
 
-			if (count <= 0)
+			if (utf8.empty())
 				return false;
 
-			std::vector<wchar_t> wide(static_cast<std::size_t>(count));
-
-			if (MultiByteToWideChar(CP_ACP, 0, fileName, -1, wide.data(), count) == 0)
-				return false;
-
-			const int bytes = WideCharToMultiByte(CP_UTF8, 0, wide.data(), -1, nullptr, 0, nullptr, nullptr);
-
-			if (bytes <= 0)
-				return false;
-
-			std::string utf8(static_cast<std::size_t>(bytes), '\0');
-
-			if (WideCharToMultiByte(CP_UTF8, 0, wide.data(), -1, utf8.data(), bytes, nullptr, nullptr) == 0)
-				return false;
-
-#else
-			const auto utf8 = NXBasics::NativePath(fileName).string();
-#endif
 			const AVInputFormat* bink = av_find_input_format("bink");
 
 			if (bink == nullptr || avformat_open_input(&format, utf8.c_str(), bink, nullptr) < 0 || avformat_find_stream_info(format, nullptr) < 0)
@@ -215,7 +187,7 @@ namespace NVideo
 					audioIndex = -1;
 					swr_free(&resampler);
 					avcodec_free_context(&audio);
-					PlaybackWarning("OpenVikings: Bink audio unavailable; playing silently.\n");
+					NRemaster::Logging::ReportError("OpenVikings: Bink audio unavailable; playing silently.\n");
 				}
 			}
 
@@ -534,7 +506,7 @@ namespace NVideo
 		{
 		}
 
-		PlaybackWarning("OpenVikings: Bink playback stopped after a decode/output failure.\n");
+		NRemaster::Logging::ReportError("OpenVikings: Bink playback stopped after a decode/output failure.\n");
 		Stop();
 
 		return false;

@@ -1,7 +1,10 @@
 #include "XRuntimePlatform.h"
 
 #ifdef _WIN32
+#include "RemasterLog.h"
+#include "platform/NativeFiles.h"
 #include <Windows.h>
+#include <array>
 #include <cerrno>
 #include <cstdlib>
 #include <cstring>
@@ -12,8 +15,57 @@
 #include <new.h>
 #include <share.h>
 
+namespace NRemaster::Logging
+{
+	unsigned long ProcessId() noexcept
+	{
+
+		return ::GetCurrentProcessId();
+	}
+
+	void ReportError(const char* message) noexcept
+	{
+		::OutputDebugStringA(message);
+	}
+}
+
 namespace NXBasics
 {
+	std::filesystem::path NativePath(std::string name)
+	{
+
+		return std::filesystem::path(name);
+	}
+
+	std::filesystem::path ExecutableFile(const char* name)
+	{
+		std::array<wchar_t, 32768> module{ };
+		const auto length = ::GetModuleFileNameW(nullptr, module.data(), static_cast<DWORD>(module.size()));
+
+		if (!length || length >= module.size())
+			return { };
+
+		return std::filesystem::path(module.data()).parent_path() / name;
+	}
+
+	std::FILE* OpenAppendFile(const std::filesystem::path& path)
+	{
+
+		return _wfopen(path.c_str(), L"ab");
+	}
+
+	bool SyncFile(std::FILE* file)
+	{
+
+		return _commit(_fileno(file)) == 0;
+	}
+
+	std::uint32_t FileLength(std::FILE* file)
+	{
+
+		return Runtime_GetFileSize(static_cast<std::uint32_t>(_fileno(file)));
+	}
+
 	namespace
 	{
 		bool CopyLegacyFindData(const _finddata32i64_t& native, RuntimeFindData* result)

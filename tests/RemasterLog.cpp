@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
-#include <unistd.h>
+#include <string>
 
 namespace fs = std::filesystem;
 using namespace NRemaster::Logging;
@@ -20,7 +20,7 @@ static std::string ReadLog(const fs::path& directory)
 int main()
 {
 	const auto previous = fs::current_path();
-	const auto root = fs::temp_directory_path() / ("ov-log-test-" + std::to_string(getpid()));
+	const auto root = fs::temp_directory_path() / ("ov-log-test-" + std::to_string(ProcessId()));
 	if (!fs::create_directory(root))
 		return 1;
 
