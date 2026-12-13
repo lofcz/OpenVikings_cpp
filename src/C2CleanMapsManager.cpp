@@ -11,8 +11,7 @@
 #include "XIniFileReader.h"
 #include "XStringArray.h"
 
-#include <objbase.h>
-#include <Windows.h>
+#include "platform/Guid.h"
 
 namespace NC2Logic
 {
@@ -509,11 +508,8 @@ namespace NC2Logic
 	// Original function: FUN_00416b2d.
 	void CCleanMapsManager::Tool_GenerateNewGuid(SCleanMapGuid* guid)
 	{
-		std::memset(guid, 0, sizeof(*guid));
-		GUID generated;
-
-		if (CoCreateGuid(&generated) == S_OK)
-			std::memcpy(guid, &generated, sizeof(*guid));
+		if (!NRemaster::Platform::GenerateGuid(guid->bytes))
+			std::memset(guid, 0, sizeof(*guid));
 	}
 
 	// Original function: FUN_00416b63.
