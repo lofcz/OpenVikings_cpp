@@ -33,7 +33,7 @@
 #include "InGameGuiMissionInfoWindow.h"
 #include "InGameGuiOptionsWindowAccess.h"
 #include "GuiListBoxElementAccess.h"
-#include "NetworkShutdown.h"
+#include "NetworkIdentity.h"
 #include "HyperLinkTextSystem.h"
 #include "InGameGuiMousePointer.h"
 #include "MainMenuGuiManager.h"

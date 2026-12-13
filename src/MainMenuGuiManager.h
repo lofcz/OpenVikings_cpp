@@ -1,6 +1,6 @@
 #pragma once
 
-#include <windows.h>
+#include "NetworkIdentity.h"
 
 #include "StringInputHandler.h"
 #include "XGuiStorage.h"
@@ -64,7 +64,7 @@ namespace NC2MainMenuGuiManager
 	{
 		char name[100];
 		std::byte unresolved64[4];
-		GUID guid;
+		NetworkGuid guid;
 	};
 
 	struct SMenuProviderListStorage
@@ -103,7 +103,7 @@ namespace NC2MainMenuGuiManager
 	struct SMenuLobbyStorage
 	{
 		std::uint32_t mode;
-		GUID mapGuid;
+		NetworkGuid mapGuid;
 		std::uint32_t savegameId;
 		SMenuLobbyPlayerStorage players[20];
 		std::uint8_t fixedPlayerColors;
@@ -170,7 +170,7 @@ namespace NC2MainMenuGuiManager
 		bool Network_PlayerListHasChanged() const;
 		bool Network_SelectedProviderIsTcpIp() const;
 		bool Network_SelectServiceProvider(std::uint32_t index);
-		const GUID* Network_GetSelectedServiceProvider() const;
+		const NetworkGuid* Network_GetSelectedServiceProvider() const;
 		void Network_SetAllowConnections(bool allow);
 		void Network_KickSelectedPlayer();
 		void Network_KickUnassignedPlayers();
@@ -216,8 +216,8 @@ namespace NC2MainMenuGuiManager
 		std::uint32_t lobbyValue;                                                                                               // +0x0EE8
 		std::uint8_t transferFlags[8];                                                                                          // +0x0EEC
 		NNetwork::CFileTransferManager* fileTransferManager;                                                                    // +0x0EF4
-		GUID transferId;                                                                                                        // +0x0EF8
-		DWORD transferStartTick;                                                                                                // +0x0F08
+		NetworkGuid transferId;                                                                                                        // +0x0EF8
+		std::uint32_t transferStartTick;                                                                                                // +0x0F08
 		std::uint8_t transferIsHost;                                                                                            // +0x0F0C
 		std::byte padding0F0D[3];                                                                                               // +0x0F0D
 		std::byte lobbyData[352];                                                                                               // +0x0F10
