@@ -183,7 +183,6 @@ target_sources(ov_engine PRIVATE
     src/CRC32.cpp
     src/CivilizationBuildings.cpp
     src/DSManager.cpp
-    src/DSManagerSDL.cpp
     src/FileCompressor.cpp
     src/GameSetupMenu.cpp
     src/GameSetupSettings.cpp
@@ -261,7 +260,6 @@ target_sources(ov_engine PRIVATE
     src/MasterControlProgram_PS_System.cpp
     src/MasterControlProgram_PS_TitleScreen.cpp
     src/MasterPropertyManager.cpp
-    src/NetworkOffline.cpp
     src/NetworkSynchronization.cpp
     src/RemasterAIEconomy.cpp
     src/RemasterAILog.cpp
@@ -269,14 +267,11 @@ target_sources(ov_engine PRIVATE
     src/RemasterHumanSprites.cpp
     src/RemasterLog.cpp
     src/RendererFrameProfile.cpp
-    src/SDLVideoPlayer.cpp
     src/SkirmishMenu.cpp
     src/StringInputHandler.cpp
     src/WorldDisplayElementAccess.cpp
     src/X2DApplication.cpp
     src/X2DDisplayCommon.cpp
-    src/X2DDisplaySDL.cpp
-    src/X2DWindowSDL.cpp
     src/XBTokenList.cpp
     src/XBasicTypes.cpp
     src/XBitmap.cpp
@@ -306,12 +301,10 @@ target_sources(ov_engine PRIVATE
     src/XRandom.cpp
     src/XRemapTable.cpp
     src/XRuntime.cpp
-    src/XRuntimePosix.cpp
     src/XStorable.cpp
     src/XStorableIO.cpp
     src/XStringArray.cpp
     src/XSystemManager.cpp
-    src/XSystemMouseCursorSDL.cpp
     src/XTextEncoding.cpp
     src/XUnicodeFont.cpp
 )

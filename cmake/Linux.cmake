@@ -1,0 +1,10 @@
+target_sources(ov_engine PRIVATE
+    src/DSManagerSDL.cpp
+    src/NetworkOffline.cpp
+    src/SDLVideoPlayer.cpp
+    src/X2DDisplaySDL.cpp
+    src/X2DWindowSDL.cpp
+    src/XRuntimePosix.cpp
+    src/XSystemMouseCursorSDL.cpp
+    src/platform/SDLKeyboard.cpp
+)
