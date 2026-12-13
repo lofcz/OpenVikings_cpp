@@ -5,7 +5,6 @@
 
 #include <cstdarg>
 #include <cstdio>
-#include <cstring>
 #ifdef _WIN32
 #include "RemasterCrashDumps.h"
 #endif
@@ -14,8 +13,6 @@ namespace NXBasics
 {
 	namespace
 	{
-		using DiagnosticCallback = void(__cdecl*)(const char*);
-
 		void ReportFallback(const char* label, const char* message)
 		{
 			char line[544]{};
@@ -34,8 +31,7 @@ namespace NXBasics
 		Runtime_FormatString(buffer, 499, format, arguments);
 		va_end(arguments);
 
-		DiagnosticCallback callback;
-		std::memcpy(&callback, &CXBSystemManager::sFatalErrorFunctionPtr, sizeof(callback));
+		const auto callback = CXBSystemManager::sFatalErrorFunctionPtr;
 
 #ifdef _WIN32
 		NRemaster::CrashDumps::WriteFatalError(buffer);
@@ -44,7 +40,6 @@ namespace NXBasics
 		if (callback != nullptr)
 		{
 			callback(buffer);
-
 			return;
 		}
 
@@ -63,13 +58,11 @@ namespace NXBasics
 		Runtime_FormatString(buffer, 499, format, arguments);
 		va_end(arguments);
 
-		DiagnosticCallback callback;
-		std::memcpy(&callback, &CXBSystemManager::sWarningErrorFunctionPtr, sizeof(callback));
+		const auto callback = CXBSystemManager::sWarningErrorFunctionPtr;
 
 		if (callback != nullptr)
 		{
 			callback(buffer);
-
 			return;
 		}
 

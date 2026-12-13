@@ -27,9 +27,9 @@ namespace NXSys2DApp
 		static_assert(offsetof(CApplication, mMouseWheelMessage) == (sizeof(void*) == 8 ? 0x70 : 0x50));
 		static_assert(offsetof(CApplication, mDisplayModeData) == (sizeof(void*) == 8 ? 0x7C : 0x5C));
 
-		NXBasics::CXBSystemManager::sFatalErrorFunctionPtr = reinterpret_cast<void*>(&NXSysMisc::XWS_AbortBox);
-		NXBasics::CXBSystemManager::sWarningErrorFunctionPtr = reinterpret_cast<void*>(&NXSysMisc::XWS_WarningBox);
-		NXBasics::CXBSystemManager::sAssertFunctionPtr = reinterpret_cast<void*>(&NXSysMisc::XWS_AssertBox);
+		NXBasics::CXBSystemManager::sFatalErrorFunctionPtr = NXSysMisc::XWS_AbortBox;
+		NXBasics::CXBSystemManager::sWarningErrorFunctionPtr = NXSysMisc::XWS_WarningBox;
+		NXBasics::CXBSystemManager::sAssertFunctionPtr = NXSysMisc::XWS_AssertBox;
 
 		mMouseWheelMessage = RegisterWindowMessageA("MSWHEEL_ROLLMSG");
 		return true;

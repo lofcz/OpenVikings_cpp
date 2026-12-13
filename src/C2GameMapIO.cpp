@@ -11,16 +11,12 @@
 #include "C2LogicObjectArrays.h"
 #include "C2MissionScriptData.h"
 #include "C2ObjectLayout.h"
+#include "RemasterLog.h"
 #include "XFileAccess.h"
 #include "XIniFileReader.h"
 
 #include <cstring>
 #include <new>
-#ifdef _WIN32
-#include <Windows.h>
-#else
-#include <cstdio>
-#endif
 
 namespace NC2Logic
 {
@@ -34,15 +30,6 @@ namespace NC2Logic
 	namespace
 	{
 #ifdef _DEBUG
-		void DebugOutput(const char* message)
-		{
-#ifdef _WIN32
-			::OutputDebugStringA(message);
-#else
-			std::fputs(message, stderr);
-#endif
-		}
-
 		// Reconstruction diagnostics only; do not select frames or consume random state.
 		void DebugReportLoadedHumans(const char* mapRoot, const char* archiveFilename)
 		{
@@ -98,9 +85,9 @@ namespace NC2Logic
 					++count.heads;
 			}
 
-			DebugOutput("[OpenVikings] Loaded human overview: ");
-			DebugOutput(mapRoot != nullptr ? mapRoot : archiveFilename);
-			DebugOutput("\n");
+			NRemaster::Logging::ReportError("[OpenVikings] Loaded human overview: ");
+			NRemaster::Logging::ReportError(mapRoot != nullptr ? mapRoot : archiveFilename);
+			NRemaster::Logging::ReportError("\n");
 
 			for (std::uint32_t player = 0; player < 20u; ++player)
 			{
@@ -112,7 +99,7 @@ namespace NC2Logic
 				const auto& c = counts[player];
 				char line[256];
 				NXBasics::Runtime_PrintString(line, "[OpenVikings] player=%u active=%u type=%u tribe=%u humans=%u attached=%u hidden=%u bodies=%u heads=%u explored=%u turning=%u\n", player, static_cast<std::uint32_t>(Read<std::uint8_t>(data, NC2Layout::GameControlPlayerOffset::ActiveFlag)), Read<std::uint32_t>(data, NC2Layout::GameControlPlayerOffset::Type), Read<std::uint32_t>(data, NC2Layout::GameControlPlayerOffset::TribeType), c.allocated, c.attached, c.hidden, c.bodies, c.heads, c.explored, c.turning);
-				DebugOutput(line);
+				NRemaster::Logging::ReportError(line);
 			}
 		}
 #endif
