@@ -1,36 +1,28 @@
 #include "GameMedia.h"
 #include "MasterPropertyManager.h"
-#include "XFileAccess.h"
+#include "XFile.h"
+#include "XCrtFileAccess.h"
+
+#include <type_traits>
 
 namespace NRemaster::GameMedia
 {
 	namespace
 	{
-		void DestroyArchive(void* archive)
-		{
-			NXBasics::Archive_Destroy(archive);
-			NXBasics::Runtime_Free(archive);
-		}
+		NXBasics::MountedArchive gameArchives[std::extent_v<decltype(NXBasics::SFileStaticVars::fileLibraries)>];
 
 		bool Mount(const char* path)
 		{
-			if (!path || !*path || !NXBasics::CFile::FileSystem_Tool_FileExists(path, false))
-				return false;
-
-			auto* storage = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NXBasics::SArchiveState));
-
-			if (!storage)
-				return false;
-
-			auto* archive = static_cast<NXBasics::SArchiveState*>(NXBasics::Archive_Initialize(storage, path));
-
-			if (!archive->archiveFile || NXBasics::CFile::FileSystem_FileLibrary_Add(archive) < 0)
+			for (auto& owner : gameArchives)
 			{
-				DestroyArchive(archive);
-				return false;
+				if (!owner)
+				{
+					owner = NXBasics::MountArchive(path);
+					return owner != nullptr;
+				}
 			}
 
-			return true;
+			return false;
 		}
 	}
 
@@ -63,25 +55,28 @@ namespace NRemaster::GameMedia
 
 	void UnmountArchives()
 	{
-		// Temporary map libraries have already been removed by the game state.
-
-		for (auto* archive : NXBasics::CFile::mStaticVars.fileLibraries)
+		for (auto& archive : gameArchives)
 		{
-			if (archive && NXBasics::CFile::FileSystem_FileLibrary_Remove(archive) >= 0)
-				DestroyArchive(archive);
+			archive.reset();
 		}
 	}
 
-#ifndef _WIN32
-	bool IsPresent()
+	bool HasMountedArchives()
 	{
-		for (auto* archive : NXBasics::CFile::mStaticVars.fileLibraries)
+		for (const auto& archive : gameArchives)
 		{
 			if (archive)
 				return true;
 		}
 
 		return false;
+	}
+
+#ifndef _WIN32
+	bool IsPresent()
+	{
+
+		return HasMountedArchives();
 	}
 #endif
 }

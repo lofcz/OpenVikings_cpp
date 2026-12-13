@@ -1324,18 +1324,11 @@ namespace NC2MainMenuGuiManager
 
 			NXBasics::Runtime_PrintString(archiveFileName, OriginalStrings::DirectoryAndFileNameFormat, NC2Logic::IO_Tool_GetUserMapDirectoryNamePtr(), "transdat");
 
-			NXBasics::SArchiveState archive;
-			NXBasics::Archive_Initialize(&archive, archiveFileName);
-
-			NXBasics::CFile::FileSystem_FileLibrary_Add(&archive);
-
 			{
+				auto archive = NXBasics::MountArchive(archiveFileName);
 				NXBasics::CIniFileReader reader("currentusermap\\map.ini", nullptr, false, nullptr, nullptr);
 
-				// The reader has already loaded its input at this point.
-				NXBasics::CFile::FileSystem_FileLibrary_Remove(&archive);
-
-				if (reader.IsLoaded() && reader.SearchGroup("logiccontrol") && reader.SearchCommand("mapguid"))
+				if (archive && reader.IsLoaded() && reader.SearchGroup("logiccontrol") && reader.SearchCommand("mapguid"))
 				{
 					std::uint8_t mapGuid[16];
 
@@ -1352,9 +1345,7 @@ namespace NC2MainMenuGuiManager
 				}
 			}
 
-			NXBasics::Archive_Destroy(&archive);
-
-			// The original ignores the rename result.
+			// Close the archive before renaming the downloaded file.
 			NXBasics::Runtime_RenameFile(archiveFileName, destinationFileName);
 		}
 

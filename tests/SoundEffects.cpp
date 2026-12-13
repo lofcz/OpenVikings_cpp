@@ -2,7 +2,7 @@
 #include "GameProfile.h"
 #include "GameMusic.h"
 #include "MasterPropertyManager.h"
-#include "XFileAccess.h"
+#include "XFile.h"
 
 #ifdef _WIN32
 #include <Windows.h>
@@ -134,14 +134,11 @@ namespace
 		if (argc > 1)
 		{
 			NRemaster::gGameVariant = NRemaster::EGameVariant::Cultures2;
-			SArchiveState archive{};
-			Archive_Initialize(&archive, argv[1]);
-			if (CFile::FileSystem_FileLibrary_Add(&archive) < 0)
+			const auto archive = MountArchive(argv[1]);
+			if (!archive)
 				return 11;
-			const int result = Exercise("data\\engine2d\\bin\\sounds\\gui\\click_confirm.wav");
-			CFile::FileSystem_FileLibrary_Remove(&archive);
-			Archive_Destroy(&archive);
-			return result;
+
+			return Exercise("data\\engine2d\\bin\\sounds\\gui\\click_confirm.wav");
 		}
 
 		// 512 frames of mono unsigned PCM at 22050 Hz.

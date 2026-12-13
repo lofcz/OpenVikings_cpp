@@ -776,11 +776,10 @@ namespace NC2Logic
 			NC2Logic::gGameStaticVars.retainedMapIni = nullptr;
 		}
 
-		if (NC2Logic::gGameStaticVars.mapFileLibrary != nullptr)
+		if (gGameStaticVars.mapFileLibrary)
 		{
-			NXBasics::CFile::FileSystem_FileLibrary_Remove(NC2Logic::gGameStaticVars.mapFileLibrary);
-			DestroyOwned(NC2Logic::gGameStaticVars.mapFileLibrary, NXBasics::Archive_Destroy);
-			NC2Logic::gGameStaticVars.mapFileLibrary = nullptr;
+			NXBasics::ArchiveDeleter{ }(gGameStaticVars.mapFileLibrary);
+			gGameStaticVars.mapFileLibrary = nullptr;
 		}
 
 		gGameControlStartupData.Reset();

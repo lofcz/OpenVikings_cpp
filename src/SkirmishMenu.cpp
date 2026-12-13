@@ -241,26 +241,11 @@ namespace NRemaster::GameSetup::Skirmish
 			if (!previewAttempted && map != nullptr)
 			{
 				previewAttempted = true;
-				void* archive = nullptr;
-
-				if (map->userMap != 0)
-				{
-					void* memory = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NXBasics::SArchiveState), 1);
-
-					if (memory != nullptr)
-					{
-						archive = NXBasics::Archive_Initialize(memory, map->archiveFilename);
-						NXBasics::CFile::FileSystem_FileLibrary_Add(archive);
-					}
-				}
-
+				const auto archive = NXBasics::MountArchive(map->userMap ? map->archiveFilename : nullptr);
 				const std::string filename = std::string(map->mapRoot) + "minimap\\minimap.pcx";
 
-				if (NXBasics::CFile::FileSystem_Tool_FileExists(filename.c_str(), false))
+				if ((!map->userMap || archive) && NXBasics::CFile::FileSystem_Tool_FileExists(filename.c_str(), false))
 					localPreview = std::make_unique<NXBasics::CPicture>(filename.c_str());
-
-				if (archive != nullptr)
-					NXBasics::CFile::FileSystem_FileLibrary_Remove(archive);
 
 				if (localPreview != nullptr && localPreview->GetBitmap() != nullptr)
 					previewContent = FindPreviewContent(*localPreview->GetBitmap());

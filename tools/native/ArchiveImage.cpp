@@ -11,17 +11,6 @@
 
 namespace
 {
-	struct MountedLibrary
-	{
-		NXBasics::SArchiveState state{};
-
-		~MountedLibrary()
-		{
-			NXBasics::CFile::FileSystem_FileLibrary_Remove(&state);
-			NXBasics::Archive_Destroy(&state);
-		}
-	};
-
 	bool Present(NXSys2DApp::CApplication& app, NVideo::CVideoPlayer* video, int frameLimit)
 	{
 		while (frameLimit != 0 && app.DoMessages())
@@ -53,20 +42,16 @@ bool RunArchiveImage(const char* archive, const char* entry, int frameLimit)
 	using namespace NXBasics;
 	NXSys2DApp::SApplicationControl control;
 	NXSys2DApp::CApplication app(control);
-	if (std::strlen(archive) >= 260 || !CFile(archive, false).OpenForReading(false, false))
-		return false;
-
-	MountedLibrary library;
-	Archive_Initialize(&library.state, archive);
-	if (CFile::FileSystem_FileLibrary_Add(&library.state) < 0)
+	const auto library = MountArchive(archive);
+	if (!library)
 		return false;
 
 	if (!entry)
 	{
 		constexpr std::string_view suffix = "\\pictures\\titlescreen.bmp";
-		for (std::uint32_t i = 0; i < library.state.entryCount; ++i)
+		for (std::uint32_t i = 0; i < library->entryCount; ++i)
 		{
-			const std::string_view name = library.state.entries[i].name;
+			const std::string_view name = library->entries[i].name;
 			if (name.size() >= suffix.size() && Runtime_CompareStringsIgnoreCase(name.data() + name.size() - suffix.size(), suffix.data()) == 0)
 			{
 				entry = name.data();
@@ -74,7 +59,7 @@ bool RunArchiveImage(const char* archive, const char* entry, int frameLimit)
 			}
 		}
 	}
-	if (!entry || std::strlen(entry) >= 260 || !Archive_IsFileInLibrary(&library.state, entry))
+	if (!entry || std::strlen(entry) >= 260 || !Archive_IsFileInLibrary(library.get(), entry))
 		return false;
 
 	const char* extension = std::strrchr(entry, '.');

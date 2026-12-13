@@ -344,19 +344,25 @@ namespace NC2MainMenuGuiManager
 		}
 
 		auto* map = NC2Logic::gCleanMapsManager->CleanMapList_GetInfoPtrByGuid(guid);
-		void* archive = nullptr;
 
-		if (map->userMap != 0)
-		{
-			void* allocation = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NXBasics::SArchiveState), 1);
-			archive = allocation == nullptr ? nullptr : NXBasics::Archive_Initialize(allocation, map->archiveFilename);
-			NXBasics::CFile::FileSystem_FileLibrary_Add(archive);
-		}
+		if (!map)
+			return;
 
-		NXBasics::CFile::FileSystem_SystemPathName_Set("$maproot$", map->mapRoot);
 		{
+			const auto archive = NXBasics::MountArchive(map->userMap ? map->archiveFilename : nullptr);
+
+			if (map->userMap && !archive)
+				return;
+
+			const NXBasics::ScopedSystemPath mapPath("$maproot$", map->mapRoot);
+
+			if (!mapPath)
+			{
+
+				return;
+			}
+
 			NXBasics::CIniFileReader reader("$maproot$\\map.ini", nullptr, false, nullptr, nullptr);
-			NXBasics::CFile::FileSystem_SystemPathName_Clear("$maproot$");
 
 			if (reader.IsLoaded())
 				NRemaster::GameSetup::ReadMapMetadata(reader);
@@ -411,9 +417,6 @@ namespace NC2MainMenuGuiManager
 					}
 				}
 			}
-
-			if (map->userMap != 0)
-				NXBasics::CFile::FileSystem_FileLibrary_Remove(archive);
 		}
 
 		for (std::uint32_t slot = 0; slot < std::size(lobbyData.players); ++slot)
