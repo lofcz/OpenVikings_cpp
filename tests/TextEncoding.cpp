@@ -24,6 +24,11 @@ int main()
 
 	Text_SetLegacyCodePage(1251);
 	Check(Text_ToUtf8("\xcc\xe8\xf0") == u8"Мир");
+	// The atlas stays Western even when the input file uses a Cyrillic code page.
+	std::string atlas;
+	Check(Text_TryEncode1252(L"café €", atlas) && atlas == "caf\xe9 \x80");
+	Check(!Text_TryEncode1252(Text_ToWide("\xcc\xe8\xf0"), atlas) && atlas.empty());
+	Check(!Text_TryEncode1252(L"\U0001F30A", atlas) && atlas.empty());
 	Text_SetLegacyCodePage(1252);
 	Check(Text_ToUtf8("caf\xe9 \x80") == u8"café €");
 

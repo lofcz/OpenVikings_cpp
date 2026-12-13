@@ -5,10 +5,10 @@
 #else
 #include <cerrno>
 #include <iconv.h>
+#include <memory>
 #endif
 #include <climits>
 #include <cstring>
-#include <limits>
 
 namespace NXBasics
 {
@@ -19,26 +19,31 @@ namespace NXBasics
 #ifndef _WIN32
 		static_assert(sizeof(wchar_t) == 4, "Linux wide strings hold Unicode scalars");
 
+		using Converter = std::unique_ptr<void, decltype(&iconv_close)>;
+
+		Converter OpenConverter(const char* to, const char* from)
+		{
+			const auto handle = iconv_open(to, from);
+			return Converter(handle == reinterpret_cast<iconv_t>(-1) ? nullptr : handle, iconv_close);
+		}
+
 		std::wstring DecodeLegacy(const char* text)
 		{
 			// The engine uses Windows single-byte code pages 1250, 1251 and 1252.
 			const auto page = "CP" + std::to_string(legacyCodePage);
 			auto remaining = std::strlen(text);
 			std::wstring result(remaining, L'\0');
-			auto converter = iconv_open("WCHAR_T", page.c_str());
-			if (converter == (iconv_t)-1)
+			auto converter = OpenConverter("WCHAR_T", page.c_str());
+			if (!converter)
 				return {};
 
 			auto* input = const_cast<char*>(text);
 			auto* output = reinterpret_cast<char*>(result.data());
 			auto available = result.size() * sizeof(wchar_t);
-			while (iconv(converter, &input, &remaining, &output, &available) == static_cast<std::size_t>(-1))
+			while (iconv(converter.get(), &input, &remaining, &output, &available) == static_cast<std::size_t>(-1))
 			{
 				if (errno != EILSEQ || remaining == 0 || available < sizeof(wchar_t))
-				{
-					iconv_close(converter);
 					return {};
-				}
 				// Windows preserves undefined CP125x bytes as their corresponding control codes.
 				const wchar_t value = static_cast<unsigned char>(*input++);
 				--remaining;
@@ -46,7 +51,6 @@ namespace NXBasics
 				output += sizeof(value);
 				available -= sizeof(value);
 			}
-			iconv_close(converter);
 			result.resize(result.size() - available / sizeof(wchar_t));
 			return result;
 		}
@@ -187,6 +191,40 @@ namespace NXBasics
 			result.erase(0, 1);
 
 		return result;
+	}
+
+	bool Text_TryEncode1252(const std::wstring& text, std::string& bytes)
+	{
+		bytes.clear();
+		if (text.empty())
+			return true;
+		if (text.size() > INT_MAX)
+			return false;
+
+		// One byte per character. Reject substitutions so unsupported text goes
+		// through Unicode shaping instead of selecting unrelated atlas glyphs.
+		std::string result(text.size(), '\0');
+#ifdef _WIN32
+		BOOL substituted = FALSE;
+		const int count = WideCharToMultiByte(1252, WC_NO_BEST_FIT_CHARS, text.data(), static_cast<int>(text.size()),
+			result.data(), static_cast<int>(result.size()), nullptr, &substituted);
+		if (!count || substituted)
+			return false;
+		result.resize(count);
+#else
+		auto converter = OpenConverter("CP1252", "WCHAR_T");
+		if (!converter)
+			return false;
+		auto* input = reinterpret_cast<char*>(const_cast<wchar_t*>(text.data()));
+		auto* output = result.data();
+		auto remaining = text.size() * sizeof(wchar_t);
+		auto available = result.size();
+		if (iconv(converter.get(), &input, &remaining, &output, &available) != 0 || remaining)
+			return false;
+		result.resize(result.size() - available);
+#endif
+		bytes.swap(result);
+		return true;
 	}
 
 	std::string Text_ToUtf8(const char* text)

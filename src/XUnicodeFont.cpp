@@ -33,36 +33,11 @@ namespace NXBasics
 		if (font == nullptr || text == nullptr)
 			return true;
 
-		const auto wide = Text_ToWide(text);
-
-		if (wide.empty())
+		if (!Text_TryEncode1252(Text_ToWide(text), legacy))
+			return false;
+		if (legacy.empty())
 			return true;
 
-#ifdef _WIN32
-		BOOL substituted = FALSE;
-		// The original western sprite atlas is not a Unicode cmap. In particular,
-		// Cyrillic code-page bytes must not select visually unrelated western bobs.
-		constexpr UINT page = 1252;
-		const int count = WideCharToMultiByte(page, WC_NO_BEST_FIT_CHARS, wide.data(), static_cast<int>(wide.size()), nullptr, 0, nullptr, &substituted);
-
-		if (count == 0 || substituted)
-			return false;
-
-		legacy.resize(count);
-		WideCharToMultiByte(page, WC_NO_BEST_FIT_CHARS, wide.data(), static_cast<int>(wide.size()), legacy.data(), count, nullptr, &substituted);
-
-		if (substituted)
-			return false;
-
-#else
-		const auto utf8 = Text_FromWide(wide.data(), wide.size());
-		gsize count = 0;
-		auto* bytes = g_convert(utf8.c_str(), utf8.size(), "WINDOWS-1252", "UTF-8", nullptr, &count, nullptr);
-		if (!bytes)
-			return false;
-		legacy.assign(bytes, count);
-		g_free(bytes);
-#endif
 		const void* manager;
 		std::memcpy(&manager, static_cast<const std::byte*>(font) + FontStorageOffset::BobManager, sizeof(manager));
 
