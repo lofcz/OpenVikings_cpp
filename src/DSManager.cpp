@@ -1111,7 +1111,6 @@ namespace NDSManager
 
 #ifdef _WIN32
 	// Original function: FUN_0040523c; release the interface without freeing wrapper storage.
-	// No corresponding Mac class name is established for this Windows-only wrapper.
 	void SoundDevice_Destroy(void* soundDevice)
 	{
 		IDirectSound8* device;
@@ -1602,7 +1601,6 @@ namespace NDSManager
 	}
 
 	// Original function: FUN_0040575a; initialize only the native constructor fields.
-	// No corresponding Mac class name is established for this Windows-only context.
 	void* Wave_Construct(void* waveContext)
 	{
 		auto* storage = static_cast<std::byte*>(waveContext);

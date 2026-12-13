@@ -752,9 +752,7 @@ namespace NC2InGameGuiWorldElement
 		WorldDisplayElement_Draw(element, bitmap, rectangle);
 	}
 
-	// Complete 15-slot table recovered from Game.exe at 004F6FAC..004F6FE7.
-	// Destruction, drawing, wheel zoom and the overview camera command use reconstructed
-	// bodies. Other world-input dispatcher branches remain unfinished.
+	// Game.exe stores these 15 slots at 004F6FAC..004F6FE7.
 	static const std::uintptr_t gWorldDisplayElementVirtualTable[] = {
 		reinterpret_cast<std::uintptr_t>(NXBaseGui::NativeGuiVirtualEntry<&WorldDisplayElement_DeletingDestructor>()),
 		reinterpret_cast<std::uintptr_t>(&NXBaseGui::BaseElement_HasSubElements),

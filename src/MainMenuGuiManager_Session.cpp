@@ -1098,7 +1098,7 @@ namespace NC2MainMenuGuiManager
 			}
 		}
 
-		// This deliberately observes screen changes made above.
+		// Process transfers after the lobby has selected the next screen.
 		l_Transfer_Update();
 	}
 

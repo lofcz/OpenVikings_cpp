@@ -144,6 +144,7 @@ namespace NC2Logic
 			if (checksum == 0)
 				continue;
 
+			// Each matching checksum sample counts, including duplicates from one player.
 			std::uint32_t matched = 1;
 			std::uint32_t selectedTick = NXBasics::IntegerRange::UInt32Maximum;
 
@@ -170,7 +171,6 @@ namespace NC2Logic
 					}
 				}
 			}
-			// Duplicate records count independently, as in the Windows loop.
 
 			if (matched == playerCount)
 			{

@@ -41,7 +41,7 @@ namespace NC2InGameGuiMiscWindows
 	using namespace NC2InGameGuiBase;
 	using namespace NC2GuiToolsBase;
 	using namespace NC2Logic;
-	// The Windows window family has no corresponding class declaration in the Mac header.
+
 	static void* __fastcall NetworkInfoWindow_Delete(void* window, void*, std::uint32_t flags);
 	static bool __fastcall NetworkInfoWindow_Message(void* window, void*, std::uint32_t message, std::uint32_t command, std::uintptr_t param1Payload, std::uintptr_t param2Payload, std::uintptr_t param3Payload);
 	static void __fastcall NetworkInfoWindow_Draw(void* window, void*, NXBasics::CBitmap* bitmap, const NXBasics::SRectangle* rectangle);
