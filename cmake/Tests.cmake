@@ -21,7 +21,8 @@ endforeach()
 set(empty_dir "${CMAKE_CURRENT_BINARY_DIR}/empty-installation")
 file(MAKE_DIRECTORY "${empty_dir}")
 ov_test(GameLifecycle GameLifecycle ov_engine)
-set_tests_properties(GameLifecycle PROPERTIES TIMEOUT 20
+ov_test(MusicLifecycle MusicLifecycle ov_engine)
+set_tests_properties(GameLifecycle MusicLifecycle PROPERTIES TIMEOUT 20
     WORKING_DIRECTORY "${empty_dir}"
     ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
 
