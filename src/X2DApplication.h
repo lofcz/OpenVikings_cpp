@@ -17,7 +17,6 @@ namespace NXSys2DApp
 {
 	using TApplicationCallback = void(__cdecl*)();
 #ifdef _WIN32
-	char FindCDDrive(const char* volumeName, const char* markerFileName);
 	using TWindowMessageCallback = int(__cdecl*)(HWND windowHandle, UINT message, WPARAM wParam, LPARAM lParam);
 #else
 	using TWindowMessageCallback = int(*)(SDL_Window*, const SDL_Event&);

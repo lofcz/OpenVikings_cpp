@@ -8,7 +8,7 @@
 #endif
 #ifdef _WIN32
 #include "CDAudioManager.h"
-#include "MasterControlProgram.h"
+#include "GameMedia.h"
 #endif
 
 #include <algorithm>
@@ -117,7 +117,7 @@ namespace NGameMusic
 
 			std::uint32_t ReadTrackCount() override
 			{
-				const char drive = NMasterControlProgram::FindGameCDDrive();
+				const char drive = NRemaster::GameMedia::FindCDDrive();
 				auto* cd = CdManager::sTheObjectPtr;
 				return drive && cd->Init(drive) ? cd->NumberOfTracks() : 0;
 			}
@@ -164,7 +164,7 @@ namespace NGameMusic
 			if (auto* memory = NXBasics::Runtime_AllocateWithNewHandler(sizeof(CdManager), 1))
 			{
 				auto* cd = ::new (memory) CdManager;
-				cd->Init(NMasterControlProgram::FindGameCDDrive());
+				cd->Init(NRemaster::GameMedia::FindCDDrive());
 				static CCompactDisc backend;
 				disc = &backend;
 			}

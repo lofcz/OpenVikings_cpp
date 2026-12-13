@@ -185,6 +185,7 @@ target_sources(ov_engine PRIVATE
     src/DSManager.cpp
     src/FileCompressor.cpp
     src/GameApplication.cpp
+    src/GameMedia.cpp
     src/GameMusic.cpp
     src/GameSetupMenu.cpp
     src/GameSetupSettings.cpp

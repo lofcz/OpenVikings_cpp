@@ -1,4 +1,3 @@
-#include "OriginalStrings.h"
 #include "X2DApplication.h"
 #include "X2DDisplay.h"
 #include "XCrtFileAccess.h"
@@ -457,51 +456,4 @@ namespace NXSys2DApp
 			mWindow->Update();
 		}
 	}
-
-#ifdef _WIN32
-	// Original function: FUN_00479c09; Windows-only tool name inferred from its callers.
-	char FindCDDrive(const char* volumeName, const char* markerFileName)
-	{
-		static_assert(sizeof(WIN32_FIND_DATAA) == 320);
-		char path[260];
-		char actualVolumeName[260]{ };
-		WIN32_FIND_DATAA foundFile;
-
-		for (char drive = 'c'; drive <= 'z'; ++drive)
-		{
-			NXBasics::Runtime_PrintString(path, OriginalStrings::CDDriveRootNameFormat, static_cast<int>(drive));
-
-			if (::GetDriveTypeA(path) != DRIVE_CDROM)
-				continue;
-
-			NXBasics::Runtime_PrintString(path, OriginalStrings::CDDriveRootNameFormat, static_cast<int>(drive));
-
-			if (!::GetVolumeInformationA(path, actualVolumeName, sizeof(actualVolumeName), nullptr, nullptr, nullptr, nullptr, 0))
-				continue;
-
-			if (NXBasics::Runtime_CompareStringsIgnoreCase(actualVolumeName, volumeName) != 0)
-				continue;
-
-			DWORD sectorsPerCluster = 0, bytesPerSector = 0, freeClusters = 0, totalClusters = 0;
-
-			if (!::GetDiskFreeSpaceA(path, &sectorsPerCluster, &bytesPerSector, &freeClusters, &totalClusters))
-				continue;
-			// A matching volume with free clusters terminates the entire original scan.
-
-			if (freeClusters != 0)
-				return 0;
-
-			NXBasics::Runtime_PrintString(path, OriginalStrings::CDDriveFileNameFormat, static_cast<int>(drive), markerFileName);
-			const HANDLE search = ::FindFirstFileA(path, &foundFile);
-
-			if (search != INVALID_HANDLE_VALUE)
-			{
-				::FindClose(search);
-				return drive;
-			}
-		}
-
-		return 0;
-	}
-#endif
 }

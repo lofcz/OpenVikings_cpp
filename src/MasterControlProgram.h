@@ -20,11 +20,6 @@ namespace NC2LogicExternals
 
 namespace NMasterControlProgram
 {
-	bool HasGameMedia();
-#ifdef _WIN32
-	char FindGameCDDrive();
-#endif
-
 	enum class TProgramState : std::int32_t
 	{
 		None = 2,

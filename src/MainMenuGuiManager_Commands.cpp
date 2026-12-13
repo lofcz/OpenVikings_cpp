@@ -10,6 +10,7 @@
 #include "C2ObjectLayout.h"
 #include "C2RuntimeConstants.h"
 #include "C2SavegamesManager.h"
+#include "GameMedia.h"
 #include "GameProfile.h"
 #include "GuiToolsBase.h"
 #include "MainMenuGuiManager.h"
@@ -602,7 +603,7 @@ bool __fastcall MainMenuGuiManagerDefaultMessageHandlerElement_XGui_BE_Message_H
 			changeScreen(SwitchIds::MainMenuScreen::Credits);
 			break;
 		case SwitchIds::MainMenuCommand::MainMenuAfterCdCheck:
-			if (NMasterControlProgram::HasGameMedia())
+			if (NRemaster::GameMedia::IsPresent())
 				changeScreen(SwitchIds::MainMenuScreen::MainMenu);
 
 			break;

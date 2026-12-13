@@ -9,7 +9,7 @@
 #include "MasterControlProgram.h"
 #include "MasterPropertyManager.h"
 #include "NetworkSessionAccess.h"
-#include "OriginalStrings.h"
+#include "GameMedia.h"
 #include "RemasterHumanSprites.h"
 #ifdef _WIN32
 #include "resource.h"
@@ -19,7 +19,6 @@
 #include "XBitmap.h"
 #include "XCrtFileAccess.h"
 #include "XFile.h"
-#include "XFileAccess.h"
 #include "XPicture.h"
 #include "XSystemManager.h"
 #include "XSystemMouseCursor.h"
@@ -54,26 +53,6 @@ namespace NMasterControlProgram
 		return 0;
 	}
 
-	bool HasGameMedia()
-	{
-#ifdef _WIN32
-		return FindGameCDDrive() != 0;
-#else
-		return NXBasics::CFile::mStaticVars.fileLibraries[0] != nullptr;
-#endif
-	}
-
-#ifdef _WIN32
-	// Original function: FUN_00402761; CD identification wrapper.
-	char FindGameCDDrive()
-	{
-		// Original: Weltwunder 004FE2F4 "weltwunder", Die Saga 004FE320 "saga";
-		// both pair the volume name with the same "autorun.exe" marker.
-
-		return NXSys2DApp::FindCDDrive(NRemaster::GetGameCDVolumeName(), OriginalStrings::GameCDMarkerFile);
-	}
-#endif
-
 	// Original function: FUN_00401000
 	CMasterControlProgram::CMasterControlProgram(NXSys2DApp::SApplicationControl applicationControl)
 	{
@@ -96,59 +75,8 @@ namespace NMasterControlProgram
 		NMasterPropertyManager::CPropertyManager::sTheObjectPtr->System_AddDefaultProperties();
 		NC2Logic::RemasterAILog::Initialize();
 
-		bool customDataFileLoaded = false;
-		char fileName[28];
-
-		for (int index = 9; index >= 0; --index)
-		{
-			NXBasics::Runtime_PrintString(fileName, "use_data_file_%d", index);
-
-			const char* configuredFile = NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetStringValuePtr(fileName);
-
-			if (configuredFile == nullptr || std::strlen(configuredFile) == 0)
-			{
-				continue;
-			}
-
-			if (!NXBasics::CFile::FileSystem_Tool_FileExists(configuredFile, false))
-			{
-				continue;
-			}
-
-			void* fileLibrary = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NXBasics::SArchiveState), 1);
-
-			if (fileLibrary != nullptr)
-			{
-				NXBasics::Archive_Initialize(fileLibrary, configuredFile);
-			}
-
-			NXBasics::CFile::FileSystem_FileLibrary_Add(fileLibrary);
-			customDataFileLoaded = true;
-		}
-
-		if (!customDataFileLoaded)
-		{
-			for (int index = 10; index >= 1; --index)
-			{
-				NXBasics::Runtime_PrintString(fileName, "datax\\libs\\data%4.4d.lib", index);
-
-				if (!NXBasics::CFile::FileSystem_Tool_FileExists(fileName, false))
-				{
-					continue;
-				}
-
-				void* fileLibrary = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NXBasics::SArchiveState), 1);
-
-				if (fileLibrary != nullptr)
-				{
-					NXBasics::Archive_Initialize(fileLibrary, fileName);
-				}
-
-				NXBasics::CFile::FileSystem_FileLibrary_Add(fileLibrary);
-			}
-		}
-
 		auto* properties = NMasterPropertyManager::CPropertyManager::sTheObjectPtr;
+		NRemaster::GameMedia::MountArchives(*properties);
 		const auto spriteMode = properties->Property_DoesExists("remaster_sprites") ? properties->Property_GetIntegerValue("remaster_sprites") : 1;
 		NRemaster::HumanSprites::Initialize(spriteMode != 0, spriteMode > 1);
 
@@ -313,17 +241,7 @@ namespace NMasterControlProgram
 			delete propertyManager;
 		}
 
-		for (std::size_t index = 0; index < 5; ++index)
-		{
-			void* fileLibrary = NXBasics::CFile::mStaticVars.fileLibraries[index];
-
-			if (fileLibrary != nullptr)
-			{
-				NXBasics::CFile::FileSystem_FileLibrary_Remove(fileLibrary);
-				NXBasics::Archive_Destroy(fileLibrary);
-				NXBasics::Runtime_Free(fileLibrary);
-			}
-		}
+		NRemaster::GameMedia::UnmountArchives();
 
 		auto* systemManager = NXBasics::CXBSystemManager::sTheObjectPtr;
 
