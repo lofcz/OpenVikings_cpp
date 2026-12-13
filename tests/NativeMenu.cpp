@@ -1,5 +1,4 @@
-#include "ApplicationStartup.h"
-#include "GameProfile.h"
+#include "GameApplication.h"
 #include "MasterControlProgram.h"
 #include "X2DApplication.h"
 #include "X2DDisplay.h"
@@ -11,14 +10,13 @@ int main(int argc, char** argv)
 {
 	if (argc != 2)
 		return 1;
-	NRemaster::gGameVariant = NRemaster::EGameVariant::Cultures2;
-	for (const auto initialize : NApplicationStartup::gApplicationInitializers)
-		if (initialize)
-			initialize();
+	NRemaster::InitializeGame(NRemaster::EGameVariant::Cultures2);
 
 	std::string options = "intro_skip game_pre_stuff_skip set_language:";
 	options += argv[1];
-	NMasterControlProgram::CMasterControlProgram game(options.data());
+	NXSys2DApp::SApplicationControl control;
+	control.commandLine = options.data();
+	NMasterControlProgram::CMasterControlProgram game(control);
 	if (!game.IsReady() || !game.System_ProgramState_StartUpSystem())
 		return 2;
 

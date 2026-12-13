@@ -119,6 +119,7 @@
     <ClCompile Include="src\NetworkGameplay.cpp" />
     <ClCompile Include="src\StringInputHandler.cpp" />
     <ClCompile Include="src\GameApplication.cpp" />
+    <ClCompile Include="src\GameApplicationWin32.cpp" />
     <ClCompile Include="src\MasterControlProgram.cpp" />
     <ClCompile Include="src\MasterControlProgram_GameStartup.cpp" />
     <ClCompile Include="src\WorldDisplayElementAccess.cpp" />
@@ -133,6 +134,7 @@
     <ClCompile Include="src\XBobRenderingEffects.cpp" />
     <ClCompile Include="src\XBTokenList.cpp" />
     <ClCompile Include="src\XRuntime.cpp" />
+    <ClCompile Include="src\XRuntimeWin32.cpp" />
     <ClCompile Include="src\XDiagnostics.cpp" />
     <ClCompile Include="src\XFile.cpp" />
     <ClCompile Include="src\XTextEncoding.cpp" />
@@ -146,6 +148,7 @@
     <ClCompile Include="src\XMKeyManager.cpp" />
     <ClCompile Include="src\XMMessageDialogs.cpp" />
     <ClCompile Include="src\XMMouseManager.cpp" />
+    <ClCompile Include="src\XMMouseManagerWin32.cpp" />
     <ClCompile Include="src\XPalette.cpp" />
     <ClCompile Include="src\XPicture.cpp" />
     <ClCompile Include="src\XPictureAccess.cpp" />
@@ -260,6 +263,7 @@
     <ClInclude Include="src\XBobRendering.h" />
     <ClInclude Include="src\XBTokenList.h" />
     <ClInclude Include="src\XCrtFileAccess.h" />
+    <ClInclude Include="src\XRuntimePlatform.h" />
     <ClInclude Include="src\OriginalStrings.h" />
     <ClInclude Include="src\XDirectoryScanner.h" />
     <ClInclude Include="src\XTextEncoding.h" />
@@ -473,7 +477,8 @@
     <ClCompile Include="src\GuiTextToolElementAccess.cpp" />
     <ClCompile Include="src\GuiClockToolElementAccess.cpp" />
     <ClCompile Include="src\GuiListBoxElementAccess.cpp" />
-    <ClCompile Include="src\WindowsVideoPlayer.cpp" />
+    <ClCompile Include="src\VideoPlayer.cpp" />
+    <ClCompile Include="src\WindowsVideoDecoder.cpp" />
     <ClCompile Include="src\BinkVideoDecoder.cpp" />
     <ClCompile Include="src\C2StringAccess.cpp" />
     <ClCompile Include="src\C2HouseAccess.cpp" />
@@ -485,7 +490,8 @@
     <ClInclude Include="src\GuiTextToolElementAccess.h" />
     <ClInclude Include="src\GuiClockToolElementAccess.h" />
     <ClInclude Include="src\GuiListBoxElementAccess.h" />
-    <ClInclude Include="src\WindowsVideoPlayer.h" />
+    <ClInclude Include="src\VideoPlayer.h" />
+    <ClInclude Include="src\VideoDecoder.h" />
     <ClInclude Include="src\BinkVideoDecoder.h" />
     <ClInclude Include="src\C2StringAccess.h" />
     <ClInclude Include="src\C2HouseAccess.h" />

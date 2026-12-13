@@ -4,7 +4,7 @@
 #include "GameProfile.h"
 #include "MasterControlProgram.h"
 #include "MasterPropertyManager.h"
-#include "WindowsVideoPlayer.h"
+#include "VideoPlayer.h"
 #include "X2DApplication.h"
 #include "X2DWindow.h"
 #include "XBitmap.h"
@@ -70,13 +70,13 @@ namespace
 
 		Read<NXBasics::CBitmap*>(manager, NC2Layout::PreIngameFmvOffset::ScreenBitmap)->Fill(NXBasics::SColorRGB(0, 0, 0));
 
-		if (NWindowsVideo::CVideoPlayer::sTheObjectPtr == nullptr)
+		if (NVideo::CVideoPlayer::sTheObjectPtr == nullptr)
 		{
-			if (auto* memory = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NWindowsVideo::CVideoPlayer), 1))
-				new (memory) NWindowsVideo::CVideoPlayer();
+			if (auto* memory = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NVideo::CVideoPlayer), 1))
+				new (memory) NVideo::CVideoPlayer();
 		}
 
-		auto* video = NWindowsVideo::CVideoPlayer::sTheObjectPtr;
+		auto* video = NVideo::CVideoPlayer::sTheObjectPtr;
 		const bool enableAudio = !NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("fx_off");
 
 		if (video != nullptr && video->Open(fileName, enableAudio))
@@ -99,7 +99,7 @@ namespace
 	{
 		if (Read<std::uint8_t>(manager, NC2Layout::PreIngameFmvOffset::FmvActive) != 0)
 		{
-			auto* video = NWindowsVideo::CVideoPlayer::sTheObjectPtr;
+			auto* video = NVideo::CVideoPlayer::sTheObjectPtr;
 
 			if (video != nullptr && video->IsPlaying())
 			{
@@ -121,7 +121,7 @@ namespace
 	{
 		if (Read<std::uint8_t>(manager, NC2Layout::PreIngameFmvOffset::FmvActive) != 0)
 		{
-			NWindowsVideo::CVideoPlayer::sTheObjectPtr->Stop();
+			NVideo::CVideoPlayer::sTheObjectPtr->Stop();
 			Write<std::uint8_t>(manager, NC2Layout::PreIngameFmvOffset::FmvActive, 0);
 		}
 
@@ -176,7 +176,7 @@ namespace
 		if (Read<std::uint8_t>(manager, NC2Layout::PreIngameFmvOffset::CursorHideRequested) != 0)
 			NXSysMouseManager::CMouseManager::sTheObjectPtr->SetHideSystemMouseCursorWhenFullscreenState(false);
 
-		if (auto* video = NWindowsVideo::CVideoPlayer::sTheObjectPtr)
+		if (auto* video = NVideo::CVideoPlayer::sTheObjectPtr)
 		{
 			video->~CVideoPlayer();
 			NXBasics::Runtime_Free(video);
@@ -189,7 +189,7 @@ namespace
 	// Original function: FUN_00403182.
 	static void PreIngameFmv_System_Update(void* manager)
 	{
-		if (Read<std::uint8_t>(manager, NC2Layout::PreIngameFmvOffset::FmvRequested) == 0 || Read<std::uint8_t>(manager, NC2Layout::PreIngameFmvOffset::FmvActive) == 0 || !NWindowsVideo::CVideoPlayer::sTheObjectPtr->IsPlaying())
+		if (Read<std::uint8_t>(manager, NC2Layout::PreIngameFmvOffset::FmvRequested) == 0 || Read<std::uint8_t>(manager, NC2Layout::PreIngameFmvOffset::FmvActive) == 0 || !NVideo::CVideoPlayer::sTheObjectPtr->IsPlaying())
 		{
 			PreIngameFmv_ToNextMode(manager);
 

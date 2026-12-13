@@ -165,13 +165,13 @@ namespace NXSys2DApp
 				mMouseCaptureSuspended = false;
 
 				if (mouse != nullptr)
-					mouse->ResetWindowsMouseState();
+					mouse->ResetMouseState();
 
 				return 0;
 			case WM_MOVE:
 			case WM_SIZE:
 				if (mouse != nullptr)
-					mouse->ResetWindowsMouseState();
+					mouse->ResetMouseState();
 
 				return 0;
 			case WM_DISPLAYCHANGE:
@@ -179,7 +179,7 @@ namespace NXSys2DApp
 					mDisplay->UpdateWindowPlacement();
 
 				if (mouse != nullptr)
-					mouse->ResetWindowsMouseState();
+					mouse->ResetMouseState();
 
 				return 0;
 			case WM_DPICHANGED:
@@ -194,7 +194,7 @@ namespace NXSys2DApp
 				}
 
 				if (mouse != nullptr)
-					mouse->ResetWindowsMouseState();
+					mouse->ResetMouseState();
 
 				return 0;
 			case WM_ERASEBKGND:
@@ -216,7 +216,7 @@ namespace NXSys2DApp
 
 				if (mouse != nullptr)
 				{
-					mouse->ResetWindowsMouseState();
+					mouse->ResetMouseState();
 				}
 				else
 				{

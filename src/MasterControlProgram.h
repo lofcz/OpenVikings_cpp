@@ -6,28 +6,16 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace NXSys2DApp
+{
+	struct SApplicationControl;
+}
+
 namespace NC2LogicExternals
 {
 	void External_Misc_PropertyString_AddString(const char* name, const char* value);
 	// Original function: FUN_00401c12
 	void __stdcall External_Misc_ProgressBar_Update();
-}
-
-namespace NTitleScreen
-{
-	// Physical Windows owner; raw allocation and destructor call ordering remain unchanged.
-	struct STitleScreenManagerStorage
-	{
-		std::uint8_t fmvMode;
-		char fmvStem[200];
-		std::uint8_t fmvActive, cursorHideRequested, nextIntroPending, prePictureSequence, postPictureSequence;
-		std::byte unclassifiedCE[2];
-		std::uint32_t pictureIndex, pictureStartedAtMilliseconds;
-		void* pictureBitmap;
-		void* screenBitmap;
-		void* font;
-		void* grayscalePalette;
-	};
 }
 
 namespace NMasterControlProgram
@@ -51,13 +39,13 @@ namespace NMasterControlProgram
 	class CMasterControlProgram
 	{
 	  public:
-#ifdef _WIN32
 		// Original function: FUN_00401000
-		CMasterControlProgram(HINSTANCE instance, HINSTANCE previousInstance, LPSTR commandLine, int showCommand);
-#else
-		explicit CMasterControlProgram(char* commandLine);
-		bool IsReady() const { return mProgramState == static_cast<int>(TProgramState::None); }
-#endif
+		explicit CMasterControlProgram(NXSys2DApp::SApplicationControl control);
+		CMasterControlProgram(const CMasterControlProgram&) = delete;
+		CMasterControlProgram& operator=(const CMasterControlProgram&) = delete;
+
+		bool IsReady() const { return mProgramState == static_cast<std::int32_t>(TProgramState::None); }
+		void RequestExit() { mExitRequested = true; }
 
 		// Original function: FUN_004015fb
 		~CMasterControlProgram();
@@ -204,7 +192,7 @@ namespace NMasterControlProgram
 
 		NXSysMisc::CursorHandle mMouseCursors[3]; // +0x150
 
-		void* mProgressBar;                       // +0x15C
+		NXBasics::CBitmap* mProgressBar;                       // +0x15C
 		std::uint32_t mProgressBarValue;          // +0x160
 		std::uint32_t mMainMenuLastMapChangeTick; // +0x164
 

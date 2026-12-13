@@ -184,6 +184,7 @@ target_sources(ov_engine PRIVATE
     src/CivilizationBuildings.cpp
     src/DSManager.cpp
     src/FileCompressor.cpp
+    src/GameApplication.cpp
     src/GameMusic.cpp
     src/GameSetupMenu.cpp
     src/GameSetupSettings.cpp
@@ -270,6 +271,7 @@ target_sources(ov_engine PRIVATE
     src/RendererFrameProfile.cpp
     src/SkirmishMenu.cpp
     src/StringInputHandler.cpp
+    src/VideoPlayer.cpp
     src/WorldDisplayElementAccess.cpp
     src/X2DApplication.cpp
     src/X2DDisplayCommon.cpp

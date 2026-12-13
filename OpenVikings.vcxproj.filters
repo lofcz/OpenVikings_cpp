@@ -168,6 +168,9 @@
     <ClCompile Include="src\GameApplication.cpp">
       <Filter>Application</Filter>
     </ClCompile>
+    <ClCompile Include="src\GameApplicationWin32.cpp">
+      <Filter>Application</Filter>
+    </ClCompile>
     <ClCompile Include="src\MasterControlProgram_DisplayResolution.cpp">
       <Filter>Application\Display</Filter>
     </ClCompile>
@@ -354,6 +357,9 @@
     <ClCompile Include="src\XMMouseManager.cpp">
       <Filter>Platform\Input</Filter>
     </ClCompile>
+    <ClCompile Include="src\XMMouseManagerWin32.cpp">
+      <Filter>Platform\Input</Filter>
+    </ClCompile>
     <ClCompile Include="src\XSystemMouseCursor.cpp">
       <Filter>Platform\Input</Filter>
     </ClCompile>
@@ -367,6 +373,9 @@
       <Filter>Platform\Window</Filter>
     </ClCompile>
     <ClCompile Include="src\XRuntime.cpp">
+      <Filter>Runtime</Filter>
+    </ClCompile>
+    <ClCompile Include="src\XRuntimeWin32.cpp">
       <Filter>Runtime</Filter>
     </ClCompile>
     <ClCompile Include="src\C2AnimalIterator.cpp">
@@ -764,6 +773,9 @@
       <Filter>Resources</Filter>
     </ClInclude>
     <ClInclude Include="src\XCrtFileAccess.h">
+      <Filter>Runtime</Filter>
+    </ClInclude>
+    <ClInclude Include="src\XRuntimePlatform.h">
       <Filter>Runtime</Filter>
     </ClInclude>
     <ClInclude Include="src\C2AnimalIterator.h">
@@ -1276,7 +1288,10 @@
     <ClCompile Include="src\GuiListBoxElementAccess.cpp">
       <Filter>GUI</Filter>
     </ClCompile>
-    <ClCompile Include="src\WindowsVideoPlayer.cpp">
+    <ClCompile Include="src\VideoPlayer.cpp">
+      <Filter>Application\Display</Filter>
+    </ClCompile>
+    <ClCompile Include="src\WindowsVideoDecoder.cpp">
       <Filter>Application\Display</Filter>
     </ClCompile>
     <ClCompile Include="src\BinkVideoDecoder.cpp">
@@ -1312,7 +1327,10 @@
     <ClInclude Include="src\GuiListBoxElementAccess.h">
       <Filter>GUI</Filter>
     </ClInclude>
-    <ClInclude Include="src\WindowsVideoPlayer.h">
+    <ClInclude Include="src\VideoPlayer.h">
+      <Filter>Application\Display</Filter>
+    </ClInclude>
+    <ClInclude Include="src\VideoDecoder.h">
       <Filter>Application\Display</Filter>
     </ClInclude>
     <ClInclude Include="src\BinkVideoDecoder.h">

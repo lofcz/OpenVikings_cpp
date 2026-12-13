@@ -72,12 +72,10 @@ namespace NMasterControlProgram
 
 		return NXSys2DApp::FindCDDrive(NRemaster::GetGameCDVolumeName(), OriginalStrings::GameCDMarkerFile);
 	}
+#endif
 
 	// Original function: FUN_00401000
-	CMasterControlProgram::CMasterControlProgram(HINSTANCE instance, HINSTANCE previousInstance, LPSTR commandLine, int showCommand)
-#else
-	CMasterControlProgram::CMasterControlProgram(char* commandLine)
-#endif
+	CMasterControlProgram::CMasterControlProgram(NXSys2DApp::SApplicationControl applicationControl)
 	{
 		static_assert(offsetof(CMasterControlProgram, mMainMenuIntroActive) == (sizeof(void*) == 8 ? 376 : 360));
 		// The embedded startup record is constructed before entering this body.
@@ -94,7 +92,7 @@ namespace NMasterControlProgram
 
 		NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Options_Load();
 		NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_WorkOnIniFile("game.ini");
-		NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_WorkOnCommandLine(commandLine);
+		NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_WorkOnCommandLine(applicationControl.commandLine);
 		NMasterPropertyManager::CPropertyManager::sTheObjectPtr->System_AddDefaultProperties();
 		NC2Logic::RemasterAILog::Initialize();
 
@@ -153,19 +151,6 @@ namespace NMasterControlProgram
 		auto* properties = NMasterPropertyManager::CPropertyManager::sTheObjectPtr;
 		const auto spriteMode = properties->Property_DoesExists("remaster_sprites") ? properties->Property_GetIntegerValue("remaster_sprites") : 1;
 		NRemaster::HumanSprites::Initialize(spriteMode != 0, spriteMode > 1);
-
-		NXSys2DApp::SApplicationControl applicationControl;
-
-#ifdef _WIN32
-		applicationControl.instance = instance;
-		applicationControl.previousInstance = previousInstance;
-		applicationControl.commandLine = commandLine;
-		applicationControl.showCommand = showCommand;
-		applicationControl.fullscreen = true;
-#else
-		applicationControl.fullscreen = false;
-#endif
-		applicationControl.fullscreenToggle = true;
 
 		if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("gfx_fullscreen"))
 		{
@@ -426,7 +411,7 @@ namespace NMasterControlProgram
 		sourceBitmap->CopyIntoBitmap(temporaryBitmap, 0, 0);
 
 		void* progressBarMemory = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NXBasics::CBitmap), 1);
-		void* progressBar = nullptr;
+		NXBasics::CBitmap* progressBar = nullptr;
 
 		if (progressBarMemory != nullptr)
 		{

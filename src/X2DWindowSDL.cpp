@@ -73,7 +73,7 @@ namespace NXSys2DApp
 			case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
 			case SDL_EVENT_WINDOW_MOVED:
 				if (mouse)
-					mouse->ResetWindowsMouseState();
+					mouse->ResetMouseState();
 				break;
 			case SDL_EVENT_WINDOW_EXPOSED:
 				Update();

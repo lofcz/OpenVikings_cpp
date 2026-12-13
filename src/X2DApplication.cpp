@@ -155,7 +155,7 @@ namespace NXSys2DApp
 		}
 
 		if (auto* mouse = NXSysMouseManager::CMouseManager::sTheObjectPtr)
-			mouse->ResetWindowsMouseState();
+			mouse->ResetMouseState();
 
 		return true;
 	}

@@ -3,6 +3,13 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace NXBasics
+{
+	class CBitmap;
+	class CFont;
+	class CPalette;
+}
+
 namespace NC2Logic
 {
 	struct SGameControlStartupPlayerStorage
@@ -37,7 +44,7 @@ namespace NMasterControlProgram
 		char fmvStem[200];
 		std::uint8_t fmvActive, cursorHideRequested;
 		std::byte unresolvedCB;
-		void* screenBitmap;
+		NXBasics::CBitmap* screenBitmap;
 	};
 
 	struct STitleScreenStorage
@@ -47,10 +54,10 @@ namespace NMasterControlProgram
 		std::uint8_t fmvActive, cursorHideRequested, nextIntroPending, prePictureSequence, postPictureSequence;
 		std::byte unresolvedCE[2];
 		std::uint32_t pictureIndex, pictureStartedAtMilliseconds;
-		void* pictureBitmap;
-		void* screenBitmap;
-		void* font;
-		void* grayscalePalette;
+		NXBasics::CBitmap* pictureBitmap;
+		NXBasics::CBitmap* screenBitmap;
+		NXBasics::CFont* font;
+		NXBasics::CPalette* grayscalePalette;
 	};
 
 	static_assert(sizeof(SPreIngameFmvStorage) == (sizeof(void*) == 8 ? 216 : 208));
