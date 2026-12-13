@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 
 using NetworkPlayerId = std::uint32_t;
@@ -19,6 +20,16 @@ static_assert(sizeof(NetworkGuid) == 16);
 
 namespace NNetwork
 {
+	inline constexpr std::uint32_t MaximumNetworkPlayers = 10;
+
+	// Worker-owned, session-local measurements; never part of game/save layouts.
+	struct ModernConnectionQuality
+	{
+		std::array<std::uint32_t, 60> samples{ }; // Chronological RTTs; UINT32_MAX marks a timed-out probe.
+		std::uint32_t count = 0, latency = 0, jitter = 0, age = UINT32_MAX;
+		bool measured = false, pending = false;
+	};
+
 	struct SSessionSummary
 	{
 		wchar_t* name;

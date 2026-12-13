@@ -45,5 +45,4 @@ namespace NNetwork
 	// Protocol 15 also requires workforce selection before native profession setup.
 	inline constexpr std::uint32_t NetworkProtocolVersion = 15;
 	inline constexpr std::uint8_t FileTransferCancelPacketType = 16;
-	inline constexpr std::uint32_t MaximumNetworkPlayers = 10;
 }

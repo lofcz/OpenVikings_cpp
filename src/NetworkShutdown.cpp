@@ -170,6 +170,25 @@ namespace NNetwork
 		return GetNetworkInstance()->flags;
 	}
 
+	std::uint32_t Network_GetRemotePlayers(RemotePlayers& remote)
+	{
+		const auto* players = static_cast<const SPlayerInfo*>(gDynamicNetworkData.playerInfoRecords);
+		std::uint32_t count = 0;
+		for (std::uint32_t index = 0; index < gDynamicNetworkData.playerCount && count < remote.size(); ++index)
+		{
+			const auto& player = players[index];
+			if (player.playerId && !player.isLocal)
+				remote[count++] = { player.playerId, player.playerName, player.isHost != 0 };
+		}
+		return count;
+	}
+
+	bool Network_GetConnectionQuality(NetworkPlayerId playerId, ModernConnectionQuality& quality)
+	{
+		auto* network = GetExistingNetworkInstance();
+		return network && network->peer && network->peer->ConnectionQuality(playerId, quality);
+	}
+
 	// Original function: FUN_004059a1
 	bool Network_IsHost()
 	{
