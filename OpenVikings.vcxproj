@@ -71,6 +71,7 @@
     <ClCompile Include="src\CRC32.cpp" />
     <ClCompile Include="src\DirectXErrorText.cpp" />
     <ClCompile Include="src\DMManager.cpp" />
+    <ClCompile Include="src\GameMusic.cpp" />
     <ClCompile Include="src\DirectMusicDriver.cpp" />
     <ClCompile Include="src\NativeMusicDriver.cpp" />
     <ClCompile Include="src\DSManager.cpp" />
@@ -93,6 +94,7 @@
     <ClCompile Include="src\MainMenuGuiManager_Lists.cpp" />
     <ClCompile Include="src\MainMenuGuiManager_Commands.cpp" />
     <ClCompile Include="src\MainMenuGuiManager_Network.cpp" />
+    <ClCompile Include="src\MainMenuGuiManager_Session.cpp" />
     <ClCompile Include="src\MainMenuGuiManager_Screens.cpp" />
     <ClCompile Include="src\MasterControlProgram_DisplayResolution.cpp" />
     <ClCompile Include="src\MasterControlProgram_HardwareMouseCursor.cpp" />
@@ -114,6 +116,7 @@
     <ClCompile Include="src\CivilizationBuildings.cpp" />
     <ClCompile Include="src\NetworkRuntime.cpp" />
     <ClCompile Include="src\NetworkShutdown.cpp" />
+    <ClCompile Include="src\NetworkGameplay.cpp" />
     <ClCompile Include="src\StringInputHandler.cpp" />
     <ClCompile Include="src\GameApplication.cpp" />
     <ClCompile Include="src\MasterControlProgram.cpp" />
@@ -212,6 +215,7 @@
     <ClInclude Include="src\CRC32.h" />
     <ClInclude Include="src\DirectXErrorText.h" />
     <ClInclude Include="src\DMManager.h" />
+    <ClInclude Include="src\GameMusic.h" />
     <ClInclude Include="src\DirectMusicDriver.h" />
     <ClInclude Include="src\DSManager.h" />
     <ClInclude Include="src\DSWaveStorage.h" />
@@ -241,6 +245,7 @@
     <ClInclude Include="src\CivilizationBuildings.h" />
     <ClInclude Include="src\NetworkTypes.h" />
     <ClInclude Include="src\NetworkShutdown.h" />
+    <ClInclude Include="src\NetworkGameplay.h" />
     <ClInclude Include="src\NetworkSessionAccess.h" />
     <ClInclude Include="src\resource.h" />
     <ClInclude Include="src\StringInputHandler.h" />

@@ -184,6 +184,7 @@ target_sources(ov_engine PRIVATE
     src/CivilizationBuildings.cpp
     src/DSManager.cpp
     src/FileCompressor.cpp
+    src/GameMusic.cpp
     src/GameSetupMenu.cpp
     src/GameSetupSettings.cpp
     src/GameSetupStartup.cpp

@@ -3,10 +3,7 @@
 #include "C2GameState.h"
 #include "C2GameTime.h"
 #include "C2LifetimeGlobals.h"
-#ifdef _WIN32
-#include "CDAudioManager.h"
-#endif
-#include "DMManager.h"
+#include "GameMusic.h"
 #include "GameProfile.h"
 #include "MainMenuGuiManager.h"
 #include "MasterControlProgram.h"
@@ -15,11 +12,11 @@
 #include "XCrtFileAccess.h"
 #include "XGuiDesktop.h"
 #include "XMMouseManager.h"
+#include "platform/Clock.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <new>
-#include "platform/Clock.h"
 
 namespace NMasterControlProgram
 {
@@ -41,10 +38,7 @@ namespace NMasterControlProgram
 			mMainMenuLastMapChangeTick = NRemaster::Platform::Milliseconds();
 			NC2Logic::gGameTime.lastRealTime = static_cast<double>(mMainMenuLastMapChangeTick);
 
-#ifdef _WIN32
-			if (NCDAudioManager::CCDAudioManager::sTheObjectPtr != nullptr)
-				NCDAudioManager::CCDAudioManager::sTheObjectPtr->StartTrack(2);
-#endif
+			NGameMusic::StartCdTrack(2);
 
 			mProgramState = static_cast<std::int32_t>(TProgramState::MainMenu);
 
@@ -73,12 +67,7 @@ namespace NMasterControlProgram
 		l_MainMenu_Misc_GameMap_LoadRandomMap();
 		ProgressBar_Exit();
 
-#ifdef _WIN32
-		if (NCDAudioManager::CCDAudioManager::sTheObjectPtr != nullptr)
-		{
-			NCDAudioManager::CCDAudioManager::sTheObjectPtr->StartTrack(2);
-		}
-#endif
+		NGameMusic::StartCdTrack(2);
 
 		mProgramState = static_cast<std::int32_t>(TProgramState::MainMenu);
 
@@ -98,24 +87,13 @@ namespace NMasterControlProgram
 	{
 		mProgramState = 9;
 
-#ifdef _WIN32
-		if (NCDAudioManager::CCDAudioManager::sTheObjectPtr != nullptr)
-		{
-			if (NCDAudioManager::CCDAudioManager::sTheObjectPtr->IsStillPlaying())
-			{
-				NCDAudioManager::CCDAudioManager::sTheObjectPtr->StopTrack();
-			}
-		}
-#endif
+		NGameMusic::StopCdIfPlaying();
 
 		NC2E2::AmbientSoundManager_StopAllAmbientSounds(NC2E2::gE2AmbientSoundManager);
 
 		if (mMainMenuIntroActive && mWantedProgramState == static_cast<std::int32_t>(TProgramState::TitleScreen))
 		{
-#if OV_HAS_DIRECTMUSIC
-			if (gDirectMusicManager != nullptr)
-				NDMManager::ProcessEvent(gDirectMusicManager, 0, 0, 1);
-#endif
+			NGameMusic::StopScore();
 
 			mProgramState = static_cast<std::int32_t>(TProgramState::None);
 

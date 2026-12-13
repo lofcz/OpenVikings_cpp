@@ -3,10 +3,7 @@
 #include "C2EngineLifetimeAccess.h"
 #include "C2LanguageTools.h"
 #include "C2LogicLifetimeAccess.h"
-#ifdef _WIN32
-#include "CDAudioManager.h"
-#endif
-#include "DMManager.h"
+#include "GameMusic.h"
 #include "DSManager.h"
 #include "GameProfile.h"
 #include "MasterControlProgram.h"
@@ -55,6 +52,15 @@ namespace NMasterControlProgram
 	{
 
 		return 0;
+	}
+
+	bool HasGameMedia()
+	{
+#ifdef _WIN32
+		return FindGameCDDrive() != 0;
+#else
+		return NXBasics::CFile::mStaticVars.fileLibraries[0] != nullptr;
+#endif
 	}
 
 #ifdef _WIN32
@@ -276,74 +282,8 @@ namespace NMasterControlProgram
 			}
 		}
 
-#if OV_HAS_DIRECTMUSIC
-		if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("dm_off"))
-		{
-			const int musicMode = NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("music_mode");
-
-			if (musicMode == 2)
-			{
-				NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_Add("music_mode", true, 1, nullptr);
-			}
-		}
-		else
-		{
-			void* directMusicManagerMemory = NXBasics::Runtime_AllocateWithNewHandler(NDMManager::ManagerSize, 1);
-
-			if (directMusicManagerMemory != nullptr)
-			{
-				NDMManager::Construct(directMusicManagerMemory);
-			}
-
-#ifdef _WIN32
-			char directMusicPath[MAX_PATH]{ };
-
-			GetCurrentDirectoryA(MAX_PATH - 1, directMusicPath);
-			// Original append routine 004e5c30 is strcat.
-			// Requested installation layout replaces original 004FE0A4's data directory with DataX.
-			std::strcat(directMusicPath, NRemaster::GetMusicDirectorySuffix());
-#else
-			const char* directMusicPath = NRemaster::GetMusicDirectorySuffix() + 1;
-#endif
-
-			NDMManager::Init(gDirectMusicManager, 0, directMusicPath);
-
-			if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("dm_volume"))
-			{
-				const int volume = NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("dm_volume");
-
-				NDMManager::MainVolume_Set(gDirectMusicManager, volume);
-			}
-		}
-
-#endif
-#ifdef _WIN32
-		if (NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_DoesExists("cda_off"))
-		{
-			const int musicMode = NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_GetIntegerValue("music_mode");
-
-			if (musicMode == 3)
-			{
-				NMasterPropertyManager::CPropertyManager::sTheObjectPtr->Property_Add("music_mode", true, 1, nullptr);
-			}
-		}
-		else
-		{
-			// Original FUN_004e5ddd allocates through FUN_004e860e(size, 1).
-			void* cdAudioMemory = NXBasics::Runtime_AllocateWithNewHandler(sizeof(NCDAudioManager::CCDAudioManager), 1);
-
-			if (cdAudioMemory != nullptr)
-				::new (cdAudioMemory) NCDAudioManager::CCDAudioManager();
-
-			const char initializationValue = FindGameCDDrive();
-			NCDAudioManager::CCDAudioManager::sTheObjectPtr->Init(initializationValue);
-		}
-#else
-		if (!OV_HAS_DIRECTMUSIC || properties->Property_GetIntegerValue("music_mode") == 3)
-			properties->Property_Add("music_mode", true, 1, nullptr);
-#endif
-
-		mProgramState = 2;
+		NGameMusic::StartUp();
+		mProgramState = static_cast<std::int32_t>(TProgramState::None);
 	}
 
 	// Original function: FUN_004015fb
@@ -353,12 +293,7 @@ namespace NMasterControlProgram
 		// Cancel pending transitions so suspended menu resources are also retired.
 		mWantedProgramState = 0;
 		System_ProgramState_EndCurrent();
-		// Remaster: retire the music apartment before the main COM/window teardown.
-
-#if OV_HAS_DIRECTMUSIC
-		if (gDirectMusicManager != nullptr)
-			NDMManager::Exit(gDirectMusicManager);
-#endif
+		NGameMusic::StopWorker();
 
 		NNetwork::Network_ShutDown();
 		GameEngine_ShutDownEngine();
@@ -369,28 +304,7 @@ namespace NMasterControlProgram
 
 		NXSys2DApp::CApplication::sTheObjectPtr->ShutDown();
 
-#ifdef _WIN32
-		auto* cdAudioManager = NCDAudioManager::CCDAudioManager::sTheObjectPtr;
-
-		if (cdAudioManager != nullptr)
-		{
-			cdAudioManager->~CCDAudioManager();
-			NXBasics::Runtime_Free(cdAudioManager);
-		}
-
-#endif
-#if OV_HAS_DIRECTMUSIC
-		void* directMusicManager = gDirectMusicManager;
-
-		if (directMusicManager != nullptr)
-		{
-			// Invoke vtable slot 0 with the original deletion flag.
-			using DeletingDestructor = void*(__thiscall*)(void*, unsigned int);
-
-			auto* vtable = *reinterpret_cast<DeletingDestructor**>(directMusicManager);
-			vtable[0](directMusicManager, 1);
-		}
-#endif
+		NGameMusic::ShutDown();
 
 		auto* soundManager = NDSManager::CManager::sTheObjectPtr;
 

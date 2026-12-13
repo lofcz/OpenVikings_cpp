@@ -300,6 +300,9 @@
     <ClCompile Include="src\MainMenuGuiManager_Network.cpp">
       <Filter>GUI</Filter>
     </ClCompile>
+    <ClCompile Include="src\MainMenuGuiManager_Session.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
     <ClCompile Include="src\MainMenuGuiManager_Screens.cpp">
       <Filter>GUI</Filter>
     </ClCompile>
@@ -340,6 +343,9 @@
       <Filter>Network</Filter>
     </ClCompile>
     <ClCompile Include="src\NetworkShutdown.cpp">
+      <Filter>Network</Filter>
+    </ClCompile>
+    <ClCompile Include="src\NetworkGameplay.cpp">
       <Filter>Network</Filter>
     </ClCompile>
     <ClCompile Include="src\XMKeyManager.cpp">
@@ -474,6 +480,9 @@
       <Filter>Core\Graphics\Pictures</Filter>
     </ClCompile>
     <ClCompile Include="src\DMManager.cpp">
+      <Filter>Audio</Filter>
+    </ClCompile>
+    <ClCompile Include="src\GameMusic.cpp">
       <Filter>Audio</Filter>
     </ClCompile>
     <ClCompile Include="src\DirectMusicDriver.cpp">
@@ -724,6 +733,9 @@
     <ClInclude Include="src\NetworkShutdown.h">
       <Filter>Network</Filter>
     </ClInclude>
+    <ClInclude Include="src\NetworkGameplay.h">
+      <Filter>Network</Filter>
+    </ClInclude>
     <ClInclude Include="src\NetworkSessionAccess.h">
       <Filter>Network</Filter>
     </ClInclude>
@@ -875,6 +887,9 @@
       <Filter>Core\Graphics\Pictures</Filter>
     </ClInclude>
     <ClInclude Include="src\DMManager.h">
+      <Filter>Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="src\GameMusic.h">
       <Filter>Audio</Filter>
     </ClInclude>
     <ClInclude Include="src\DirectMusicDriver.h">
