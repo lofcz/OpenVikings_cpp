@@ -39,6 +39,13 @@ int main()
 	Check(Text_ToWide(u8"\uFEFFŘeka") == L"Řeka");
 	Check(Utf8_Encode(0x1F30A) == u8"\U0001F30A");
 	Check(Utf8_Encode(0xD800).empty());
+	Check(Utf8_Encode(0x110000).empty());
+	Check(Utf8_Encode(0).empty());
+	Check(Utf8_Encode(0x10FFFF) == "\xF4\x8F\xBF\xBF");
+	Check(Text_FromWide(L"A\0č", 3) == std::string("A\0\xc4\x8d", 4));
+	const wchar_t unpaired[] = { static_cast<wchar_t>(0xD800) };
+	Check(Text_FromWide(unpaired, 1).empty());
+	Check(Text_ToUtf8("\x81") == "\xc2\x81");
 	Check(!Utf8_IsValid("\xC0\xAF"));
 	Check(!Utf8_IsValid("\xED\xA0\x80"));
 	Check(!Utf8_IsValid("\xF4\x90\x80\x80"));
@@ -49,5 +56,6 @@ int main()
 	Check(std::strcmp(output, u8"čž") == 0);
 	Text_Copy(output, sizeof(output), u8"ačž");
 	Check(std::strcmp(output, u8"ač") == 0);
+
 	return 0;
 }
